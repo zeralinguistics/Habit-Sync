@@ -197,4 +197,6 @@
 .st .mn-row{min-height:clamp(38px,5.6vh,48px)}
 .st .mn-gap{height:clamp(6px,1.6vh,14px)}
 .st-foot{padding:8px 2px;font:500 11px var(--body);color:#6f6794}
+@media (max-height:700px){.st .mn-row{min-height:34px;font-size:14px}.st-head{padding:6px 2px 8px}.st-head b{font-size:17px}.st .mn-gap{height:6px}.st-foot{padding:4px 2px}}
+@media (max-height:600px){.st .mn-row{min-height:30px}.st-head span{font-size:12px}.st .mn-gap{height:4px}}
 .st-up{display:flex;justify-content:space-between;align-items:center;margin:calc(6px + var(--sat)) 0 0;padding:10px 12px;border-radius:12px;background:rgba(123,224,168,.1);border:1px solid rgba(123,224,168,.35);color:#7be0a8;font:600 13px var(--body);text-decoration:none}.st-up .chev{width:14px;height:14px}

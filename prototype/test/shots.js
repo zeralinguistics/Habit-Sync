@@ -49,10 +49,11 @@ const SCREENS = [
         return { sh: sc.scrollHeight, ch: sc.clientHeight, over: sc.scrollHeight - sc.clientHeight, lowest: Math.round(low), dockTop: Math.round(dock.top), wide: document.documentElement.scrollWidth > innerWidth };
       });
       console.log(JSON.stringify(Object.assign({ screen: name, size: w + 'x' + h }, fit)));
-      if (!full) await pg.screenshot({ path: out + name + '-' + w + 'x' + h + '.png' });
+      const snap = async f => { await pg.screenshot({ path: out + f + '.png' }); if (process.env.SHOTLOG) console.log('SHOT ' + f + ' ' + (await pg.screenshot({ type: 'jpeg', quality: 55, scale: 'css' })).toString('base64')); };
+      if (!full) await snap(name + '-' + w + 'x' + h);
       else for (let i = 0; i * fit.ch < fit.sh && i < 5; i++) {
         await pg.evaluate(y => { document.getElementById('screen').scrollTop = y; }, i * (fit.ch - 60)); await pg.waitForTimeout(250);
-        await pg.screenshot({ path: out + name + '-' + w + 'x' + h + '-' + i + '.png' });
+        await snap(name + '-' + w + 'x' + h + '-' + i);
       }
     }
     await ctx.close();

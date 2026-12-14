@@ -18,9 +18,9 @@ A workflow keeps `docs/` rebuilt after every change, so the page is always curre
 ## Your data
 
 * Stored in the app's own storage on the device (`localStorage`, key `habitsync.proto.v4`). The app asks the browser to keep it persistent.
-* **Forge, Data vault** has: save a backup file (share it to Drive or WhatsApp), restore from a file or from pasted text, restore the automatic daily copy, and undo the last reset or restore.
+* **Settings, Backup and data** has: save a backup file (share it to Drive or WhatsApp), restore from a file or from pasted text, restore the automatic daily copy, and undo the last reset or restore.
   If a save ever cannot be read, the app keeps the unreadable text aside and falls back to the automatic copy.
-  Save a backup every few weeks. The Forge tab shows a gold dot when one is overdue.
+  Save a backup every few weeks. Settings shows a gold dot when one is overdue.
 * History older than 120 days is compacted to daily totals, so the app can run for years inside storage limits.
 * Nothing is sent anywhere. Samsung Health access is read-only.
 
@@ -32,7 +32,10 @@ A workflow keeps `docs/` rebuilt after every change, so the page is always curre
 * **The session**: no timers and no per-exercise logging. Start, finish the lifts, then the rehab cooldown. Lifts come from Jeff Nippard's best-and-worst videos (S, A and B tiers only), grouped by muscle and part, each with a moving outline and a link to its place in the video.
 * **Nutrition**: 231 foods from the Indian Food Composition Tables 2017 with 26 nutrients each, the printed mess menu (December 2026), a protein backup for short days, and your own foods from a label. Logging learns: your usual foods per meal, copy the last meal or yesterday, saved meals, and today's mess plate in one tap. `prototype/tools/nutrition/REPORT.md` shows every dish and its numbers.
 * **Home-screen widgets** (Android): Streak, Streak week and Today, drawn by the app.
-* **Armory**: 37 pieces of gear (hood, body, eyes, weapon, aura, companion, title) unlock by doing the work and are never bought.
+* **Hunter**: one screen with your rank (E to S) and how many levels to the next one, the four stats with what feeds each (a dot lights when today fed it), the closest piece of gear to unlock, and doors to Gear and Realm. 37 pieces of gear (hood, body, eyes, weapon, aura, companion, title) unlock by doing the work and are never bought.
+* **Journey**: the trend weight and its chart, the gates and bosses, this week as seven day rings, Real burn (your measured daily energy use) and Health (nutrients by body area). The weekly report shows the week's rings, the six pillars day by day, and what to change.
+* **Health**: one screen of nutrients grouped by body area (rings) with every nutrient as a tile, for the last seven days or today, and the day's supplements.
+* **Settings**: one plain list that fits the screen (targets, protein backup, routine, rules, Samsung Health, reminders, widgets, mess menu, look and sound, backup, how it works).
 * **Realms**: each boss gate opens a new realm that changes the colours, backdrop and weather of the whole app.
 * **Penalties are real**: skipped sessions cost XP and cause fatigue (half XP, level locked until you train). Pain days and one weekly rest pass are never punished.
 * **Teasing** (Off, Playful, Savage) only ever targets a skipped habit, never the body.
@@ -46,8 +49,10 @@ python3 prototype/build.py                  # dist/habit-sync.html and a fragmen
 python3 prototype/build.py --pages docs     # the installable web build (CI does this on every push)
 python3 prototype/build.py --native app/www # the folder the Android shell wraps
 node prototype/test/calories.js             # food table and workout calorie checks, no browser
+node prototype/test/insight.js              # energy, health, rank, week and stat helpers, no browser
 node prototype/test/e2e.js /tmp/            # end-to-end checks (Playwright + Chromium)
 node prototype/test/pwa.js /tmp/            # offline and install checks
+node prototype/test/shots.js /tmp/shots/    # screenshots of every tab at three phone sizes, and a fit check
 ```
 
 Layout: `prototype/js` (engine, engine-plus, nutri, content, ui-*, avatar, fx, health, notify, widget), `prototype/tools/nutrition` (builds the food table), `prototype/css`, `prototype/test`,

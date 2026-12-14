@@ -174,18 +174,26 @@ const pin = (iso) => {
   ok(await pg.evaluate(() => !HS.E.chestReady() && !document.querySelector('.hx-chest')), 'an opened chest is not offered again');
   await pg.screenshot({ path: out + 'a9-chest.png' }); await clr(pg);
 
-  /* ---------- armory ---------- */
+  /* ---------- the Hunter tab and the gear ---------- */
   await pg.evaluate(() => HS.ui.act.tab('armory')); await pg.waitForTimeout(800);
-  await pg.screenshot({ path: out + 'b1-armory.png' });
-  ok(await pg.evaluate(() => document.querySelectorAll('.ic').length >= 5), 'armory lists the gear for the selected slot');
-  await pg.evaluate(() => HS.ui.act.slot('weapon')); await pg.waitForTimeout(300);
-  await pg.click('[data-a="item:wpn_none"]'); await pg.waitForTimeout(300);
+  await pg.screenshot({ path: out + 'b1-hunter.png' });
+  const HN = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { badge: !!document.querySelector('.hn-rk svg'), lv: /Level \d+/.test(document.querySelector('.hn-lh').textContent),
+    ladder: document.querySelectorAll('.hn-ladder span').length, stats: document.querySelectorAll('.hn-st').length, doors: document.querySelectorAll('.hn-doors button').length, fit: sc.scrollHeight - sc.clientHeight }; });
+  ok(HN.badge && HN.lv && HN.ladder === 6 && HN.stats === 4 && HN.doors === 2 && HN.fit <= 1, 'Hunter tab: rank badge, level, rank ladder E to S, four stats, Gear and Realm doors, nothing to scroll ' + JSON.stringify(HN));
+  await pg.click('[data-a="hstat:STR"]'); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => /Strength grows from finished sessions/.test(document.querySelector('#sysT').textContent)), 'tapping a stat says what feeds it');
+  await pg.click('.hn-doors [data-a="gear"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => document.querySelector('#shT').textContent === 'Gear' && document.querySelectorAll('#sheet .ic').length >= 2), 'Gear opens as a sheet that lists the gear for a slot');
+  await pg.evaluate(() => HS.ui.act.gslot('weapon')); await pg.waitForTimeout(300);
+  await pg.click('[data-a="gitem:wpn_none"]'); await pg.waitForTimeout(300);
   ok((await S(pg)).equip.weapon === 'wpn_none', 'tapping owned gear equips it');
-  await pg.click('[data-a="item:wpn_twin"]'); await pg.waitForTimeout(300);
+  await pg.click('[data-a="gitem:wpn_twin"]'); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => /unlock/i.test(document.querySelector('#sysT').textContent) && (HS.E.S().equip.weapon === 'wpn_none')), 'tapping locked gear explains how to unlock it');
-  await pg.click('[data-a="item:wpn_dagger"]'); await pg.waitForTimeout(200);
-  await pg.click('[data-a="realm:r3"]'); await pg.waitForTimeout(200);
+  await pg.click('[data-a="gitem:wpn_dagger"]'); await pg.waitForTimeout(200);
+  await pg.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.realms(); }); await pg.waitForTimeout(400);
+  await pg.click('[data-a="realmPick:r3"]'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => /boss gate/i.test(document.querySelector('#sysT').textContent) && HS.E.S().realm === 'r1'), 'locked realms stay locked until their boss falls');
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(200);
 
   /* ---------- a boss falls: the world changes ---------- */
   await pg.evaluate(() => { HS.ui.act.tab('home'); const E = HS.E, S = E.S(); for (let i = 1; i <= 30; i++) S.weights[E.addDays(E.dkey(), -i)] = 79.4; E.logWeight(79.4); });
@@ -211,7 +219,17 @@ const pin = (iso) => {
   /* ---------- path ---------- */
   await pg.evaluate(() => HS.ui.act.tab('path')); await pg.waitForTimeout(1500);
   await pg.screenshot({ path: out + 'b4-path.png' });
-  ok(await pg.evaluate(() => !!document.querySelector('.jchartc svg') && !!document.querySelector('.jplan') && !!document.querySelector('.jh1 svg') && !!document.querySelector('#road')), 'the journey shows the descent chart with the plan line, the final-form silhouette and the gate road');
+  const JX = await pg.evaluate(() => ({ chart: !!document.querySelector('.jchartc svg'), plan: !!document.querySelector('.jplan'), road: !!document.querySelector('#road'), hero: !!document.querySelector('.jx-hero #trendNum'),
+    rings: document.querySelectorAll('.jx-week .jx-days svg').length, duo: document.querySelectorAll('.jx-duo [data-a]').length, rows: document.querySelectorAll('#screen .mn-row').length }));
+  ok(JX.chart && JX.plan && JX.road && JX.hero && JX.rings === 7 && JX.duo === 2 && JX.rows >= 5, 'the journey keeps the weight chart and gates, and adds this week (seven day rings), Real burn and Health, and one plain list ' + JSON.stringify(JX));
+  await pg.click('.jx-week'); await pg.waitForTimeout(600);
+  const RP = await pg.evaluate(() => ({ t: document.querySelector('#shT').textContent, rings: document.querySelectorAll('#shBody .rp-days svg').length, pl: document.querySelectorAll('#shBody .rp-row').length, txt: document.querySelector('#shBody').textContent }));
+  ok(RP.t === 'Your week' && RP.rings === 7 && RP.pl === 6 && /of 7 days lit/.test(RP.txt), 'the weekly report shows seven day rings and the six pillars ' + JSON.stringify({ t: RP.t, rings: RP.rings, pl: RP.pl }));
+  await pg.screenshot({ path: out + 'b4-report.png' });
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
+  await pg.evaluate(() => HS.ui.healthSheet()); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => !!document.querySelector('#stepsIn') && /Samsung Health|Steps/i.test(document.querySelector('#shT').textContent + document.querySelector('#shBody').textContent)), 'Samsung Health sheet still opens (the Health tab no longer hides it)');
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
   await pg.evaluate(() => HS.ui.act.campaign()); await pg.waitForTimeout(600);
   ok(await pg.evaluate(() => document.querySelectorAll('.rc2').length === 5 && /28/.test(document.querySelector('#shBody .dis').textContent)), 'campaign sheet lists four realms plus the final form and 28 gates');
   await pg.screenshot({ path: out + 'b5-campaign.png' });
@@ -224,6 +242,9 @@ const pin = (iso) => {
 
   /* ---------- forge: customise ---------- */
   await pg.evaluate(() => HS.ui.act.tab('forge')); await pg.waitForTimeout(700);
+  const ST = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: document.querySelectorAll('.st .mn-row').length, head: !!document.querySelector('.st-head'), foot: /Habit Sync 0\.9/.test((document.querySelector('.st-foot') || {}).textContent || ''), icons: [...document.querySelectorAll('.st .mn-row svg, .st .mn-row img')].filter(x => !x.closest('.chev')).length, fit: sc.scrollHeight - sc.clientHeight }; });
+  ok(ST.rows === 11 && ST.head && ST.foot && ST.icons === 0 && ST.fit <= 1, 'Settings is one plain list with no icons that fits the screen ' + JSON.stringify(ST));
+  await pg.screenshot({ path: out + 'b5a-settings.png' });
   await pg.click('[data-a="help"]'); await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => /XP and levels/.test(document.querySelector('#shBody').textContent) && /camp week/i.test(document.querySelector('#shBody').textContent)), 'the Forge explains how the game works in plain words');
   await pg.screenshot({ path: out + 'b5b-help.png' });
