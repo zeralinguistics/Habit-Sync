@@ -264,3 +264,6 @@
 
 /* round 5: the Health "All" link is a full-size tap target without changing the layout */
 .hl-all{position:relative}.hl-all::after{content:'';position:absolute;inset:-12px -8px}
+/* round 5: on a 568 px screen the chest offer is slimmer, so the chips still sit above the dock */
+@media (max-height:600px){.hx-chest{margin-top:6px;padding:6px 12px;gap:10px}.hx-chest svg{width:24px;height:20px}.hx-chest span{font-size:13px}.hx-chest i{padding:4px 9px}}
+@media (max-height:600px){.hx-say{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}.hx-day{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}

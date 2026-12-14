@@ -1656,6 +1656,7 @@ const pin = (iso) => {
     ok(CH.chips <= CH.dock + 1, 'on a 360x640 phone the four chips sit above the dock without scrolling ' + JSON.stringify(CH));
     await r1.setViewportSize({ width: 320, height: 568 }); await r1.evaluate(() => { HS.ui.render(); document.querySelector('#screen').scrollTop = 0; }); await r1.waitForTimeout(400);
     const CH2 = await r1.evaluate(() => ({ chips: document.querySelector('.hx-chips').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
+    CH2.say = await r1.evaluate(() => document.querySelector('#bubble').textContent + ' | ' + document.querySelector('.hx-day').textContent);
     ok(CH2.chips <= CH2.dock + 1, 'on a 320x568 phone the four chips sit above the dock without scrolling ' + JSON.stringify(CH2));
     await r1.setViewportSize({ width: 390, height: 844 }); await r1.waitForTimeout(200);
     /* round 4: the streak flame follows the pillars, also when water is taken back */
