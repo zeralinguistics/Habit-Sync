@@ -1668,6 +1668,7 @@ const pin = (iso) => {
     await r1.evaluate(() => { const b = document.querySelector('.pl .pr .px'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(300);
     const RM1 = await r1.evaluate(() => ({ n: HS.E.day().items.filter(i => i.meal === 'lunch').length, bar: !!document.querySelector('#undoBar.on') }));
     ok(RM1.n === RM0 - 1 && RM1.bar, 'removing a food from the plate offers Undo ' + JSON.stringify(RM1));
+    ok(await r1.evaluate(() => { const b = document.querySelector('[data-a="mealDone"]').getBoundingClientRect(), u = document.querySelector('#undoBar').getBoundingClientRect(); return u.bottom <= b.top + 1; }), 'the Undo bar sits above the Done button, so Done stays free to tap');
     await r1.evaluate(() => HS.ui.act.undoDo()); await r1.waitForTimeout(300);
     ok(await r1.evaluate(n => { const it = HS.E.day().items.filter(i => i.meal === 'lunch'); return it.length === n && it.some(i => i.name === 'Chapati' && Math.round(i.g) === 80); }, RM0), 'Undo puts the food back at the same amount');
     await r1.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); ['3', '7', '14'].forEach(n => HS.E.emit('streak', { kind: 'spark', step: +n, aura: 10 })); }); await r1.waitForTimeout(150);
