@@ -107,6 +107,7 @@ U.bubble=function(txt,tone){
 /* a skip, a pain day or a rest day tapped by mistake: one tap takes it back, and everything it cost comes back with it */
 A.reopen=function(v){
   const k=v||E.dkey();
+  if(U.act.ovClose)U.act.ovClose();
   if(E.reopenDay(k)){F.play('quest');U.sys('Taken back. The day is open again.','good',true);if(U.sh)U.closeSheet();else U.render()}
 };
 
@@ -137,7 +138,7 @@ A.energy=function(){
     `<div class="en3"><div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'−':'+'}${fmt(Math.abs(gap))}</b></div></div>
      <div class="sec">Where it went</div>
      ${row('Resting',fmt(en.rest)+' kcal',en.part?'so far today':'')}
-     ${row(en.src==='samsung'?'Active (Samsung Health)':'Active (estimated)',fmt(en.act)+' kcal')}
+     ${row(en.src==='samsung'?'Active (Samsung Health)':'Active',fmt(en.act)+' kcal')}
      ${acts.length?acts.map(a=>row((E.ACTS[a.type]||E.ACTS.other).t,(a.min?a.min+' min · ':'')+fmt(a.kcal||0)+' kcal',a.src==='samsung'?'from Samsung':'')).join(''):''}
      <div class="sec">Your target</div>
      ${row('Eat today',fmt(T.kcal)+' kcal',T.camp?'camp week':'')}

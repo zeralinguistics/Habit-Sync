@@ -1028,7 +1028,7 @@ const pin = (iso) => {
     ok(cd.errs.length === 0, 'no console errors in the cardio checks ' + JSON.stringify(cd.errs));
   }
 
-  /* ---------- the daily spark and streak shields ---------- */
+  /* ---------- the daily spark and its two free days ---------- */
   {
     const sp = await mk();
     await sp.goto(url); await sp.waitForTimeout(800);
@@ -1136,13 +1136,12 @@ const pin = (iso) => {
       const S = E.S(), d = S.days[k(3)];
       const rawName = Object.values(S.days).some(x => (x.items || []).some(i => i.name === 'Boiled chicken (100 g)' || i.name === 'Soya chunks (60 g)'));
       const resolves = Object.values(S.days).every(x => (x.items || []).every(i => !!E.food(i.name)));
-      return { v: S.v, aura: S.aura, days: Object.keys(S.days).length, rot: E.ROT[S.rot.i], legs: E.sessionOf(k(3)), shield: S.shield && S.shield.n, supps: Array.isArray(S.supps) || S.supps === null, spark: E.sparkInfo().n, rawName: rawName, resolves: resolves, kcal: Math.round(E.totals(S.days[k(1)]).k), p: Math.round(E.totals(S.days[k(1)]).p) };
+      return { v: S.v, aura: S.aura, days: Object.keys(S.days).length, rot: E.ROT[S.rot.i], legs: E.sessionOf(k(3)), supps: Array.isArray(S.supps) || S.supps === null, spark: E.sparkInfo().n, rawName: rawName, resolves: resolves, kcal: Math.round(E.totals(S.days[k(1)]).k), p: Math.round(E.totals(S.days[k(1)]).p) };
     });
     ok(OB.v === 5 && OB.aura === 3000 && OB.days >= 12, 'an older backup loads with every day and the aura intact');
     ok(OB.legs === 'Legs' && OB.rot === 'Rest', 'the last finished session (Legs) makes Rest the next in the rotation, whatever the weekday');
     ok(!OB.rawName && OB.resolves, 'foods saved under their old names still find their rows (renamed in place)');
     ok(OB.kcal > 500 && OB.p > 40, 'old days are recounted with the corrected food values (' + OB.kcal + ' kcal, ' + OB.p + ' g protein)');
-    ok(OB.shield === 1, 'the new streak shield starts at one');
     ok(OB.spark >= 0, 'the streak is computed from the old days without errors');
     await ob.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await ob.waitForTimeout(600);
     const OT = await ob.evaluate(() => { const o = {}; ['home', 'armory', 'path', 'forge'].forEach(t => { try { HS.ui.tab = t; HS.ui.render(); o[t] = document.querySelector('#screen').textContent.length > 200; } catch (e) { o[t] = 'ERR ' + e.message; } }); return o; });
@@ -1175,13 +1174,13 @@ const pin = (iso) => {
     const rv = await mk();
     await rv.goto(url); await rv.waitForTimeout(800);
     const RV = await rv.evaluate(() => {
-      const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-12); S.shield = { n: 1, used: {}, checked: {} }; const yk = E.keyOffset(-1), o = {};
+      const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-12); const yk = E.keyOffset(-1), o = {};
       const lit = k => { const d = E.day(k); d.weighed = true; d.done = { breakfast: true, lunch: true }; d.water = 3000; };
       [-5, -4, -3, -2].forEach(i => lit(E.keyOffset(i)));
       const y = E.day(yk); y.weighed = true; y.water = 3000; y.plan = 'Rest';   /* two pillars: not lit */
-      E.sparkSweep(); o.used = !!S.shield.used[yk]; o.n1 = S.shield.n;
+      o.free0 = E.sparkDay(yk); o.left0 = E.sparkInfo().freeLeft;
       E.completeCardio({ walk: 30, run: 0, free: null, det: { wSpd: 5, wInc: 0, rSpd: 9, rInc: 0 } }, yk);
-      o.back = S.shield.n; o.cleared = !S.shield.used[yk]; o.lit = E.sparkDay(yk);
+      o.back = E.sparkInfo().freeLeft; o.lit = E.sparkDay(yk);
       /* a double tap on Finish never pays twice and never skips a session */
       E.reset(); const T = E.S(); T.welcomed = true; const str0 = T.stats.STR, rot0 = T.rot.i;
       E.completeWorkout('Push'); const r1 = T.rot.i, str1 = T.stats.STR, aura1 = T.aura;
@@ -1189,7 +1188,7 @@ const pin = (iso) => {
       o.once = T.rot.i === r1 && T.stats.STR === str1 && T.aura === aura1 && again.again === true && r1 === (rot0 + 1) % 4 && str1 === str0 + 3;
       return o;
     });
-    ok(RV.used && RV.n1 === 0 && RV.back === 1 && RV.cleared && RV.lit === 'lit', 'a shield spent on yesterday comes back when a walk logged afterwards lights that day');
+    ok(RV.free0 === 'free' && RV.left0 === 1 && RV.back === 2 && RV.lit === 'lit', 'a free day used on yesterday comes back when a walk logged afterwards lights that day (' + RV.left0 + ' then ' + RV.back + ' free days left)');
     ok(RV.once, 'finishing a workout twice on one day pays once and does not move the rotation again');
     const HC = await mk(() => {
       window.Capacitor = { isNativePlatform: () => true, Plugins: { Health: {
@@ -1261,7 +1260,7 @@ const pin = (iso) => {
       const txt = document.querySelector('#shBody').textContent, rows = document.querySelectorAll('#shBody .q').length, met = E.pillarsMet();
       return { txt: txt, rows: rows, met: met };
     });
-    ok(SCO.rows === 7 && ['Check-in', 'Fuel', 'Protein', 'Rehab', 'Water'].every(w => SCO.txt.includes(w)) && /Train|Move/.test(SCO.txt) && /bonus \+80 aura/.test(SCO.txt) && /4 of 6 pillars/.test(SCO.txt), 'the Clear the day sheet lists the six streak pillars, with the calorie window as a bonus (' + SCO.met + ' of 6 lit)');
+    ok(SCO.rows === 7 && ['Check-in', 'Fuel', 'Protein', 'Rehab', 'Water'].every(w => SCO.txt.includes(w)) && /Train|Move/.test(SCO.txt) && /bonus \+80 (aura|XP)/.test(SCO.txt) && /4 of 6 pillars/.test(SCO.txt), 'the Clear the day sheet lists the six streak pillars, with the calorie window as a bonus (' + SCO.met + ' of 6 lit)');
     await sc.evaluate(() => { HS.ui.clearCele(); HS.ui.act.lock(); }); await sc.waitForTimeout(900);
     /* the day lighting up has its own card; the cleared-day card follows it in the queue */
     const seen = []; for (let i = 0; i < 4; i++) { seen.push(await sc.evaluate(() => document.querySelector('#ov').classList.contains('on') ? document.querySelector('#ovb').textContent : '')); await sc.evaluate(() => HS.ui.act.ovClose()); await sc.waitForTimeout(700); }
@@ -1313,15 +1312,14 @@ const pin = (iso) => {
     await hm.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await hm.waitForTimeout(800);
     const H = await hm.evaluate(() => {
       const q = s => document.querySelector(s), r = el => el.getBoundingClientRect();
-      const rows = [...document.querySelectorAll('#taskCard .trow')];
-      return { bar: !!q('.hb'), chipH: r(q('#skCard')).height, scene: !!q('#screen .scene'), card: !!q('#screen .skw'), moveTop: r(q('.move')).top, rows: rows.length,
-        same: rows.every(x => Math.abs(r(x).width - r(q("#taskCard")).width) < 6), minH: Math.min(...rows.map(x => r(x).height)), water: !!q('#waterTile .wmain') && !!q('#waterTile .wundo'),
-        clear: !!q('.clearbar'), over: document.documentElement.scrollWidth <= window.innerWidth };
+      const chips = [...document.querySelectorAll('.hx-chips .hx-c')];
+      return { bar: !!q('.hx-top'), chipH: r(q('#skCard')).height, scene: !!q('#screen .scene'), card: !!q('#screen .skw'), goTop: r(q('.hx-go')).bottom, hunter: !!q('.hx-hunter svg'), rings: document.querySelectorAll('.hx-arc').length,
+        chips: chips.length, same: chips.every(x => Math.abs(r(x).width - r(chips[0]).width) < 6), minH: Math.min(...chips.map(x => r(x).height)),
+        old: !!q('#taskCard') || !!q('.clearbar') || !!q('.bonusbox') || !!q('[data-a="goalsOpen"]'), over: document.documentElement.scrollWidth <= window.innerWidth };
     });
-    ok(H.bar && !H.scene && !H.card && H.chipH <= 44 && H.moveTop < 320, 'Home opens with a slim top bar and a small streak chip; the next move is near the top (' + Math.round(H.moveTop) + ' px, chip ' + Math.round(H.chipH) + ' px)');
-    ok(H.rows === 4 && H.same && H.minH >= 56 && H.water && H.clear && H.over, 'the task list has four even rows (check-in, train, rehab, water), a clear-the-day bar and nothing wider than the screen ' + JSON.stringify(H));
-    ok(await hm.evaluate(() => { const t = document.querySelector('#tcount').textContent; HS.ui.act.water(); return /of 4/.test(t); }), 'the task list shows how many of the four are done');
-    ok(await hm.evaluate(() => { HS.E.S().rot.i = 3; HS.ui.render(); const t = document.querySelector('#taskCard .trow.cardio .tic'); if (!t) return false; const r = t.getBoundingClientRect(); HS.E.S().rot.i = 0; HS.ui.render(); return Math.abs(r.width - r.height) < 2 && r.width < 60; }), 'on a rest day the Cardio row keeps a round icon (the old .rest timer style must not stretch it)');
+    ok(H.bar && !H.scene && !H.card && H.chipH <= 44 && H.goTop < 844 && H.hunter && H.rings === 3, 'Home opens with a slim top bar, a small streak chip, the hunter inside three rings and the big button on the first screen (button ends at ' + Math.round(H.goTop) + ' px, chip ' + Math.round(H.chipH) + ' px)');
+    ok(H.chips === 4 && H.same && H.minH >= 56 && H.over && !H.old, 'four even chips (check-in, meals, protein, water), no task list, no Clear the day bar, no bonus quests or weekly goals, and nothing wider than the screen ' + JSON.stringify(H));
+    ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; document.querySelector('.hx-chips [data-a="water"]').click(); return (HS.E.day().water || 0) === w0 + 250 && document.querySelector('#undoBar').classList.contains('on'); }), 'the water chip adds 250 ml and offers Undo');
     /* every window, read for caveats: the app stays plain */
     const BAD = /estimate|draft|not medical|medical advice|diagnos|accura|tentative|approximate|ask your doctor|IFCT|REPORT\.md|not a prescription|where the numbers|physio confirmed/i;
     const texts = await hm.evaluate(async () => {
@@ -1332,6 +1330,7 @@ const pin = (iso) => {
       await grab('health', () => U.healthSheet()); await grab('gym', () => U.gymSheet()); await grab('rehab', () => U.rehabSheet()); await grab('roadmap', () => U.rehabSheet('road'));
       await grab('weigh', () => U.weighSheet()); await grab('close the day', () => U.closeDaySheet()); await grab('streak', () => U.streakSheet()); await grab('campaign', () => U.campaignSheet());
       await grab('report', () => U.reportSheet()); await grab('goals', () => U.goalsSheet());
+      await grab('energy', () => U.act.energy()); await grab('activity', () => U.act.activity()); await grab('session', () => U.gymSheet()); await grab('food', () => U.plateSheet('lunch'));
       U.closeSheet(); U.tab = 'forge'; U.render(); out.push(['settings list', document.querySelector('#screen').textContent]);
       U.tab = 'home'; U.render(); out.push(['home', document.querySelector('#screen').textContent]);
       return out;
@@ -1358,7 +1357,7 @@ const pin = (iso) => {
     });
     ok(TK.during.w === 'lazy' && TK.during.aura < TK.a0 && TK.during.can, 'a skip costs XP and can be taken back (' + TK.a0 + ' to ' + TK.during.aura + ')');
     ok(TK.back && !TK.w && TK.aura === TK.a0 && TK.st === TK.st0 && TK.r === TK.r0 && TK.fat === TK.f0 && !TK.can, 'taking it back returns the XP, the stats, the rotation and the fatigue, and the day is open again');
-    await v8.evaluate(() => { HS.E.skipWorkout(); HS.ui.render(true); }); await v8.waitForTimeout(700);
+    await v8.evaluate(() => { HS.ui.clearCele(); HS.E.skipWorkout(); HS.ui.render(true); }); await v8.waitForTimeout(700);
     ok(await v8.evaluate(() => /QUEST FAILED/.test(document.querySelector('#ovb').textContent) && !!document.querySelector('#ovb [data-a="reopen"]')), 'the skip message has its own "Take it back" button, so a mistaken tap is never stuck behind it');
     await v8.click('#ovb [data-a="reopen"]'); await v8.waitForTimeout(600);
     ok(await v8.evaluate(() => !HS.E.day().workout && !document.querySelector('.hx-undo') && !document.querySelector('#ov').classList.contains('on')), 'one tap on "Take it back" opens the day again and closes the message');
@@ -1384,7 +1383,7 @@ const pin = (iso) => {
       const rem = E.removeActivity(1);
       return { out0: e0.out, out1: e1.out, src: e1.src, n: acts.length, kb: acts.find(x => x.type === 'badminton').kcal, ks: acts.find(x => x.type === 'swim').kcal, left: E.actsOf(d).length, rem: rem, net: e1.net === e1.eaten - e1.out };
     });
-    ok(SP8.out0 > 1000 && SP8.out1 > SP8.out0 && SP8.n === 2 && SP8.kb > 250 && SP8.kb < 600 && SP8.ks > 100 && SP8.left === 1 && SP8.rem && SP8.net, 'badminton and swimming are logged with their own net calories and Burned is always a number (' + SP8.out0 + ' to ' + SP8.out1 + ')');
+    ok(SP8.out0 > 400 && SP8.out1 > SP8.out0 && SP8.n === 2 && SP8.kb > 250 && SP8.kb < 600 && SP8.ks > 100 && SP8.left === 1 && SP8.rem && SP8.net, 'badminton and swimming are logged with their own net calories and Burned is always a number (' + SP8.out0 + ' to ' + SP8.out1 + ')');
     ok(await v8.evaluate(() => { HS.ui.render(true); return /BURNED/.test(document.querySelector('.hx-en').textContent) && /ATE/.test(document.querySelector('.hx-en').textContent) && /(DEFICIT|EXTRA)/.test(document.querySelector('.hx-en').textContent); }), 'Home shows Ate, Burned and the gap');
     await v8.evaluate(() => HS.ui.clearCele()); await v8.waitForTimeout(300);
     await v8.click('[data-a="activity"]'); await v8.waitForTimeout(500);

@@ -222,7 +222,7 @@ E.on('fatigue',on=>{if(on)U.sys('FATIGUED. XP gains halved and levels locked unt
 E.on('penalty',p=>{
   const total=p.base+p.extra,roast=U.say('roast',p.why==='absent'?'absent':'skip');
   U.cele({kind:'bad',ms:p.why==='absent'?5200:4200,
-    html:'<h1>'+(p.why==='absent'?'ABSENT':'QUEST FAILED')+'</h1><div class="big">−'+total+'</div><p>'+esc((p.why==='absent'?'You did not show up. ':'You skipped. ')+(p.strict==='chill'?'XP lost.':'Fatigue holds your level until you train.')+(p.extra?' Second miss in a row hits twice.':''))+'</p>'+(roast?'<p class="roast">'+esc(roast)+'</p>':'')+(E.cfg().contract?'<p class="contract">Your contract: '+esc(E.cfg().contract)+'</p>':'')});
+    html:'<h1>'+(p.why==='absent'?'ABSENT':'QUEST FAILED')+'</h1><div class="big">−'+total+'</div><p>'+esc((p.why==='absent'?'You did not show up. ':'You skipped. ')+(p.strict==='chill'?'XP lost.':'Fatigue holds your level until you train.')+(p.extra?' Second miss in a row hits twice.':''))+'</p>'+(roast?'<p class="roast">'+esc(roast)+'</p>':'')+(E.cfg().contract?'<p class="contract">Your contract: '+esc(E.cfg().contract)+'</p>':'')+(p.why!=='absent'&&E.canReopen()?'<button class="btn ghost ovbtn" data-a="reopen">Take it back</button>':'')});
 });
 /* a gate falls: the shadow soldier rises from the ground */
 E.on('kcal',k=>{(U.bossInfo=U.bossInfo||{}).kcal=k});

@@ -209,7 +209,8 @@ E.messPlate=function(meal){
   const menu=HS.menuFor(meal,E.di()).filter(n=>E.food(n));
   const usual={};dayList(60).forEach(x=>x.d.items.forEach(it=>{if(it.meal===meal){(usual[it.name]=usual[it.name]||[]).push(it.g)}}));
   let pick=menu.filter(n=>usual[n]&&usual[n].length>=2);
-  if(!pick.length){const used=new Set();CORE_DISH.forEach(re=>{const f=menu.find(n=>!used.has(n)&&re.test(n)&&!SKIP_DISH.test(n));if(f){used.add(f);pick.push(f)}})}
+  /* a plate is more than one dish: top up what you usually take with the staples of the day (rice, bread, dal, a protein) */
+  if(pick.length<4){const used=new Set(pick);CORE_DISH.forEach(re=>{if(pick.length>=4||pick.some(n=>re.test(n)))return;const f=menu.find(n=>!used.has(n)&&re.test(n)&&!SKIP_DISH.test(n));if(f){used.add(f);pick.push(f)}})}
   return pick.slice(0,6).map(n=>({name:n,g:usual[n]?Math.round(median(usual[n])):E.food(n).ug}));
 };
 E.addMessPlate=function(meal){const p=E.messPlate(meal);p.forEach(x=>E.addFood(x.name,x.g,meal));return p.length};
