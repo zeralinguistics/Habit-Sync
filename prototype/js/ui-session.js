@@ -7,6 +7,7 @@ const HS=window.HS=window.HS||{};
 const E=HS.E,F=HS.fx,U=HS.ui;
 const esc=U.esc,fmt=U.fmt,IC=U.IC,$=U.$,A=U.act;
 const oldGym=U.gymSheet,oldRehab=U.rehabSheet;
+U.oldGymSheet=oldGym;U.oldRehabSheet=oldRehab;   /* the first-generation sheets still do the cardio log and the rehab player */
 const SESS=['Push','Pull','Legs'];
 const JN={knee:'right knee',shoulder:'left shoulder',wrist:'left wrist',back:'lower back',recovery:'recovery'};
 
@@ -20,7 +21,6 @@ U.gymSheet=function(){
   U.sh={type:'session',view:'main',step:d.workout==='done'?'done':'start',armed:null,open:false,sess:d.sess||plan};
   render();
 };
-function head(){return `<div class="ss-back" id="ssBack">${U.sh.view!=='main'?'<button data-a="ssback" aria-label="Back">‹</button>':''}</div>`}
 
 function render(){
   const sh=U.sh;

@@ -567,7 +567,7 @@ const pin = (iso) => {
       const rot0 = S.rot.i, todayPlan = E.planFor(), target = todayPlan === 'Pull' ? 'Legs' : 'Pull';
       E.setSession(target);
       const past2 = []; for (let i = 14; i >= 1; i--) past2.push(E.planFor(E.addDays(today, -i)));
-      HS.ui.closeSheet(); HS.ui.gymSheet();
+      HS.ui.closeSheet(); HS.ui.oldGymSheet();
       const rest = document.querySelectorAll('#shBody [data-a="sess:Rest"]').length;
       HS.ui.act.sess('Rest');
       const r = { same: past.join() === past2.join(), now: E.planFor(), target: target, rot: S.rot.i === rot0, anchors: S.cycles.length, rest: rest, stillTrain: E.planFor() === target };
@@ -586,7 +586,7 @@ const pin = (iso) => {
 
     const GR = await rp.evaluate(async () => {
       const E = HS.E, U = HS.ui; E.reset(); E.S().welcomed = true; U.closeSheet(); E.day().reh = null;
-      U.rehabSheet(); U.act.rguide();
+      U.rehabSheet('today'); U.act.rguide();
       const g = U.sh.g, idx = g.list.findIndex(it => /^\d+\s*[×x]\s*\d+$/.test(it.rx.trim()));
       if (idx < 0) return { skip: true };
       while (g.i < idx) U.act.gskip();
@@ -651,7 +651,7 @@ const pin = (iso) => {
 
     const RT = await rp.evaluate(async () => {
       const E = HS.E, U = HS.ui; E.reset(); E.S().welcomed = true; U.closeSheet();
-      U.gymSheet(); U.act.liftStart(); U.act.set('0:0');
+      U.oldGymSheet(); U.act.liftStart(); U.act.set('0:0');
       U.sh.rest.end = Date.now() + 59500;
       await new Promise(r => setTimeout(r, 400));
       const t = document.querySelector('#restT').textContent; U.closeSheet(); return t;
@@ -660,7 +660,7 @@ const pin = (iso) => {
 
     const HT = await rp.evaluate(async () => {
       const E = HS.E, U = HS.ui; E.reset(); E.S().welcomed = true; U.closeSheet(); E.day().reh = null;
-      U.rehabSheet(); U.act.rguide();
+      U.rehabSheet('today'); U.act.rguide();
       const g = U.sh.g, idx = g.list.findIndex(it => /sec\s*[×x]\s*\d+$/.test(it.rx.trim()) && !/reps?/i.test(it.rx));
       if (idx < 0) return { skip: true };
       while (g.i < idx) U.act.gskip();
@@ -819,7 +819,7 @@ const pin = (iso) => {
     ok(await wq.evaluate(() => Object.keys(HS.E.S().weights).length) === 1, 'the second tap saves it');
     const hid = await wq.evaluate(async () => { HS.ui.closeSheet(); const sh = document.querySelector('#sheet'); for (let i = 0; i < 40 && getComputedStyle(sh).visibility !== 'hidden'; i++) await new Promise(r => setTimeout(r, 50)); const before = Object.keys(HS.E.S().weights).length; let thrown = ''; try { HS.ui.act.wSave(); } catch (e) { thrown = e.message; } return { vis: getComputedStyle(sh).visibility, thrown: thrown, same: Object.keys(HS.E.S().weights).length === before }; });
     ok(hid.vis === 'hidden' && hid.thrown === '' && hid.same, 'a closed sheet is hidden from focus and screen readers, and its Save does nothing ' + JSON.stringify(hid));
-    const nl = await wq.evaluate(() => { HS.E.S().welcomed = true; const n = HS.E.S(); n.cfg.name = 'WWWWWWWWWWWWWW'; HS.ui.tab = 'home'; HS.ui.render(true); const who = document.querySelector('.hb .who').getBoundingClientRect(), chip = document.querySelector('#skCard').getBoundingClientRect(); return who.right <= chip.left + 1; });
+    const nl = await wq.evaluate(() => { HS.E.S().welcomed = true; const n = HS.E.S(); n.cfg.name = 'WWWWWWWWWWWWWW'; HS.ui.tab = 'home'; HS.ui.render(true); const who = document.querySelector('.hx-id b').getBoundingClientRect(), chip = document.querySelector('#skCard').getBoundingClientRect(); return who.right <= chip.left + 1; });
     ok(nl, 'a 14-letter wide name stays clear of the streak chip');
   }
   {
@@ -840,9 +840,9 @@ const pin = (iso) => {
   {
     const ro = await mk(null, '2026-10-05T23:40:00');
     await ro.goto(url); await ro.waitForTimeout(900);
-    await ro.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.E.S().start = HS.E.addDays(HS.E.dkey(), -3); HS.ui.rehabSheet(); }); await ro.waitForTimeout(400);
+    await ro.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.E.S().start = HS.E.addDays(HS.E.dkey(), -3); HS.ui.rehabSheet('today'); }); await ro.waitForTimeout(400);
     await ro.evaluate(pin, '2026-10-06T07:30:00');
-    const RO = await ro.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); const closed = !HS.ui.sh && !document.querySelector('#sheet').classList.contains('on'); let thrown = ''; try { HS.ui.rehabSheet(); HS.ui.act.rguide(); HS.ui.closeSheet(); } catch (e) { thrown = e.message; } return { closed: closed, day: HS.E.dkey(), thrown: thrown }; });
+    const RO = await ro.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); const closed = !HS.ui.sh && !document.querySelector('#sheet').classList.contains('on'); let thrown = ''; try { HS.ui.rehabSheet('today'); HS.ui.act.rguide(); HS.ui.closeSheet(); } catch (e) { thrown = e.message; } return { closed: closed, day: HS.E.dkey(), thrown: thrown }; });
     ok(RO.closed && RO.day === '2026-10-06' && RO.thrown === '', 'a sheet left open overnight is closed when the new day starts, and rehab opens cleanly');
   }
   {
@@ -874,8 +874,8 @@ const pin = (iso) => {
     const rp2 = await rm.newPage(); rp2.errs = [];
     rp2.on('pageerror', e => rp2.errs.push('PAGEERR ' + e.message));
     await rp2.goto(url); await rp2.waitForTimeout(700);
-    const RM = await rp2.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.E.logWeight(83.9); HS.ui.justRow = 'weigh'; HS.ui.render(); const p = document.querySelector('.trow.just .tic svg path'); return p ? getComputedStyle(p).strokeDashoffset : 'none'; });
-    ok(RM === '0px', 'with "remove animations" on, the tick on a finished quest is still drawn (' + RM + ')');
+    const RM = await rp2.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.E.logWeight(83.9); HS.ui.render(); const c = document.querySelector('.hx-c.ok b'), arc = document.querySelector('.hx-arc'); return (c ? c.textContent : 'none') + '|' + (arc ? getComputedStyle(arc).transitionDuration : 'none'); });
+    ok(/^✓\|/.test(RM) && !/[1-9]/.test(RM.split('|')[1].replace(/0\.?0*s/g, '0')), 'with "remove animations" on, the check-in tick is still drawn and the rings do not animate (' + RM + ')');
     await rm.close();
   }
   {
@@ -915,7 +915,7 @@ const pin = (iso) => {
     await nf.evaluate(() => { HS.ui.clearCele(); });
     const NF = await nf.evaluate(() => {
       const E = HS.E; const first = E.planFor(); let thrown = '';
-      try { HS.ui.gymSheet(); HS.ui.act.sess('Pull'); } catch (e) { thrown = e.message; }
+      try { HS.ui.oldGymSheet(); HS.ui.act.sess('Pull'); } catch (e) { thrown = e.message; }
       const after = E.planFor(); let render = ''; try { HS.ui.closeSheet(); HS.ui.render(true); } catch (e) { render = e.message; }
       return { first: first, after: after, thrown: thrown, render: render, anchors: E.S().cycles.length, day: E.dkey() };
     });
@@ -977,7 +977,7 @@ const pin = (iso) => {
     const RS = await rt.evaluate(() => {
       const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; HS.ui.closeSheet();
       const base = E.planFor(); E.setSession('Legs'); const picked = E.planFor(); E.setSession(base); const back = E.planFor();
-      S.rot.i = 3; E.day().sess = null; HS.ui.gymSheet(); const hasStart = !!document.querySelector('[data-a="liftStart"]'), hasCardio = !!document.querySelector('[data-a="cardioStart"]');
+      S.rot.i = 3; E.day().sess = null; HS.ui.gymSheet(); const hasStart = !!document.querySelector('[data-a="liftStart"]'), hasCardio = !!document.querySelector('[data-a="cardioStart2"]');
       HS.ui.act.sess('Rest'); HS.ui.closeSheet();
       return { base: base, picked: picked, back: back, hasStart: hasStart, hasCardio: hasCardio };
     });
@@ -992,9 +992,9 @@ const pin = (iso) => {
     await cd.goto(url); await cd.waitForTimeout(800);
     await cd.evaluate(() => { const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-20); S.rot = { i: 3, from: E.dkey() }; E.day(E.keyOffset(-1)).plan = 'Rest'; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); });
     await cd.waitForTimeout(800);
-    ok(await cd.evaluate(() => { const E = HS.E, d = E.day(); d.weighed = true; E.S().weights[E.dkey()] = 83.5; d.done = { breakfast: true, lunch: true }; d.reh = { items: {}, day: 0, knee: 0, back: 0, sharp: false, done: true, n: 5, checked: true }; E.save(); HS.ui.render(); const m = HS.ui.nextMove(); return m.id === 'gym' && /Cardio day/.test(m.title) && /Cardio day/.test(document.querySelector('.move').textContent); }), 'on a rest day, once the scale, lunch and rehab are done, the next move is the cardio day');
+    ok(await cd.evaluate(() => { const E = HS.E, d = E.day(); d.weighed = true; E.S().weights[E.dkey()] = 83.5; d.done = { breakfast: true, lunch: true }; d.reh = { items: {}, day: 0, knee: 0, back: 0, sharp: false, done: true, n: 5, checked: true }; E.save(); HS.ui.render(); const m = HS.ui.nextMove(); return m.id === 'gym' && /Cardio day/.test(m.title) && /MOVE/.test(document.querySelector('.hx-go').textContent); }), 'on a rest day, once the scale, lunch and rehab are done, the next move is the cardio day');
     await cd.waitForTimeout(600); await cd.evaluate(() => { HS.ui.clearCele(); HS.ui.gymSheet(); }); await cd.waitForTimeout(500);   /* the day just lit up, so a celebration is in the way */
-    await cd.click('[data-a="cardioStart"]'); await cd.waitForTimeout(400);
+    await cd.click('[data-a="cardioStart2"]'); await cd.waitForTimeout(400);
     await cd.fill('[data-f="rKm"]', '1.6'); await cd.fill('[data-f="wKm"]', '2.5'); await cd.waitForTimeout(200);
     const lv = await cd.evaluate(() => ({ sum: document.querySelector('#cSum').textContent, est: document.querySelector('#cEst').textContent, kept: document.querySelector('[data-f="rKm"]') === document.activeElement || document.querySelector('[data-f="rKm"]').value === '1.6' }));
     ok(/Run 9\.6 km\/h, 6:15 per km/.test(lv.sum) && /Walk 5 km\/h/.test(lv.sum), 'a typed distance gives the run speed and pace (' + lv.sum + ')');
@@ -1016,10 +1016,10 @@ const pin = (iso) => {
     ok(cs.cardio && cs.mins.walk === 30 && cs.mins.run === 10 && cs.det.rKm === 1.6 && cs.det.wKm === 2.5 && cs.det.src === 'manual' && cs.free === 10, 'the cardio day is saved with distances and "no knee pain" (' + JSON.stringify(cs.det) + ')');
     ok(cs.burn >= 150 && cs.burn <= 450 && cs.aura >= 60 && cs.rot === 3, 'it pays 60 aura once, stores the estimate (' + cs.burn + ' kcal) and leaves the rotation alone');
     await cd.evaluate(() => { HS.ui.clearCele(); HS.ui.render(true); }); await cd.waitForTimeout(500);
-    ok(await cd.evaluate(() => /Cardio day/.test(document.querySelector('.move, .qrow.done') ? document.body.textContent : '') && /1\.6/.test(JSON.stringify(HS.E.day().cardioDet))), 'Today shows the cardio day as done');
+    ok(await cd.evaluate(() => /You moved today/.test(document.querySelector('.hx-day').textContent) && /1\.6/.test(JSON.stringify(HS.E.day().cardioDet))), 'Today shows that you moved on the rest day');
     /* yesterday, typed in the next morning */
     await cd.evaluate(() => { HS.ui.gymSheet(); }); await cd.waitForTimeout(400);
-    await cd.click('[data-a="cardioStart"]'); await cd.waitForTimeout(300);
+    await cd.click('[data-a="cardioStart2"]'); await cd.waitForTimeout(300);
     await cd.click('[data-a="cday:yest"]'); await cd.waitForTimeout(300);
     ok(await cd.evaluate(() => /Yesterday/.test(document.querySelector('#shBody').textContent) && HS.ui.sh.tmp.day === 'yest'), 'a rest day can be logged for yesterday');
     await cd.fill('[data-f="rKm"]', '2'); await cd.click('[data-a="cardioSave"]'); await cd.waitForTimeout(500);
@@ -1033,21 +1033,21 @@ const pin = (iso) => {
     const sp = await mk();
     await sp.goto(url); await sp.waitForTimeout(800);
     const SP = await sp.evaluate(() => {
-      const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-12); S.shield = { n: 1, used: {}, checked: {} };
+      const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-12);
       const lit = k => { const d = E.day(k); d.weighed = true; d.done = { breakfast: true, lunch: true }; d.water = 3000; };
       [-6, -5, -4, -2, -1].forEach(i => lit(E.keyOffset(i)));   /* day -3 was missed */
-      const before = E.sparkInfo().n, out = E.sparkSweep();
-      const o = { before: before, saved: out.length && out[0].saved, k: out[0] && out[0].k === E.keyOffset(-3), shield: S.shield.n, n: E.sparkInfo().n, st: E.sparkDay(E.keyOffset(-3)) };
-      /* a second miss with no shield left ends the streak */
-      E.day(E.keyOffset(-1)).water = 0; E.day(E.keyOffset(-1)).done = {}; E.day(E.keyOffset(-1)).weighed = false;
-      S.shield.checked = {}; o.after = E.sparkInfo().n;
+      const o = { n: E.sparkInfo().n, free: E.sparkInfo().freeLeft, st: E.sparkDay(E.keyOffset(-3)) };
+      /* two more misses inside the same seven days: the third one ends the run */
+      const y = E.day(E.keyOffset(-1)); y.water = 0; y.done = {}; y.weighed = false;
+      const x = E.day(E.keyOffset(-2)); x.water = 0; x.done = {}; x.weighed = false;
+      o.after = E.sparkInfo().n; o.stAfter = E.sparkDay(E.keyOffset(-1));
       /* pain day and rest pass are protected, never missed */
       const d9 = E.day(E.keyOffset(-8)); d9.workout = 'pain'; o.safe = E.sparkDay(E.keyOffset(-8));
       return o;
     });
-    ok(SP.before === 2 && SP.saved && SP.k && SP.shield === 0 && SP.st === 'shield', 'a missed day inside a streak of two or more is saved by a shield, once');
-    ok(SP.n === 5, 'the shield keeps the streak whole: five lit days across the gap (' + SP.n + ')');
-    ok(SP.after === 0 && SP.safe === 'safe', 'without a shield a miss ends the streak, while a pain day is protected');
+    ok(SP.st === 'free' && SP.free === 1, 'a missed day is a free day: the first two in any seven days neither add nor break (one of two left: ' + SP.free + ')');
+    ok(SP.n === 5, 'a free day keeps the streak whole: five lit days across the gap (' + SP.n + ')');
+    ok(SP.after === 0 && SP.stAfter === 'miss' && SP.safe === 'safe', 'the third miss in seven days ends the streak, while a pain day is protected');
     const PL = await sp.evaluate(() => {
       const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.cfg.sparkGoal = 3; const d = E.day();
       const p0 = E.pillarsMet(); d.weighed = true; d.water = 3000; d.done = { lunch: true, dinner: true };
@@ -1063,7 +1063,7 @@ const pin = (iso) => {
   {
     const rh = await mk();
     await rh.goto(url); await rh.waitForTimeout(800);
-    await rh.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.rehabSheet(); }); await rh.waitForTimeout(600);
+    await rh.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.rehabSheet('today'); }); await rh.waitForTimeout(600);
     ok(await rh.evaluate(() => document.querySelectorAll('.sidechips').length >= 2 && /30 sec × 3 each leg/.test(document.querySelector('#shBody').textContent)), 'knee to chest and the Pallof press show a Left and a Right box, with 30 seconds on each leg');
     await rh.click('[data-a="rside:b1:L"]'); await rh.waitForTimeout(250);
     let R1 = await rh.evaluate(() => ({ done: HS.E.rehabProgress().done, item: !!HS.E.day().reh.items.b1, L: HS.E.day().reh.sd.b1.L, R: HS.E.day().reh.sd.b1.R }));
@@ -1209,7 +1209,7 @@ const pin = (iso) => {
     await ui.goto(url); await ui.waitForTimeout(800);
     await ui.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await ui.waitForTimeout(700);
     /* the sheet of a training day keeps one button in its footer so a small phone still shows the picker */
-    await ui.evaluate(() => HS.ui.gymSheet()); await ui.waitForTimeout(500);
+    await ui.evaluate(() => HS.ui.oldGymSheet()); await ui.waitForTimeout(500);
     const GF = await ui.evaluate(() => ({ foot: document.querySelectorAll('#shFoot button').length, body: !!document.querySelector('#shBody [data-a="gym:pain"]') && !!document.querySelector('#shBody [data-a="gym:lazy"]') }));
     ok(GF.foot === 1 && GF.body, 'the training day sheet has one footer button; pain day, rest pass and skip are in the scrolling part');
     await ui.evaluate(() => HS.ui.closeSheet()); await ui.waitForTimeout(400);
@@ -1229,13 +1229,13 @@ const pin = (iso) => {
     ok(CH.xl >= 2 && CH.xl <= 9 && CH.gl <= 16, 'a 200-day chart names about ' + CH.xl + ' dates and ' + CH.gl + ' gates, not all of them');
     /* the cardio sheet keeps its place when a stepper is pressed */
     await ui.setViewportSize({ width: 320, height: 560 });
-    await ui.evaluate(() => { const E = HS.E; E.S().rot.i = 3; E.S().start = E.keyOffset(-20); E.day(E.keyOffset(-1)).plan = 'Rest'; HS.ui.closeSheet(); HS.ui.gymSheet(); HS.ui.act.cardioStart(); }); await ui.waitForTimeout(600);
+    await ui.evaluate(() => { const E = HS.E; E.S().rot.i = 3; E.S().start = E.keyOffset(-20); E.day(E.keyOffset(-1)).plan = 'Rest'; HS.ui.closeSheet(); HS.ui.oldGymSheet(); HS.ui.act.cardioStart(); }); await ui.waitForTimeout(600);
     const SK = await ui.evaluate(async () => { const b = document.querySelector('#shBody'); b.scrollTop = 120; const before = b.scrollTop; HS.ui.act.st('run:5'); await new Promise(r => setTimeout(r, 150)); return { before: before, after: document.querySelector('#shBody').scrollTop }; });
     ok(SK.before > 60 && SK.after === SK.before, 'pressing a stepper in the cardio sheet keeps your place (' + SK.before + ' to ' + SK.after + ')');
     await ui.setViewportSize({ width: 390, height: 844 });
     /* yesterday-only entry: Today cannot be saved on a training day, and typed numbers survive */
     const YD = await ui.evaluate(() => {
-      const E = HS.E; E.S().rot.i = 0; E.day().sess = null; HS.ui.closeSheet(); HS.ui.gymSheet(); HS.ui.act.cardioYest();
+      const E = HS.E; E.S().rot.i = 0; E.day().sess = null; HS.ui.closeSheet(); HS.ui.oldGymSheet(); HS.ui.act.cardioYest();
       const t = HS.ui.sh.tmp; t.wKm = 2.8; t.walk = 35; const hadToggle = !!document.querySelector('[data-a="cday:today"]');
       HS.ui.act.cday('today'); const kept = t.wKm === 2.8 && t.walk === 35;
       const before = !!E.day().cardio; HS.ui.act.cardioSave();
@@ -1272,7 +1272,7 @@ const pin = (iso) => {
     const OS = await sc.evaluate(() => {
       const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele();
       const sided = HS.BLOCK.concat(...HS.RDAYS.map(d => d.x)).filter(x => x[4] && x[4].sides === 'each').map(x => x[0]);
-      E.S().rot.i = 2; E.day().sess = null; HS.ui.gymSheet(); HS.ui.act.liftStart();
+      E.S().rot.i = 2; E.day().sess = null; HS.ui.oldGymSheet(); HS.ui.act.liftStart();
       const lift = document.querySelector('#shBody').textContent;
       return { sided: sided, lift: /Split squats[\s\S]{0,60}each side/.test(lift) };
     });
@@ -1286,7 +1286,7 @@ const pin = (iso) => {
   {
     const cy = await mk();
     await cy.goto(url); await cy.waitForTimeout(800);
-    await cy.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.gymSheet(); }); await cy.waitForTimeout(500);
+    await cy.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.oldGymSheet(); }); await cy.waitForTimeout(500);
     const C1 = await cy.evaluate(() => ({ btns: document.querySelectorAll('.rot button.rb').length, did: document.querySelectorAll('.didrow [data-a^="didit:"]').length }));
     ok(C1.btns === 3 && C1.did === 3, 'the Push, Pull, Legs strip is tappable and "Already trained today?" offers all three sessions');
     await cy.click('.rot button.rb[data-a="sess:Legs"]'); await cy.waitForTimeout(300);
@@ -1339,6 +1339,115 @@ const pin = (iso) => {
     const hit = texts.filter(t => BAD.test(t[1])).map(t => t[0] + ': ' + (t[1].match(BAD) || [''])[0]);
     ok(texts.length >= 26 && !texts.some(t => /^ERR/.test(t[1])) && hit.length === 0, 'no caveats, source notes or accuracy talk on ' + texts.length + ' screens and windows ' + JSON.stringify(hit.concat(texts.filter(t => /^ERR/.test(t[1])).map(t => t[0]))));
     ok(hm.errs.length === 0, 'no console errors on the new Home ' + JSON.stringify(hm.errs));
+  }
+
+
+  /* ---------- version 0.8: take it back, rings, sports and energy, food shortcuts, the December menu, the new food sheet ---------- */
+  {
+    const v8 = await mk();
+    await v8.goto(url); await v8.waitForTimeout(800);
+    await v8.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.tab = 'home'; HS.ui.render(true); }); await v8.waitForTimeout(600);
+
+    /* a skip tapped by mistake comes back whole */
+    const TK = await v8.evaluate(() => {
+      const E = HS.E, S = E.S(); S.aura = 600; E.save(); const a0 = S.aura, st0 = JSON.stringify(S.stats), r0 = S.rot.i, f0 = !!E.fatigued();
+      E.skipWorkout();
+      const during = { w: E.day().workout, aura: S.aura, can: E.canReopen() };
+      const back = E.reopenDay();
+      return { a0: a0, st0: st0, r0: r0, f0: f0, during: during, back: back, w: E.day().workout || null, aura: S.aura, st: JSON.stringify(S.stats), r: S.rot.i, fat: !!E.fatigued(), can: E.canReopen() };
+    });
+    ok(TK.during.w === 'lazy' && TK.during.aura < TK.a0 && TK.during.can, 'a skip costs XP and can be taken back (' + TK.a0 + ' to ' + TK.during.aura + ')');
+    ok(TK.back && !TK.w && TK.aura === TK.a0 && TK.st === TK.st0 && TK.r === TK.r0 && TK.fat === TK.f0 && !TK.can, 'taking it back returns the XP, the stats, the rotation and the fatigue, and the day is open again');
+    await v8.evaluate(() => { HS.E.skipWorkout(); HS.ui.render(true); }); await v8.waitForTimeout(700);
+    ok(await v8.evaluate(() => /QUEST FAILED/.test(document.querySelector('#ovb').textContent) && !!document.querySelector('#ovb [data-a="reopen"]')), 'the skip message has its own "Take it back" button, so a mistaken tap is never stuck behind it');
+    await v8.click('#ovb [data-a="reopen"]'); await v8.waitForTimeout(600);
+    ok(await v8.evaluate(() => !HS.E.day().workout && !document.querySelector('.hx-undo') && !document.querySelector('#ov').classList.contains('on')), 'one tap on "Take it back" opens the day again and closes the message');
+    await v8.evaluate(() => { HS.E.skipWorkout(); HS.ui.clearCele(); HS.ui.render(true); }); await v8.waitForTimeout(500);
+    ok(await v8.evaluate(() => !!document.querySelector('.hx-undo') && /skipped/i.test(document.querySelector('.hx-day').textContent)), 'Home offers "Take it back" after a skip');
+    await v8.click('.hx-undo'); await v8.waitForTimeout(500);
+    ok(await v8.evaluate(() => !HS.E.day().workout && !document.querySelector('.hx-undo')), 'the button on Home opens the day again too');
+    const PD = await v8.evaluate(() => { const E = HS.E; E.painDay(); const a = E.day().workout; const ok1 = E.reopenDay(); return { a: a, ok1: ok1, w: E.day().workout || null }; });
+    ok(PD.a === 'pain' && PD.ok1 && !PD.w, 'a pain day marked by mistake can be taken back too');
+
+    /* the three rings */
+    const RG = await v8.evaluate(() => {
+      const E = HS.E, r0 = E.rings(); E.addWater(1000); const r1 = E.rings(); E.addFood('Boiled egg', null, 'lunch'); const r2 = E.rings();
+      return { r0: r0, r1: r1, r2: r2 };
+    });
+    ok(['move', 'fuel', 'recover'].every(k => RG.r0[k] >= 0 && RG.r0[k] <= 1) && RG.r1.fuel > RG.r0.fuel && RG.r2.fuel > RG.r1.fuel, 'the three rings stay between 0 and 1 and Fuel grows with water and food');
+
+    /* badminton and swimming, and a burned number that is never missing */
+    const SP8 = await v8.evaluate(() => {
+      const E = HS.E, d = E.day(), e0 = E.energyDay();
+      const a = E.logActivity({ type: 'badminton', min: 60, level: 'normal' }), b = E.logActivity({ type: 'swim', min: 30, level: 'easy' });
+      const e1 = E.energyDay(), acts = E.actsOf(d);
+      const rem = E.removeActivity(1);
+      return { out0: e0.out, out1: e1.out, src: e1.src, n: acts.length, kb: acts.find(x => x.type === 'badminton').kcal, ks: acts.find(x => x.type === 'swim').kcal, left: E.actsOf(d).length, rem: rem, net: e1.net === e1.eaten - e1.out };
+    });
+    ok(SP8.out0 > 1000 && SP8.out1 > SP8.out0 && SP8.n === 2 && SP8.kb > 250 && SP8.kb < 600 && SP8.ks > 100 && SP8.left === 1 && SP8.rem && SP8.net, 'badminton and swimming are logged with their own net calories and Burned is always a number (' + SP8.out0 + ' to ' + SP8.out1 + ')');
+    ok(await v8.evaluate(() => { HS.ui.render(true); return /BURNED/.test(document.querySelector('.hx-en').textContent) && /ATE/.test(document.querySelector('.hx-en').textContent) && /(DEFICIT|EXTRA)/.test(document.querySelector('.hx-en').textContent); }), 'Home shows Ate, Burned and the gap');
+    await v8.evaluate(() => HS.ui.clearCele()); await v8.waitForTimeout(300);
+    await v8.click('[data-a="activity"]'); await v8.waitForTimeout(500);
+    ok(await v8.evaluate(() => /Badminton/.test(document.querySelector('#sheet').textContent) && /Swimming/.test(document.querySelector('#sheet').textContent)), 'the sport sheet offers badminton and swimming');
+    await v8.evaluate(() => HS.ui.closeSheet()); await v8.waitForTimeout(300);
+
+    /* the foods you usually eat, copy the last meal, saved meals, today's mess plate */
+    const FS = await v8.evaluate(() => {
+      const E = HS.E, S = E.S();
+      E.reset(); S.welcomed = true;
+      for (let i = 1; i <= 4; i++) { const d = E.day(E.keyOffset(-i)); d.items = [{ name: 'Chapati', meal: 'lunch', g: 80 }, { name: 'Boiled egg', meal: 'lunch', g: 100 }, { name: 'Plain rice', meal: 'dinner', g: 200 }]; d.done = { lunch: true, dinner: true }; }
+      const us = E.usualFoods('lunch'), lk = E.lastMealKey('lunch');
+      const c = E.copyMeal(lk, 'lunch'); const copied = E.day().items.filter(i => i.meal === 'lunch').length;
+      const m = E.saveMeal('My lunch', 'lunch'); const sm = E.savedMeals().length;
+      E.day().items = []; const added = E.addSavedMeal(m.id, 'dinner'); const dn = E.day().items.filter(i => i.meal === 'dinner').length;
+      E.day().items = []; const cd = E.copyDay(E.keyOffset(-1)); const doneAll = !!(E.day().done.lunch && E.day().done.dinner);
+      const mp = E.messPlate('lunch'); E.day().items = []; const am = E.addMessPlate('lunch');
+      const del = E.deleteSavedMeal(m.id);
+      return { us: us.map(x => x.name + ':' + x.g).join(), lk: lk === E.keyOffset(-1), c: c, copied: copied, sm: sm, added: added, dn: dn, cd: cd, doneAll: doneAll, mp: mp.length, am: am, del: del, left: E.savedMeals().length };
+    });
+    ok(/Chapati:80/.test(FS.us) && /Boiled egg:100/.test(FS.us) && FS.lk, 'the foods you usually eat at a meal are learned from your history, with your usual amounts (' + FS.us + ')');
+    ok(FS.c === 2 && FS.copied === 2, 'copy the last meal in one tap');
+    ok(FS.sm === 1 && FS.added === 2 && FS.dn === 2 && FS.del && FS.left === 0, 'a meal can be saved, added again in one tap and deleted');
+    ok(FS.cd === 3 && FS.doneAll, 'copy yesterday adds every meal and marks them done');
+    ok(FS.mp >= 3 && FS.mp <= 6 && FS.am === FS.mp, 'today\'s mess plate is a full plate from the menu: the dishes you usually take, topped up with the staples (' + FS.mp + ' dishes)');
+
+    /* the food sheet: one compact total, shortcut chips, one row per food with a stepper */
+    await v8.evaluate(() => { const E = HS.E; E.day().items = []; E.day().done = {}; E.save(); HS.ui.plateSheet('lunch'); }); await v8.waitForTimeout(700);
+    const QC = await v8.evaluate(() => ({ chips: document.querySelectorAll('#qrow2 .qc').length, sum: !!document.querySelector('.psum #sK'), noRing: !document.querySelector('.stage'), rowsEmpty: document.querySelectorAll('.pr').length }));
+    ok(QC.chips >= 3 && QC.sum && QC.noRing && QC.rowsEmpty === 0, 'the food sheet opens with a compact total and shortcut chips (' + QC.chips + ' chips)');
+    await v8.click('#qrow2 .qc >> nth=0'); await v8.waitForTimeout(500);
+    const ROW = await v8.evaluate(() => { const r = document.querySelectorAll('.pr'); return { n: r.length, g: HS.E.day().items.length && HS.E.day().items[0].g, name: r.length ? r[0].querySelector('b').textContent : '' }; });
+    ok(ROW.n >= 1, 'a shortcut chip puts the foods on the plate as rows (' + ROW.n + ')');
+    const g0 = await v8.evaluate(() => HS.E.day().items[0].g);
+    await v8.click('.pr >> nth=0 >> [data-a^="pstep:"][data-a$=":1"]'); await v8.waitForTimeout(300);
+    const g1 = await v8.evaluate(() => HS.E.day().items[0].g);
+    await v8.click('.pr >> nth=0 >> [data-a^="pstep:"][data-a$=":-1"]'); await v8.waitForTimeout(300);
+    const g2 = await v8.evaluate(() => HS.E.day().items[0].g);
+    ok(g1 > g0 && g2 === g0, 'plus and minus on a row change the amount by half a serving (' + g0 + ' to ' + g1 + ' and back)');
+    const n0 = await v8.evaluate(() => HS.E.day().items.length);
+    await v8.click('.pr >> nth=0 >> .px'); await v8.waitForTimeout(300);
+    ok(await v8.evaluate(n => HS.E.day().items.length === n - 1, n0), 'the cross on a row removes that food');
+    await v8.click('[data-a="mealDone"]'); await v8.waitForTimeout(700);
+    ok(await v8.evaluate(() => HS.E.day().done.lunch === true && !document.querySelector('#sheet').classList.contains('on')), 'Done marks the meal and closes the sheet');
+
+    /* the December menu */
+    const DM = await v8.evaluate(() => ({ month: HS.MENU_MONTH, days: HS.MENU.length, b: HS.menuFor('breakfast', 0).length, l: HS.menuFor('lunch', 0).length, d: HS.menuFor('dinner', 0).length, known: [0, 1, 2, 3, 4, 5, 6].every(i => ['breakfast', 'lunch', 'dinner'].every(m => HS.menuFor(m, i).every(n => !!HS.E.food(n)))) }));
+    ok(/December 2026/.test(DM.month) && DM.days === 7 && DM.b >= 5 && DM.l >= 7 && DM.d >= 7 && DM.known, 'the December 2026 mess menu covers every day and every dish has a food row (' + DM.b + ', ' + DM.l + ', ' + DM.d + ' dishes on a Monday)');
+
+    /* every session has its ranked lifts, and the rehab cooldown is one merged routine per day */
+    const PP = await v8.evaluate(() => {
+      const E = HS.E, o = {};
+      ['Push', 'Pull', 'Legs'].forEach(t => { const ids = E.sessionPicks(t); o[t] = { n: ids.length, tiers: ids.map(id => HS.LIFT_BY_ID[id].tier).join(''), muscles: [...new Set(ids.map(id => HS.LIFT_BY_ID[id].m))].join() }; });
+      o.lifts = HS.LIFTS.length; o.tiersOnly = HS.LIFTS.every(l => 'SAB'.indexOf(l.tier) >= 0); o.urls = HS.LIFTS.every(l => /^https:\/\/youtu\.be\/[\w-]{11}\?t=\d+$/.test(HS.liftUrl(l))); o.figs = HS.LIFTS.every(l => !!l.fig);
+      o.rehab = {}; ['Push', 'Pull', 'Legs', 'Rest'].forEach((t, i) => { E.S().rot.i = i; E.day().sess = null; o.rehab[t] = E.rehabKeys().length; });
+      return o;
+    });
+    ok(PP.Push.n === 6 && /chest/.test(PP.Push.muscles) && /shoulders/.test(PP.Push.muscles) && /triceps/.test(PP.Push.muscles), 'Push has six ranked lifts: chest, shoulders and triceps (' + PP.Push.muscles + ')');
+    ok(PP.Pull.n === 6 && /back/.test(PP.Pull.muscles) && /biceps/.test(PP.Pull.muscles) && /shoulders/.test(PP.Pull.muscles), 'Pull has six ranked lifts: back, rear delts and biceps (' + PP.Pull.muscles + ')');
+    ok(PP.Legs.n === 6 && /quads/.test(PP.Legs.muscles) && /glutes/.test(PP.Legs.muscles), 'Legs has six ranked lifts: quads and glutes (' + PP.Legs.muscles + ')');
+    ok(PP.tiersOnly && PP.urls && PP.figs && PP.lifts >= 90, 'all ' + PP.lifts + ' lifts are S, A or B, each with an outline and a video link at its own time');
+    ok(PP.rehab.Push === 15 && PP.rehab.Pull === 17 && PP.rehab.Legs === 10 && PP.rehab.Rest === 13, 'the rehab cooldown has its moves for each day: ' + JSON.stringify(PP.rehab));
+    ok(v8.errs.length === 0, 'no console errors in the 0.8 checks ' + JSON.stringify(v8.errs));
   }
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed');

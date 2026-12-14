@@ -195,6 +195,7 @@ A.chestOpen=function(){
   setTimeout(()=>{
     chestBusy=false;
     const c=E.openChest(E.chestScore());
+    if(U.tab==='home'&&!U.sh)U.render();
     F.confetti(c.crit?200:110);
     U.cele({kind:'chest tier-'+c.tier,ms:3600,
       html:'<div class="rays"></div><div class="chestbig open"><svg viewBox="0 0 64 56"><path class="cb" d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path class="cl up" d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path class="cband" d="M6 34h52"/></svg></div><div class="kicker">'+(c.crit?'CRITICAL! ':'')+c.tier.toUpperCase()+' CHEST</div><div class="big">+'+c.aura+'</div><p>XP. '+esc(c.crit?'Luck is on your side.':'Show up again tomorrow for another.')+'</p>'});
