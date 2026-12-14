@@ -95,7 +95,8 @@ const FIG={
   balance:{a:{p:[100,64],t:0,f:[100,124],f2:[114,100],h:[84,46],h2:[116,46]},b:{p:[104,64],t:2,f:[100,124],f2:[118,104],h:[88,46],h2:[120,46]}},
   walk:{a:{p:[100,66],t:8,f:[124,124],f2:[76,118],h:[82,64],h2:[118,62]},b:{p:[100,66],t:8,f:[76,118],f2:[124,124],h:[118,62],h2:[82,64]}}
 };
-HS.figKeys=Object.keys(FIG).concat(['rot']);
+HS.FIG=FIG;   /* figures-lifts.js adds the gym lifts to this table */
+HS.figKeys=()=>Object.keys(FIG).concat(['rot']);
 
 function lerpPose(a,b,u){
   const o={};
@@ -114,6 +115,7 @@ function frame(key,u){
   return render(lerpPose(f.a,f.b,u));
 }
 const LYING={kneechest:1,cobra:1,bridge:1,heelslide:1,deadbug:1,superman:1,sbbridge:1,hipthrust:1,rot:0};
+HS.FIG_LYING=LYING;
 HS.figSvg=function(key,cls){
   const vb=LYING[key]?'8 34 184 96':key==='rot'?'40 -14 120 148':'0 -14 200 148';
   return '<svg class="fig '+(cls||'')+'" data-fig="'+key+'" viewBox="'+vb+'" role="img" aria-label="Animated outline of the movement">'+frame(key,0)+'</svg>';
