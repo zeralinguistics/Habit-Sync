@@ -22,6 +22,12 @@ The owner uses an Android phone with Samsung Health and follows a physio-guided 
 * `docs/` is the built web site (a workflow keeps it current). Never edit it by hand; run `python3 prototype/build.py --pages docs`.
 * State lives in `localStorage` key `habitsync.proto.v4` (schema 5). `migrate()` in `engine.js` repairs old or damaged saves field by field.
 
+* Version 0.9 review rounds (see `/mnt/project-files/habit-sync/stage2-decisions.md` when it exists):
+  * XP for a pillar or a first activity is paid once a day (`d.pPaid`, `d.wPaid`, `d.aPaid`); a pillar can go dark again when food or water is taken back (`E.recheckDay`). Changing the streak goal or a target goes through `E.keepClaims(fn)`, so a moved run start never pays a milestone twice.
+  * The meal sheet scrolls as one area (`.pscroll`), its meal switcher sits in the sheet header (`.pmeal`), and closing it any way (×, scrim, back) settles the plate (`U.settlePlate`); the rehab sheet does the same with `U.settleRehab`. `U.mealOpen` picks the meal to open. Removing a food, a saved meal, a skip or water has an Undo (`U.undoToast`), which sits above the sheet's buttons while a sheet is open.
+  * Settings numbers are saved on change and kept inside `LIM` in `ui-forge.js`; `migrate()` also repairs damaged numbers, weights, saved meals, food amounts and reminder times.
+  * Reminders include a 4 pm water check (`notify.js` SLOTS) and skip lunch or dinner when that meal is already logged or skipped.
+
 ## Run the checks
 
 ```

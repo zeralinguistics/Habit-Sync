@@ -142,7 +142,7 @@ U.undoToast=function(msg,fn){
   if(!el){el=document.createElement('div');el.id='undoBar';el.setAttribute('role','status');el.innerHTML='<span></span><button data-a="undoDo">Undo</button>';document.body.appendChild(el)}
   el.firstChild.textContent=msg;U.undoFn=fn;
   /* with a sheet open the bar sits just above the sheet's buttons, so Done stays free to tap */
-  const sh=$('#sheet'),ft=$('#shFoot');el.style.bottom=sh&&sh.classList.contains('on')&&ft&&ft.offsetHeight?Math.round(innerHeight-ft.getBoundingClientRect().top+8)+'px':'';
+  const sh=$('#sheet'),ft=$('#shFoot');el.style.bottom=sh&&sh.classList.contains('on')&&ft&&ft.offsetHeight?Math.round(sh.getBoundingClientRect().bottom-ft.getBoundingClientRect().top+8)+'px':'';   /* the sheet sits on the bottom edge; measured this way it holds while the sheet slides in */
   el.classList.add('on');
   clearTimeout(barT);barT=setTimeout(()=>{el.classList.remove('on');U.undoFn=null},8000);
 };
