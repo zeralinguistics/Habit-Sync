@@ -1509,7 +1509,8 @@ const pin = (iso) => {
     ok(HL.rings === 5 && HL.cells === 17, 'Health shows five area rings and all seventeen nutrients at once (' + HL.rings + ' rings, ' + HL.cells + ' bars)');
     ok(HL.over <= 1 && HL.clear && HL.sw && HL.sel === 1, 'Health fits the screen: nothing to scroll, the detail card sits clear of the dock (' + JSON.stringify(HL) + ')');
     await v9.setViewportSize({ width: 320, height: 560 }); await v9.waitForTimeout(400);
-    ok(await v9.evaluate(() => { const sc = document.querySelector('#screen'), dock = document.querySelector('#dock').getBoundingClientRect(), det = document.querySelector('.hl-d').getBoundingClientRect(); return sc.scrollHeight - sc.clientHeight <= 1 && det.bottom <= dock.top + 1 && document.documentElement.scrollWidth <= innerWidth; }), 'Health still fits on a small phone (320 x 560) with nothing to scroll');
+    const HS5 = await v9.evaluate(() => { const sc = document.querySelector('#screen'), dock = document.querySelector('#dock').getBoundingClientRect(), det = document.querySelector('.hl-d').getBoundingClientRect(); return { over: sc.scrollHeight - sc.clientHeight, det: Math.round(det.bottom), dock: Math.round(dock.top), sw: document.documentElement.scrollWidth, iw: innerWidth, hl: Math.round(document.querySelector('.hl').getBoundingClientRect().height), grid: Math.round(document.querySelector('.hl-grid').getBoundingClientRect().height), dh: Math.round(document.querySelector('.hl-dh').getBoundingClientRect().height), d: Math.round(det.height) }; });
+    ok(HS5.over <= 1 && HS5.det <= HS5.dock + 1 && HS5.sw <= HS5.iw, 'Health still fits on a small phone (320 x 560) with nothing to scroll ' + JSON.stringify(HS5));
     await v9.setViewportSize({ width: 390, height: 844 }); await v9.waitForTimeout(300);
 
     /* tap an area: its nutrients stay lit, the rest dim and the lowest of them is shown in detail */
