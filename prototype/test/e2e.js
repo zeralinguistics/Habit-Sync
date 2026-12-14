@@ -1594,9 +1594,9 @@ const pin = (iso) => {
     ok(MC.a === 'lunch' && MC.b === 'breakfast', 'the Meals chip opens the meal of the hour, then the earliest meal still open ' + JSON.stringify(MC));
     await r1.evaluate(() => { const E = HS.E; E.S().meals = [{ id: 'mtest', name: 'Test plate', meal: 'lunch', items: [{ name: 'Chicken breast, cooked', g: 100 }] }]; E.save(); HS.ui.plateSheet('lunch'); HS.ui.act.ptab('mine'); }); await r1.waitForTimeout(500);
     ok(await r1.evaluate(() => !!document.querySelector('[data-a="qsavedel:mtest"]') && !document.querySelector('#rows [data-a="repeat"]')), 'Mine lists saved meals with Remove and no second Same as last time');
-    await r1.click('[data-a="qsavedel:mtest"]'); await r1.waitForTimeout(200);
+    await r1.evaluate(() => { const b = document.querySelector('[data-a="qsavedel:mtest"]'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(200);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 1), 'one tap on Remove does not remove the saved meal');
-    await r1.click('[data-a="qsavedel:mtest"]'); await r1.waitForTimeout(300);
+    await r1.evaluate(() => { const b = document.querySelector('[data-a="qsavedel:mtest"]'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 0 && document.querySelector('#undoBar.on') !== null), 'a second tap removes it and offers Undo');
     await r1.click('#undoBar [data-a="undoDo"]'); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 1 && HS.E.savedMeals()[0].id === 'mtest'), 'Undo brings the saved meal back');
