@@ -26,17 +26,17 @@ A workflow keeps `docs/` rebuilt after every change, so the page is always curre
 
 ## What is in the game
 
-* **Today**: one big "next move" card says what to do now. Below it the streak flame with this week, the day's fuel (calories, protein, carbs and fat), and the quests. Everything else is one tap away.
-* **Daily streak**: light 3, 4 or 5 of six pillars (check-in, fuel, protein, move, rehab, water) to keep the flame. Streak shields save a missed day. Pain days and the rest pass never break it.
-* **Training rotation**: Push, Pull, Legs, Rest, then again, by what you finish, not the weekday. A missed session stays due. Rest days are for walking and running, which you can type in by hand (minutes, distance, incline) if the phone stayed behind.
-* **Nutrition**: 201 foods from the Indian Food Composition Tables 2017 with 26 nutrients each, the printed mess menu, a protein backup (powder or bar) for short days, and your own foods from a label. `prototype/tools/nutrition/REPORT.md` shows every dish and its source.
+* **Today**: the hunter inside three rings (Move, Fuel, Recover), today's session and one big button for the next move, four chips (check-in, meals, protein, water) and a line for what you ate, burned and the gap. Badminton, swimming and walks are one tap away.
+* **Daily streak**: light 3, 4 or 5 of six pillars (check-in, fuel, protein, move, rehab, water) to keep the flame. Two free days in any seven neither add nor break it. Pain days and the rest pass never break it. The daily chest opens the moment three pillars are lit.
+* **Training rotation**: Push, Pull, Legs, Rest, then again, by what you finish, not the weekday. A missed session stays due. A skip, a pain day or a rest day tapped by mistake is one tap to take back.
+* **The session**: no timers and no per-exercise logging. Start, finish the lifts, then the rehab cooldown. Lifts come from Jeff Nippard's best-and-worst videos (S, A and B tiers only), grouped by muscle and part, each with a moving outline and a link to its place in the video.
+* **Nutrition**: 231 foods from the Indian Food Composition Tables 2017 with 26 nutrients each, the printed mess menu (December 2026), a protein backup for short days, and your own foods from a label. Logging learns: your usual foods per meal, copy the last meal or yesterday, saved meals, and today's mess plate in one tap. `prototype/tools/nutrition/REPORT.md` shows every dish and its numbers.
 * **Home-screen widgets** (Android): Streak, Streak week and Today, drawn by the app.
-* **Bonus quests**: three small optional extras a day (one ticks itself from your data, two you tick). No penalty for skipping; a clean row raises the daily chest one tier.
 * **Armory**: 37 pieces of gear (hood, body, eyes, weapon, aura, companion, title) unlock by doing the work and are never bought.
 * **Realms**: each boss gate opens a new realm that changes the colours, backdrop and weather of the whole app.
-* **Penalties are real**: skipped sessions cost aura and cause fatigue (half aura, level locked until you train). Pain days and one weekly rest pass are never punished.
+* **Penalties are real**: skipped sessions cost XP and cause fatigue (half XP, level locked until you train). Pain days and one weekly rest pass are never punished.
 * **Teasing** (Off, Playful, Savage) only ever targets a skipped habit, never the body.
-* **Rehab**: the external physio's list matched to the session (Push Day 1, Pull Day 2, Legs Day 3), one-sided moves done on each side, a guided session with a moving outline and hold timers, and a pain traffic light that holds the strength work back after an amber or red day.
+* **Rehab**: the cooldown after the lifts. The external physio's list matched to the session (Push Day 1, Pull Day 2, Legs Day 3) plus a 10-minute joint routine for the day, one-sided moves done on each side, a guided session with a moving outline and hold timers, and a pain traffic light that holds the strength work back after an amber or red day.
 * **Plan**: the campaign sheet shows every gate with a date, calories per realm, camp weeks, and the weekly report adjusts advice to the real trend.
 
 ## Develop

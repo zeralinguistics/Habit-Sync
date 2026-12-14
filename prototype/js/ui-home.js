@@ -125,6 +125,7 @@ function bubbleLine(){
   const g=hr<5?'Up this late, '+nm+'? Sleep is a quest too.':hr<12?'Morning, '+nm+'. Scale first, then food.':hr<17?'Afternoon, '+nm+'. Keep the quests moving.':hr<21?'Evening, '+nm+'. Finish strong.':'Night, '+nm+'. Clear the day and rest.';
   return{t:g,tone:'info'};
 }
+U.bubbleLine=bubbleLine;
 U.bubble=function(txt,tone){
   const b=$('#bubble');if(!b)return;
   const l=txt?{t:txt,tone:tone||'info'}:bubbleLine();
@@ -137,7 +138,7 @@ A.poke=function(){
   const hero=$('.hero-av');if(hero){hero.classList.remove('hop');void hero.offsetWidth;hero.classList.add('hop')}
   const now=Date.now();pokes=pokes.filter(t=>now-t<8000);pokes.push(now);
   const d=E.day();
-  if(pokes.length>=7&&!d.poked){d.poked=true;pokes=[];E.addAura(5);E.save();U.bubble('Okay okay, you are persistent. +5 aura. Now go do a quest.','good');F.burstCenter(30);return}
+  if(pokes.length>=7&&!d.poked){d.poked=true;pokes=[];E.addAura(5);E.save();U.bubble('Okay okay, you are persistent. +5 XP. Now go do a quest.','good');F.burstCenter(30);return}
   if(Math.random()<.5){const k=E.situation();const t=k&&U.say('roast',k);if(t){U.bubble(t,'bad');return}}
   const qp=HS.VOICE.quips;U.bubble(qp[Math.floor(Math.random()*qp.length)],'info');
 };
@@ -169,7 +170,7 @@ A.water=function(){
   setWaterVisual();
   const tile=$('#waterTile');
   if(tile){tile.classList.remove('splash');void tile.offsetWidth;tile.classList.add('splash');F.burstAt(tile,hit?60:10,['#7fe3ff','#ffffff','#3aa8ff'])}
-  if(hit){U.sys(U.hype('water')+' +30 aura.','good',true);F.burstCenter(60,['#7fe3ff','#ffffff','#3aa8ff'])}
+  if(hit){U.sys(U.hype('water')+' +30 XP.','good',true);F.burstCenter(60,['#7fe3ff','#ffffff','#3aa8ff'])}
   U.bubble();
   if(U.tab==='home')refreshStreak();
 };
@@ -179,13 +180,13 @@ A.waterUndo=function(){E.addWater(-250);F.play('tick',60);setWaterVisual();if(U.
 let chestBusy=false;
 A.chest=function(){
   const d=E.day();
-  if(d.chest){U.sys('Opened: '+d.chest.tier+' chest, +'+d.chest.aura+' aura. A new one tomorrow.','');return}
-  if(!d.closed){U.sys('Clear the day first.','');F.play('shake');return}
+  if(d.chest){U.sys('Opened: '+d.chest.tier+' chest, +'+d.chest.aura+' XP. A new one tomorrow.','');return}
+  if(!E.chestReady()){U.sys('Light 3 of the 6 pillars and the chest is yours.','');F.play('shake');return}
   A.chestOpen();
 };
 A.chestOpen=function(){
   const d=E.day();
-  if(!d.closed){A.chest();return}
+  if(!E.chestReady()){A.chest();return}
   if(d.chest||chestBusy)return;   /* a second tap while the lid is opening must not replay the reveal */
   chestBusy=true;
   U.act.ovClose&&U.act.ovClose();
@@ -193,10 +194,10 @@ A.chestOpen=function(){
   U.cele({kind:'chest',ms:600,html:'<div class="chestbig shake"><svg viewBox="0 0 64 56"><path class="cb" d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path class="cl" d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path class="cband" d="M6 34h52M30 26v12h4V26"/><rect class="clock" x="29" y="30" width="6" height="8" rx="1.500"/></svg></div><p>Opening...</p>'});
   setTimeout(()=>{
     chestBusy=false;
-    const c=E.openChest(d.score);
+    const c=E.openChest(E.chestScore());
     F.confetti(c.crit?200:110);
     U.cele({kind:'chest tier-'+c.tier,ms:3600,
-      html:'<div class="rays"></div><div class="chestbig open"><svg viewBox="0 0 64 56"><path class="cb" d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path class="cl up" d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path class="cband" d="M6 34h52"/></svg></div><div class="kicker">'+(c.crit?'CRITICAL! ':'')+c.tier.toUpperCase()+' CHEST</div><div class="big">+'+c.aura+'</div><p>aura. '+esc(c.crit?'Luck is on your side.':'Show up again tomorrow for another.')+'</p>'});
+      html:'<div class="rays"></div><div class="chestbig open"><svg viewBox="0 0 64 56"><path class="cb" d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path class="cl up" d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path class="cband" d="M6 34h52"/></svg></div><div class="kicker">'+(c.crit?'CRITICAL! ':'')+c.tier.toUpperCase()+' CHEST</div><div class="big">+'+c.aura+'</div><p>XP. '+esc(c.crit?'Luck is on your side.':'Show up again tomorrow for another.')+'</p>'});
   },700);
 };
 
@@ -297,7 +298,7 @@ function moreHtml(){
   const row=(a,ic,t,s,hi)=>`<button class="mrow${hi?' hi':''}" data-a="${a}"><span class="mri">${IC[ic]}</span><span class="mrm"><b>${esc(t)}</b><small>${esc(s)}</small></span><i class="chev">${IC.chev}</i></button>`;
   const ready=d.closed&&!d.chest;
   const clear=d.closed
-    ?`<div class="clearbar done"><span class="tic">${IC.check}</span><span class="tm"><b>Day cleared</b><small>${d.score} of 6 pillars · ${d.delta>=0?'+':'−'}${Math.abs(d.delta)} aura</small></span></div>`
+    ?`<div class="clearbar done"><span class="tic">${IC.check}</span><span class="tm"><b>Day cleared</b><small>${d.score} of 6 pillars · ${d.delta>=0?'+':'−'}${Math.abs(d.delta)} XP</small></span></div>`
     :`<button class="clearbar${E.nowMin()>=1140?' hi':''}" data-a="node:close"><span class="tic">${IC.moon}</span><span class="tm"><b>Clear the day</b><small>closes in ${Math.floor(dl/60)}h ${String(dl%60).padStart(2,'0')}m</small></span><em class="tr">+80</em></button>`;
   return `<div id="moreCard" class="moreg rise" style="--i:5"><div class="card tlist">
     ${row('bonusSheet','bolt','Bonus quests',bd+' of 3')}
@@ -320,9 +321,9 @@ U.views.home=function(){
       <span class="who"><b>${esc(cfg.name||'PLAYER')}</b><small>Level ${L.L}${L.locked?' · locked':''}${fat?' · <i class="fatl">fatigued</i>':''}</small></span></button>
     ${streakChip()}
     <button class="chip shc" data-a="streaks" aria-label="${sh} streak shield${sh===1?'':'s'}">${IC.shield}<b>${sh}</b></button>
-    <button class="chip auc" data-a="tab:armory" aria-label="Aura ${fmt(S.aura)}">${IC.star}<b id="auraNum">${fmt(S.aura)}</b></button>
+    <button class="chip auc" data-a="tab:armory" aria-label="XP ${fmt(S.aura)}">${IC.star}<b id="auraNum">${fmt(S.aura)}</b></button>
   </header>
-  <div class="hb-xp rise" style="--i:0" aria-label="Aura ${fmt(L.have)} of ${fmt(L.need)} to level ${L.L+1}"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
+  <div class="hb-xp rise" style="--i:0" aria-label="XP ${fmt(L.have)} of ${fmt(L.need)} to level ${L.L+1}"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
   <div class="hrow rise${fat?' fat':''}" style="--i:1">
     <button class="hero-av sm" data-a="poke" aria-label="Poke your hunter">${HS.avatar.svg(S.equip,{mood:E.mood()})}</button>
     <div class="bubble ${bl.tone}" id="bubble">${esc(bl.t)}</div>

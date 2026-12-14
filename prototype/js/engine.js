@@ -371,10 +371,39 @@ E.penalty=function(why){
   E.save();
   E.emit('penalty',{base:base,extra:extra,strict:st,why:why,streak:S.missStreak});
 };
-/* a day is settled once: a second tap on any of these (or a different one right after) must not change it or cost anything twice */
-E.skipWorkout=function(){const d=E.day();if(d.workout)return;d.workout='lazy';E.penalty('skipped');E.save()};
-E.painDay=function(){const d=E.day();if(d.workout)return;d.workout='pain';E.stat('SNS',1);E.save()};
-E.restPass=function(){const d=E.day();if(d.workout||!E.usePass())return false;d.workout='pass';E.save();return true};
+/* what a skip, a pain day or a rest pass changed, so a mistaken tap can be taken back exactly */
+E.snapState=()=>({a:S.aura,st:Object.assign({},S.stats),f:E.fatigued(),m:S.missStreak||0});
+E.recordUndo=function(d,s0,extra){
+  const u={da:S.aura-s0.a,ds:{},fs:!s0.f&&E.fatigued(),m0:s0.m};
+  Object.keys(S.stats).forEach(k=>{const x=(S.stats[k]||0)-(s0.st[k]||0);if(x)u.ds[k]=x});
+  d.undo=Object.assign(u,extra||{});
+};
+/* a day is settled once: a second tap on any of these (or a different one right after) must not change it or cost anything twice.
+   A mistaken tap is not final: E.reopenDay takes it back. */
+E.skipWorkout=function(){const d=E.day();if(d.workout)return;const s0=E.snapState();d.workout='lazy';E.penalty('skipped');E.recordUndo(d,s0);E.save()};
+E.painDay=function(){const d=E.day();if(d.workout)return;const s0=E.snapState();d.workout='pain';E.stat('SNS',1);E.recordUndo(d,s0);E.save()};
+E.restPass=function(){const d=E.day();if(d.workout||!E.usePass())return false;d.workout='pass';d.undo={da:0,ds:{},fs:false,m0:S.missStreak||0,pass:true};E.save();return true};
+E.canReopen=function(k){const d=S.days[k||dkey()];return!!(d&&(d.workout==='lazy'||d.workout==='pain'||d.workout==='pass'))};
+/* Take a skip, a pain day or a pass back: the aura, strength, fatigue and miss count return to what they were, and the pass is given back.
+   A day saved before this existed has no record, so its penalty is worked out from today's strictness. */
+E.reopenDay=function(k){
+  k=k||dkey();const d=S.days[k];if(!d||!E.canReopen(k))return false;
+  let u=d.undo;
+  if(!u){
+    const st=S.cfg.strict,base=st==='chill'?30:st==='hard'?100:60;
+    u=d.workout==='lazy'?{da:-base,ds:st==='hard'?{STR:-1}:{},fs:st!=='chill'&&!!S.fatigue&&S.fatigue.since===k,m0:Math.max(0,(S.missStreak||0)-1)}
+     :d.workout==='pain'?{da:0,ds:{SNS:1},fs:false,m0:S.missStreak||0}:{da:0,ds:{},fs:false,m0:S.missStreak||0,pass:true};
+  }
+  if(u.fs&&E.fatigued()){S.fatigue.on=false;E.emit('fatigue',false)}
+  if(u.da)E.addAura(-u.da);
+  Object.keys(u.ds||{}).forEach(key=>{S.stats[key]=Math.max(0,(S.stats[key]||0)-u.ds[key])});
+  S.missStreak=u.m0;
+  if(d.workout==='pass'||u.pass){const w=weekOf(k);delete S.passUsed[w];if(S.pass&&S.pass.wk===w)S.pass.used=false}
+  if(u.rot)S.rot.i=(S.rot.i+3)%4;
+  d.workout=null;delete d.undo;
+  E.save();E.emit('reopen',{k:k});
+  return true;
+};
 /* On open: any planned session in the last 3 days with nothing logged is an absence. A rest pass covers one per week.
    A rest day that passes moves the rotation on to Push; a session you did not do stays due. */
 E.sweep=function(){
@@ -390,14 +419,14 @@ E.sweep=function(){
     const due=(d0&&d0.sess)||ROT[S.rot.i];
     if(d0&&d0.workout){
       if(!d0.sess&&!d0.plan)d0.plan=due;
-      if(due==='Rest'&&!d0.sess&&(d0.workout==='pain'||d0.workout==='pass'))S.rot.i=(S.rot.i+1)%4;
+      if(due==='Rest'&&!d0.sess&&(d0.workout==='pain'||d0.workout==='pass')){S.rot.i=(S.rot.i+1)%4;d0.undo=Object.assign(d0.undo||{da:0,ds:{},fs:false,m0:S.missStreak||0},{rot:true})}
       continue;
     }
     const dd=E.day(k);dd.plan=due;
     if(due==='Rest'){S.rot.i=(S.rot.i+1)%4;continue}
     if(chill)continue;   /* Chill never punishes an absence, but the day is still settled so switching to Standard later cannot punish it */
-    if(E.usePass(k)){dd.workout='pass';out.push({k:k,pass:true})}
-    else{dd.workout='lazy';E.penalty('absent');out.push({k:k,pass:false})}
+    if(E.usePass(k)){dd.workout='pass';dd.undo={da:0,ds:{},fs:false,m0:S.missStreak||0,pass:true};out.push({k:k,pass:true})}
+    else{const s0=E.snapState();dd.workout='lazy';E.penalty('absent');E.recordUndo(dd,s0);out.push({k:k,pass:false})}
   }
   if(out.length)E.save();else if(touched)E.persist();
   return out;
@@ -474,11 +503,13 @@ E.lastMins=function(){
   return d?{lift:d.mins.lift||60,walk:d.mins.walk||0,run:d.mins.run||0,free:d.runFree!=null?d.runFree:3}:{lift:60,walk:15,run:10,free:3};
 };
 E.completeWorkout=function(plan,o){
-  if(E.day().workout==='done')return{award:0,comeback:false,again:true};   /* a double tap never pays twice or skips a session in the rotation */
-  const d=E.day(),p=E.liftProgress(plan),frac=o&&o.quick?.6:p.total?Math.min(1,p.done/p.total/.8):1;   /* "I already trained" with no sets logged pays 60 percent */
+  o=o||{};const k=o.k||dkey();
+  if(E.day(k).workout==='done')return{award:0,comeback:false,again:true};   /* a double tap never pays twice or skips a session in the rotation */
+  const d=E.day(k),p=k===dkey()?E.liftProgress(plan):{done:0,total:0},frac=o.full?1:o.quick?.6:p.total?Math.min(1,p.done/p.total/.8):1;   /* a session is one tap: no sets are needed (full), the old "quick" pays 60 percent */
   const comeback=E.clearFatigue();if(comeback)S.counters.comeback++;
   const award=Math.round(100*frac);
-  d.workout='done';d.sess=plan;S.rot.i=(ROT.indexOf(plan)+1)%4;   /* the rotation moves on from the session you really did */
+  const lastDone=Object.keys(S.days).filter(x=>x!==k&&S.days[x]&&S.days[x].workout==='done').sort().pop();
+  d.workout='done';d.sess=plan;if(!lastDone||k>lastDone)S.rot.i=(ROT.indexOf(plan)+1)%4;   /* the rotation moves on from the session you really did (a day before your last finished one leaves it alone) */
   E.addAura(award);E.stat('STR',3);
   if(comeback)E.addAura(40);
   S.missStreak=0;

@@ -9,8 +9,8 @@ const LN=()=>HS.native&&HS.native.plugin('LocalNotifications');
 N.available=()=>!!(HS.native&&HS.native.native()&&LN());
 const SLOTS=['weigh','lunch','dinner','rehab','spark','clear'];
 const MSG={
-  weigh:{nice:['Morning, {n}. Scale first, then food. 15 aura waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
-    playful:['The scale is lonely. Step on. It will not bite.','Weigh-in o’clock. Free aura, no cardio required.','Your streak is looking at your shoes. Step on the scale.'],
+  weigh:{nice:['Morning, {n}. Scale first, then food. 15 XP waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
+    playful:['The scale is lonely. Step on. It will not bite.','Weigh-in o’clock. Free XP, no cardio required.','Your streak is looking at your shoes. Step on the scale.'],
     savage:['The System cannot fix what it will not measure. Step on.','Skipping the scale does not make the number shy. It makes you blind.','Weigh in. The excuses can wait in the corridor.']},
   lunch:{nice:['Lunch window is open. Build the plate, protein first.','Log lunch while it is fresh. Takes ten seconds.','Fuel up. Three stars means protein and a veg side.'],
     playful:['Lunch will not log itself. Tap, tap, plate.','Your protein target is hungry. Feed it.','Skipped meals get logged too. The System sees everything.'],

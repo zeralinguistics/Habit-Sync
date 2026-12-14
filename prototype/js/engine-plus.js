@@ -414,17 +414,28 @@ E.lastLight=function(){
   for(let i=0;i<2;i++){const d=s.days[keyOffset(-i)];if(d&&E.checkedIn(d.reh))return E.light(d.reh)}
   return null;
 };
+/* which joint today's 10-minute routine is for: Push alternates left shoulder and left wrist, Pull is the lower back, Legs the right knee, a rest day a symptom check */
+E.jointRegion=function(k){
+  k=k||dkey();const plan=E.planFor(k);
+  if(plan==='Legs')return'knee';
+  if(plan==='Pull')return'back';
+  if(plan==='Push'){
+    const s=S(),n=Object.keys(s.days).filter(x=>x<k&&s.days[x]&&s.days[x].workout==='done'&&s.days[x].sess==='Push').length;
+    return n%2===0?'shoulder':'wrist';
+  }
+  return'recovery';
+};
 E.rehabToday=function(k,noHold){
   k=k||dkey();
   const plan=E.planFor(k),dow=(new Date(k+'T12:00:00').getDay()+6)%7;
-  const o={plan:plan,block:[0,1,2,3],knee:[0,1,3,4,5].indexOf(dow)>=0,finisher:null,only:null,aerobic:false,bonus:null,hold:null};
+  const o={plan:plan,block:[0,1,2,3],knee:[0,1,3,4,5].indexOf(dow)>=0,finisher:null,only:null,aerobic:false,bonus:null,hold:null,joint:E.jointRegion(k)};
   if(plan==='Push')o.finisher=0;
   else if(plan==='Pull'){o.finisher=1;o.aerobic=true}
   else if(plan==='Legs'){o.finisher=2;o.only=[6]}   /* the other Day 3 moves are your leg workout */
   else{o.finisher=0;o.aerobic=true;o.bonus=1}
   const lt=noHold?null:E.lastLight();
-  if(lt==='amber'){o.hold='amber';o.finisher=null;o.only=null;o.bonus=null}
-  if(lt==='red'){o.hold='red';o.finisher=null;o.only=null;o.bonus=null;o.aerobic=false}
+  if(lt==='amber'){o.hold='amber';o.finisher=null;o.only=null;o.bonus=null;o.joint=o.joint==='recovery'?o.joint:null}
+  if(lt==='red'){o.hold='red';o.finisher=null;o.only=null;o.bonus=null;o.aerobic=false;o.joint=null}
   return o;
 };
 /* the finisher list as [index, entry] pairs, skipping anything you opted out of (the Jefferson curl) */
@@ -439,13 +450,14 @@ E.rehabKeys=function(k,noHold){
   t.block.forEach(i=>keys.push('b'+i));
   if(t.knee)keys.push('b4');
   E.finisherItems(t).forEach(x=>keys.push('d'+t.finisher+'_'+x[0]));
+  if(t.joint&&HS.JOINT&&HS.JOINT[t.joint])HS.JOINT[t.joint].x.forEach((e,i)=>keys.push('j'+t.joint+'_'+i));
   if(t.aerobic)keys.push('aero');
   return keys;
 };
 /* today's rehab as ordered groups, ready for the checklist and the guided session */
 E.rehabGroups=function(k){
   const t=E.rehabToday(k),g=[];
-  const mk=(key,e)=>({key:key,name:e[0],rx:e[1],fig:e[2]||null,sides:(e[4]&&e[4].sides)||null});
+  const mk=(key,e)=>({key:key,name:e[0],rx:e[1],fig:e[2]||null,sides:((e[4]||e[3])&&typeof (e[4]||e[3])==='object'&&(e[4]||e[3]).sides)||null});
   const blk=t.block.map(i=>mk('b'+i,HS.BLOCK[i]));if(t.knee)blk.push(mk('b4',HS.BLOCK[4]));
   g.push({id:'block',title:'Daily block',sub:'Every day \u00B7 about '+Math.round(blk.length*1.5)+' min',items:blk});
   const fin=E.finisherItems(t);
@@ -454,6 +466,10 @@ E.rehabGroups=function(k){
   if(t.only&&t.finisher!=null){
     const cov=HS.RDAYS[t.finisher].x.map((e,i)=>({e:e,i:i})).filter(o=>!o.e[3]&&t.only.indexOf(o.i)<0).map(o=>({name:o.e[0],rx:o.e[1],fig:o.e[2]||null}));
     if(cov.length)g.push({id:'cover',title:'Also Day 3',sub:'Done in your Legs workout',cover:true,items:cov});
+  }
+  if(t.joint&&HS.JOINT&&HS.JOINT[t.joint]){
+    const J=HS.JOINT[t.joint];
+    g.push({id:'joint',title:J.t,sub:t.joint==='recovery'?'Rest day':'Joint work \u00B7 about '+Math.round(J.x.length*2.5)+' min',items:J.x.map((e,i)=>mk('j'+t.joint+'_'+i,e))});
   }
   if(t.aerobic)g.push({id:'aero',title:'Pain-free aerobic',sub:'30 minutes \u00B7 3 to 4 days a week',items:[{key:'aero',name:'30 minutes of easy cardio',rx:'Stay pain-free. Your incline walk counts.',fig:'walk'}]});
   if(t.bonus!=null)g.push({id:'bonus',title:'Bonus \u00B7 '+HS.RDAYS[t.bonus].t,sub:'Optional extra healing on a rest day',bonus:true,items:HS.RDAYS[t.bonus].x.map((e,i)=>e[3]?null:mk('x'+t.bonus+'_'+i,e)).filter(Boolean)});
@@ -471,7 +487,9 @@ E.rehabWeek=function(){
 };
 E.rehabProgress=function(){
   const d=E.day(),r=d.reh,keys=E.rehabKeys(),done=r?keys.filter(x=>r.items[x]).length:0;
-  return{done:done,total:keys.length,ok:keys.length>0&&done>=Math.ceil(keys.length*.8)};
+  const blk=keys.filter(x=>x[0]==='b'),blkDone=r?blk.filter(x=>r.items[x]).length:0;
+  /* the day counts once the daily block is done (or four fifths of everything): the rest of the merged routine is a bonus */
+  return{done:done,total:keys.length,ok:keys.length>0&&(done>=Math.ceil(keys.length*.8)||(blk.length>0&&blkDone>=blk.length)),block:blk.length,blockDone:blkDone};
 };
 
 /* ======================== water, sleep ======================== */

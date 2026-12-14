@@ -214,15 +214,15 @@ E.on('level',e=>{
   const rk=e.rankUp,line=U.hype('level'),nx=E.lv();
   const hex='<svg class="hexb" viewBox="0 0 58 64" aria-hidden="true"><polygon points="29,2 55,17 55,47 29,62 3,47 3,17"/><text x="29" y="43" text-anchor="middle">'+e.to.rank+'</text></svg>';
   U.cele({kind:'level',sound:null,ms:rk?3800:3000,
-    html:ray+'<h1>'+(rk?'RANK UP':'LEVEL UP')+'</h1>'+(rk?hex:'<div class="big">LV '+e.to.L+'</div>')+(rk?'<div class="big sm">LEVEL '+e.to.L+'</div>':'')+'<p>'+esc(line)+'</p><p class="sub">Next level at '+fmt(E.LVF(e.to.L+1))+' aura.</p>'});
+    html:ray+'<h1>'+(rk?'RANK UP':'LEVEL UP')+'</h1>'+(rk?hex:'<div class="big">LV '+e.to.L+'</div>')+(rk?'<div class="big sm">LEVEL '+e.to.L+'</div>':'')+'<p>'+esc(line)+'</p><p class="sub">Next level at '+fmt(E.LVF(e.to.L+1))+' XP.</p>'});
 });
 E.on('locked',()=>U.sys('Level-up locked by fatigue. Train to break it.','bad'));
 E.on('protein',()=>{U.sys(U.hype('protein'),'good');if(HS.ui.bubble)HS.ui.bubble()});
-E.on('fatigue',on=>{if(on)U.sys('FATIGUED. Aura gains halved and levels locked until you train.','bad')});
+E.on('fatigue',on=>{if(on)U.sys('FATIGUED. XP gains halved and levels locked until you train.','bad')});
 E.on('penalty',p=>{
   const total=p.base+p.extra,roast=U.say('roast',p.why==='absent'?'absent':'skip');
   U.cele({kind:'bad',ms:p.why==='absent'?5200:4200,
-    html:'<h1>'+(p.why==='absent'?'ABSENT':'QUEST FAILED')+'</h1><div class="big">−'+total+'</div><p>'+esc((p.why==='absent'?'You did not show up. ':'You skipped. ')+(p.strict==='chill'?'Aura lost.':'Fatigue holds your level until you train.')+(p.extra?' Second miss in a row hits twice.':''))+'</p>'+(roast?'<p class="roast">'+esc(roast)+'</p>':'')+(E.cfg().contract?'<p class="contract">Your contract: '+esc(E.cfg().contract)+'</p>':'')});
+    html:'<h1>'+(p.why==='absent'?'ABSENT':'QUEST FAILED')+'</h1><div class="big">−'+total+'</div><p>'+esc((p.why==='absent'?'You did not show up. ':'You skipped. ')+(p.strict==='chill'?'XP lost.':'Fatigue holds your level until you train.')+(p.extra?' Second miss in a row hits twice.':''))+'</p>'+(roast?'<p class="roast">'+esc(roast)+'</p>':'')+(E.cfg().contract?'<p class="contract">Your contract: '+esc(E.cfg().contract)+'</p>':'')});
 });
 /* a gate falls: the shadow soldier rises from the ground */
 E.on('kcal',k=>{(U.bossInfo=U.bossInfo||{}).kcal=k});
@@ -265,17 +265,17 @@ function showGear(){
     html:ray+'<div class="kicker">'+list.length+' ITEMS ACQUIRED</div><div class="igrid">'+list.slice(0,6).map(it=>'<div class="icard sm">'+(it.slot==='title'?'<div class="ttl sm">\u00AB '+esc(it.name)+' \u00BB</div>':'<div class="iprev">'+HS.avatar.thumb(it,S.equip)+'</div>')+'<b>'+esc(it.name)+'</b></div>').join('')+'</div>'+(list.length>6?'<p class="sub">and '+(list.length-6)+' more</p>':'')+'<button class="btn ovbtn" data-a="gotoArmory">See my gear</button>'});
 }
 U.act.gotoArmory=function(){closeCele();setTimeout(()=>{U.act.tab('armory')},120)};
-E.on('goal',g=>{U.sys('Goal cleared: '+g.t+'. +'+g.aura+' aura. '+U.hype('goal'),'good',true);F.burstCenter(40)});
+E.on('goal',g=>{U.sys('Goal cleared: '+g.t+'. +'+g.aura+' XP. '+U.hype('goal'),'good',true);F.burstCenter(40)});
 E.on('streak',s=>{
   const nm=HS.STREAK_NAMES[s.kind]||'Streak';
-  U.sys(nm+' milestone! '+U.hype('streak',{n:s.step})+' +'+s.aura+' aura.','good',true);F.burstCenter(70);
+  U.sys(nm+' milestone! '+U.hype('streak',{n:s.step})+' +'+s.aura+' XP.','good',true);F.burstCenter(70);
 });
 E.on('bonus',b=>{
-  if(b.auto){U.sys('Bonus quest done: '+b.t+'. +'+b.a+' aura. '+U.hype('bonus'),'good',true);F.play('goal');F.vib([20,40,20])}
+  if(b.auto){U.sys('Bonus quest done: '+b.t+'. +'+b.a+' XP. '+U.hype('bonus'),'good',true);F.play('goal');F.vib([20,40,20])}
   if(U.refreshBonus)U.refreshBonus(b.id);
 });
 E.on('bonusall',()=>{
-  U.sys(U.hype('bonusall')+' +'+E.BONUS_ALL+' aura.','good',true);F.play('streak');F.vib([30,30,30,30,90]);F.confetti(70);
+  U.sys(U.hype('bonusall')+' +'+E.BONUS_ALL+' XP.','good',true);F.play('streak');F.vib([30,30,30,30,90]);F.confetti(70);
   if(U.refreshBonus)U.refreshBonus();
 });
 E.on('equip',()=>{F.play('equip');F.vib(12)});

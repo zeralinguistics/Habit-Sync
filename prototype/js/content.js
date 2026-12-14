@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
-HS.VERSION='0.6';
+HS.VERSION='0.8';
 HS.BUILD=0;   /* set by build.py --native --build N (the CI run number); 0 means a development or web build */
 HS.REPO='zeralinguistics/Habit-Sync';
 
@@ -101,7 +101,7 @@ HS.CUES={
 };
 
 /* ---------------- short-term goals: five per week, picked from this pool ---------------- */
-/* kind 'count': days (or events) this week out of need. aura is the reward. */
+/* kind 'count': days (or events) this week out of need. XP is the reward. */
 HS.GOALS=[
   {id:'g_gate',t:'Clear a gate',d:'Weight trend down one full gate this week.',need:1,aura:150,always:true},
   {id:'g_protein',t:'Protein x3',d:'Hit your protein target on 3 days.',need:3,aura:90},
@@ -213,7 +213,7 @@ HS.VOICE={
    "LEVEL UP. Stats increased.",
    "Power rising. Keep climbing.",
    "New level unlocked. Same hunter, bigger numbers.",
-   "Aura overflowing. The System recalibrates.",
+   "XP overflowing. The System recalibrates.",
    "Level up. The next one is closer than it feels."
   ],
   "comeback": [
@@ -244,7 +244,7 @@ HS.VOICE={
    "Weekly goal crushed. The board is getting greener.",
    "That one is done. Pick the next target.",
    "Small wins stack into big ones. Stacked.",
-   "Quest complete. Aura delivered."
+   "Quest complete. XP delivered."
   ],
   "unlock": [
    "New gear acquired. Time to look the part.",
@@ -265,7 +265,7 @@ HS.VOICE={
   "bonus": [
    "Extra credit. Nobody asked, which is why it counts.",
    "That one was optional. You did it anyway.",
-   "Tiny win, real aura. Stack them.",
+   "Tiny win, real XP. Stack them.",
    "Bonus banked. The System is mildly impressed.",
    "Free points, taken.",
    "Side quest cleared."
@@ -433,7 +433,7 @@ HS.VOICE={
   }
  },
  "quips": [
-  "Poke me again and I start charging aura.",
+  "Poke me again and I start charging XP.",
   "I am a shadow, not a stress ball.",
   "Quest list is below. I am just the scenery.",
   "Fun fact: shadows do not get tired. You do. Train anyway.",

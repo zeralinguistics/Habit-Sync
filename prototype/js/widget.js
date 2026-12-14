@@ -10,7 +10,7 @@ W.available=()=>!!(HS.native&&HS.native.native()&&P());
 /* what the pictures need to know */
 W.data=function(){
   const d=E.day(),T=E.T(),tot=E.totals(d),cfg=E.cfg(),si=E.sparkInfo(),met=E.pillarsMet(),mv=HS.ui&&HS.ui.nextMove?HS.ui.nextMove():null;
-  return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.S().shield.n,hour:Math.floor(E.nowMin()/6)/10,
+  return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.sparkInfo().freeLeft,hour:Math.floor(E.nowMin()/6)/10,
     kcal:Math.round(tot.k),kcalT:T.kcal,protein:Math.round(tot.p),proteinT:T.protein,water:d.water||0,waterT:cfg.water,steps:+d.hSteps||+d.steps||0,
     next:mv?mv.title:'',week:E.sparkWeek().map(x=>({st:x.st,d:x.d,today:x.today}))};
 };

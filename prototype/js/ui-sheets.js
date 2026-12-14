@@ -20,13 +20,10 @@ U.plateSheet=function(meal,tab){
   U.sh={type:'plate',meal:meal,edit:-1,combo:0,last:0,lastName:null,rulerUser:false,tab:tab||(meal==='snack'?'snack':'menu'),q:''};
   U.openSheet(meal==='snack'?'Snack':cap(meal),
     `<div class="pl">
-      <div class="stage">
-        <div class="sd"><b id="sK">0</b><span>KCAL TODAY</span><em id="sKL"></em></div>
-        <div class="pw"><svg class="pring" viewBox="0 0 180 180" aria-hidden="true"><circle class="trk" cx="90" cy="90" r="82"/><circle id="prK" class="arc k" cx="90" cy="90" r="82" pathLength="100"/><circle class="trk" cx="90" cy="90" r="71"/><circle id="prP" class="arc p" cx="90" cy="90" r="71" pathLength="100"/></svg>
-          <div class="disc" id="disc"></div><div class="combo" id="combo"></div></div>
-        <div class="sd r"><b id="sP">0</b><span>G PROTEIN</span><em id="sPL"></em></div>
-      </div>
+      <div class="psum"><div class="ps1"><b id="sK">0</b><span>kcal</span><em id="sKL"></em></div><div class="ps2"><b id="sP">0</b><span>g protein</span><em id="sPL"></em></div></div>
+      <div class="pbars" aria-hidden="true"><i><u id="pbK"></u></i><i class="p"><u id="pbP"></u></i></div>
       <div class="mstrip" id="mstrip"></div>
+      <div class="qrow2" id="qrow2"></div>
       <div class="plate" id="plate"></div><div id="ed"></div>
       <div class="inrow"><input id="mIn" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" aria-label="Search or type what you ate" placeholder="Search, or type: 2 chapati, rice 200g"><button data-a="mAdd">ADD</button></div>
       <div class="ptabs" id="ptabs" role="tablist"></div>
@@ -41,34 +38,22 @@ function drawStage(first){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
   const d=E.day(),T=E.T(),tot=E.totals(d);
   const kp=Math.min(100,tot.k/T.kcal*100),pp=Math.min(100,tot.p/T.protein*100);
-  $('#prK').style.strokeDashoffset=100-kp;$('#prP').style.strokeDashoffset=100-pp;
-  $('#prK').classList.toggle('over',tot.k>T.hi);$('#prP').classList.toggle('full',tot.p>=T.protein);
-  const sK=$('#sK'),sP=$('#sP');
-  F.countTo(sK,tot.k,null,500);F.countTo(sP,tot.p,null,500);
-  $('#sKL').textContent=(T.kcal-tot.k>=0?fmt(T.kcal-tot.k)+' left':fmt(tot.k-T.kcal)+' over');
+  const bk=$('#pbK'),bp=$('#pbP');if(bk){bk.style.width=kp+'%';bk.classList.toggle('over',tot.k>T.hi)}if(bp){bp.style.width=pp+'%';bp.classList.toggle('full',tot.p>=T.protein)}
+  F.countTo($('#sK'),tot.k,null,400);F.countTo($('#sP'),tot.p,null,400);
+  $('#sKL').textContent=(T.kcal-tot.k>=0?fmt(T.kcal-tot.k)+' left today':fmt(tot.k-T.kcal)+' over today');
   $('#sPL').textContent=tot.p>=T.protein?'target hit':fmt(T.protein-tot.p)+' to go';
   /* this meal in numbers */
   const its=items();let k=0,p=0,c=0,f2=0;
   its.forEach(o=>{const f=E.food(o.it.name);if(!f)return;const n=E.nut(f,o.it.g);k+=n.k;p+=n.p;c+=n.c;f2+=n.f});
-  const ms=$('#mstrip');if(ms)ms.innerHTML=its.length?`<span><b>${fmt(k)}</b> kcal</span><span><b>${Math.round(p)}</b> g protein</span><span><b>${Math.round(c)}</b> g carbs</span><span><b>${Math.round(f2)}</b> g fat</span><em>this ${sh.meal==='snack'?'snack':'meal'}</em>`:'';
-  /* the plate itself */
-  const n=its.length,disc=$('#disc');
-  let h='';
-  if(!n)h='<span class="dempty">tap food</span>';
-  const show=its.slice(-7);
-  show.forEach((o,i)=>{
-    const f=E.food(o.it.name),u=E.units(f,o.it.g),sz=Math.round(30+16*Math.max(-.4,Math.min(1.3,u-1)));
-    let x=0,y=0;
-    if(show.length>1){const a=-Math.PI/2+i*(2*Math.PI/show.length);x=Math.cos(a)*34;y=Math.sin(a)*34}
-    h+='<span class="fd'+(sh.lastName===o.it.name&&!first?' drop':'')+(sh.edit===o.ix?' sel':'')+'" style="--x:'+x.toFixed(0)+'px;--y:'+y.toFixed(0)+'px;font-size:'+sz+'px" data-a="edit:'+o.ix+'">'+HS.emoji(o.it.name)+'</span>';
-  });
-  if(n>7)h+='<em class="more">+'+(n-7)+'</em>';
-  disc.innerHTML=h;
+  const ms=$('#mstrip');if(ms)ms.innerHTML=its.length?`<span><b>${fmt(k)}</b> kcal</span><span><b>${Math.round(p)}</b> g protein</span><span><b>${Math.round(c)}</b> g carbs</span><span><b>${Math.round(f2)}</b> g fat</span><em>this ${sh.meal==='snack'?'snack':sh.meal}</em>`:'';
+  const dn=document.querySelector('[data-a="mealDone"]');if(dn)dn.textContent=its.length?'Done \u00B7 '+fmt(k)+' kcal':'Done';
 }
 function drawPlate(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
   const its=items(),d=E.day();
-  $('#plate').innerHTML=its.map(o=>`<button class="pc${sh.edit===o.ix?' sel':''}" data-a="edit:${o.ix}">${HS.emoji(o.it.name)} ${esc(o.it.name)}<small>${Math.round(o.it.g)} g</small></button>`).join('');
+  $('#plate').innerHTML=its.length?'<div class="pl-h">On your plate</div>'+its.map(o=>{
+    const f=E.food(o.it.name),k=f?Math.round(E.nut(f,o.it.g).k):0;
+    return `<div class="pr${sh.edit===o.ix?' sel':''}"><span class="pe">${HS.emoji(o.it.name)}</span><button class="pn" data-a="edit:${o.ix}"><b>${esc(o.it.name)}</b><small>${Math.round(o.it.g)} g \u00B7 ${k} kcal</small></button><span class="pst"><button data-a="pstep:${o.ix}:-1" aria-label="Less ${esc(o.it.name)}">\u2212</button><button data-a="pstep:${o.ix}:1" aria-label="More ${esc(o.it.name)}">+</button></span><button class="px" data-a="prem:${o.ix}" aria-label="Remove ${esc(o.it.name)}">\u00D7</button></div>`}).join(''):'';
   const ed=$('#ed');
   if(sh.edit>=0&&d.items[sh.edit]&&d.items[sh.edit].meal===sh.meal){
     const it=d.items[sh.edit];
@@ -143,7 +128,7 @@ function rowsFor(sh){
     return{head:'',html:h};
   }
   const tr=Array.from(new Set(HS.OUTSIDE.concat(allFoods().filter(f=>f.sugar||f.out).map(f=>f.name))));
-  return{head:'Treats and outside food. Sugar costs a little aura, on purpose.',html:tr.map(n=>frow(n)).join('')};
+  return{head:'Treats and outside food. Sugar costs a little XP, on purpose.',html:tr.map(n=>frow(n)).join('')};
 }
 function drawRows(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
@@ -158,27 +143,49 @@ function drawRows(){
   }
   const r2=rowsFor(sh);
   $('#rows').innerHTML=(r2.head?`<div class="rhd">${r2.head}</div>`:'')+r2.html;
+  drawQuick();
 }
+/* one-tap shortcuts that learn: copy the last time, the mess plate, your saved meals and the foods you usually take at this meal */
+function drawQuick(){
+  const sh=U.sh,el=$('#qrow2');if(!el||!sh||sh.type!=='plate')return;
+  const on=items(),meal=sh.meal,have=new Set(on.map(o=>o.it.name)),chips=[];
+  sh.qlist=[];
+  if(sh.saving){
+    el.innerHTML='<div class="qsave"><input id="svName" type="text" maxlength="30" placeholder="Name this plate, e.g. My usual lunch" aria-label="Name for the saved plate"><button data-a="qsavego">Save</button><button class="x2" data-a="qsavex" aria-label="Cancel">\u00D7</button></div>';
+    return;
+  }
+  const lk=E.lastMealKey(meal),yk=E.keyOffset(-1),ydone=['breakfast','lunch','dinner'].some(m=>E.mealOfDay(yk,m).length);
+  if(!on.length&&lk&&meal!=='snack'){const n=E.mealOfDay(lk,meal).length;chips.push(`<button class="qc" data-a="qcopy"><b>Copy last ${meal}</b><small>${n} food${n===1?'':'s'}${lk===yk?', yesterday':''}</small></button>`)}
+  if(!on.length&&meal!=='snack'&&E.messPlate(meal).length)chips.push(`<button class="qc" data-a="qmess"><b>Today's mess plate</b><small>${E.messPlate(meal).length} dishes</small></button>`);
+  if(!on.length&&meal==='breakfast'&&ydone&&!E.day().items.length)chips.push(`<button class="qc" data-a="qday"><b>Copy yesterday</b><small>all three meals</small></button>`);
+  E.savedMeals().forEach(m=>chips.push(`<button class="qc sv" data-a="qsaved:${m.id}"><b>${esc(m.name)}</b><small>${m.items.length} foods</small></button>`));
+  E.usualFoods(meal,8).filter(u=>!have.has(u.name)).slice(0,5).forEach(u=>{sh.qlist.push(u);chips.push(`<button class="qc us" data-a="qusual:${sh.qlist.length-1}"><b>${esc(u.name)}</b><small>${Math.round(u.g)} g, your usual</small></button>`)});
+  if(on.length>=2)chips.push(`<button class="qc sv2" data-a="qsave"><b>Save this plate</b><small>as a meal</small></button>`);
+  el.innerHTML=chips.length?'<div class="qscroll">'+chips.join('')+'</div>':'';
+}
+function quickDone(msg){U.plateRedraw();F.play('add',{cat:'protein',combo:0});F.vib(10);if(msg)U.sys(msg,'good',true)}
+A.qcopy=function(){const sh=U.sh,k=E.lastMealKey(sh.meal);if(!k)return;const n=E.copyMeal(k,sh.meal);quickDone('Copied '+n+' food'+(n===1?'':'s')+' from last '+sh.meal+'.')};
+A.qmess=function(){const sh=U.sh,n=E.addMessPlate(sh.meal);quickDone("Today's mess plate added: "+n+' dishes. Adjust what was different.')};
+A.qday=function(){const n=E.copyDay(E.keyOffset(-1));U.closeSheet();U.sys('Copied yesterday: '+n+' foods. Adjust what was different.','good',true)};
+A.qsaved=function(id){const sh=U.sh,n=E.addSavedMeal(id,sh.meal);quickDone(n?'Added your saved meal.':'')};
+A.qusual=function(i){const sh=U.sh,u=sh.qlist&&sh.qlist[+i];if(!u)return;E.addFood(u.name,u.g,sh.meal);quickDone('')};
+A.qsave=function(){U.sh.saving=true;drawQuick();const i=$('#svName');if(i)i.focus()};
+A.qsavex=function(){U.sh.saving=false;drawQuick()};
+A.qsavego=function(){const sh=U.sh,i=$('#svName'),m=E.saveMeal(i&&i.value,sh.meal);if(!m){U.sys('Give the plate a name first.','bad');return}sh.saving=false;drawQuick();F.play('quest');U.sys('Saved: '+m.name+'. It is one tap next time.','good',true)};
 const COMBO_MS=4500;
 function afterAdd(name,srcEl,mult){
   const sh=U.sh,f=E.food(name),t=Date.now();
   sh.combo=(t-sh.last<COMBO_MS)?sh.combo+1:0;sh.last=t;sh.lastName=name;
-  F.play('add',{cat:f.cat,combo:sh.combo});F.vib(sh.combo>=3?[10,20,10]:10);
-  const k=Math.round(f.k100*(f.ug)/100*mult),p=Math.round(f.p100*f.ug/100*mult);
-  const land=()=>{drawStage();drawPlate();};
-  if(srcEl&&$('#disc')){
-    F.fly(srcEl,$('#disc'),'<span class="oe">'+HS.emoji(name)+'</span>',{cls:'em',ms:480,arc:70,done:land});
-    if(p>=2)F.fly(srcEl,$('#sP'),'+'+p+'g',{cls:'p',ms:760,arc:90});
-    F.fly(srcEl,$('#sK'),'+'+k,{cls:'k',ms:700,arc:40});
-  }else land();
-  const cb=$('#combo');
-  if(cb){
-    if(sh.combo>=1){cb.textContent='×'+(sh.combo+1)+' COMBO';cb.classList.remove('on');void cb.offsetWidth;cb.classList.add('on');
-      if(sh.combo>=3&&$('#disc'))F.burstAt($('#disc'),14);
-      clearTimeout(sh.comboT);sh.comboT=setTimeout(()=>{cb.classList.remove('on')},COMBO_MS)}
-  }
-  drawRows();
+  F.play('add',{cat:f.cat,combo:sh.combo});F.vib(10);
+  drawStage();drawPlate();drawRows();
 }
+/* a step on a plate row: half a serving more or less */
+A.pstep=function(v){
+  const i=v.lastIndexOf(':'),ix=+v.slice(0,i),dir=+v.slice(i+1),d=E.day(),it=d.items[ix];if(!it)return;
+  const f=E.food(it.name),step=Math.max(5,Math.round(f.ug/2/5)*5),g=Math.max(step,Math.round((it.g+dir*step)/5)*5);
+  it.g=g;E.checkProtein();E.save();F.play('tick',g);F.vib(6);drawStage();drawPlate();
+};
+A.prem=function(v){const ix=+v;E.removeItem(ix);if(U.sh.edit===ix)U.sh.edit=-1;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
 A.add=function(v,b){
   const sh=U.sh;if(!sh)return;
   const f=E.food(v);if(!f)return;
@@ -187,7 +194,7 @@ A.add=function(v,b){
 };
 A.finfo=function(v){U.foodSheet(v)};
 E.on('add',a=>{
-  if(a.pen)U.sys('Sugar detected: '+a.food.name+' is '+Math.round(a.kcal)+' kcal, '+a.pct+'% of today. −'+a.pen+' aura.','bad',true);
+  if(a.pen)U.sys('Sugar detected: '+a.food.name+' is '+Math.round(a.kcal)+' kcal, '+a.pct+'% of today. −'+a.pen+' XP.','bad',true);
   else if(a.food.sugar)U.sys('Sugar again: '+Math.round(a.kcal)+' kcal ('+a.pct+'% of today). The daily sugar penalty is already used.','',true);
   else if(a.food.out)U.sys(a.food.name+': '+Math.round(a.kcal)+' kcal, '+a.pct+'% of today.','',true);
 });
@@ -250,7 +257,7 @@ function starsOverlay(r){
   const filled='<i class="on" style="--i:0">★</i><i class="'+(r.stars>=2?'on':'')+'" style="--i:1">★</i><i class="'+(r.stars>=3?'on':'')+'" style="--i:2">★</i>';
   U.cele({kind:'stars',ms:2800,
     fx:()=>{for(let i=0;i<r.stars;i++)setTimeout(()=>F.play('star',i),380+i*300);if(r.stars===3)setTimeout(()=>F.burstCenter(60),1000)},
-    html:'<div class="kicker">PLATE RATING</div><div class="stars">'+filled+'</div><p>'+esc(r.stars===3?'Three stars. Protein and a balanced plate.':r.stars===2?'Solid plate. '+(r.notes[0]||''):'Logged. '+(r.notes[0]||''))+'</p><p class="sub">'+r.k+' kcal · '+r.p+' g protein · +'+(r.stars*4)+' aura</p>'});
+    html:'<div class="kicker">PLATE RATING</div><div class="stars">'+filled+'</div><p>'+esc(r.stars===3?'Three stars. Protein and a balanced plate.':r.stars===2?'Solid plate. '+(r.notes[0]||''):'Logged. '+(r.notes[0]||''))+'</p><p class="sub">'+r.k+' kcal · '+r.p+' g protein · +'+(r.stars*4)+' XP</p>'});
 }
 A.mealDone=function(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
@@ -258,8 +265,8 @@ A.mealDone=function(){
   if(m==='snack'){U.closeSheet();return}
   if(!d.items.some(i=>i.meal===m)){U.sys('Add something first, or skip the meal.','bad');return}
   const r=E.finishMeal(m);
-  U.justRow=m;F.play('plate');F.vib([20,30,30]);F.burstCenter(34);U.closeSheet();
-  if(r.first)setTimeout(()=>starsOverlay(r),380);
+  U.justRow=m;F.play('plate');F.vib([20,30,30]);U.closeSheet();
+  if(r.first)U.sys(cap(m)+' logged: '+r.k+' kcal \u00B7 '+'\u2605'.repeat(r.stars)+'\u2606'.repeat(3-r.stars),'good',true);
 };
 A.mealSkip=function(){if(!U.sh||U.sh.type!=='plate')return;E.day().skip[U.sh.meal]=true;E.save();U.closeSheet();U.sys('Meal skipped. Your calories will show it.','')};
 document.addEventListener('input',e=>{
@@ -330,7 +337,7 @@ function cardioFresh(t){
 const kg=()=>E.trend()||E.S().startW;
 function penaltyLine(){
   const s=E.cfg().strict;
-  return s==='chill'?'Skipping costs 30 aura.':s==='hard'?'Skipping costs 100 aura, 1 STR and fatigue. A second miss in a row hits twice.':'Skipping costs 60 aura and fatigue: aura gains halved and your level locked until you train.';
+  return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 STR and fatigue. A second miss in a row hits twice.':'Skipping costs 60 XP and fatigue: XP gains halved and your level locked until you train.';
 }
 /* Push, Pull, Legs, Rest as a ring you move around: what you did last, what is due now */
 function rotStrip(plan){
@@ -434,7 +441,7 @@ A.cardioSave=function(){
   const r=E.completeCardio({walk:t.walk,run:t.run,free:free,kcal:t.useH&&hw?hw.kcal:0,det:det},yest?yk:undefined);
   U.justRow='gym';F.play('quest');F.vib([20,30,30]);U.closeSheet();
   const km=(t.wKm>0?t.wKm:0)+(t.rKm>0?t.rKm:0);
-  U.sys((r.first?'Cardio logged. +60 aura. ':'Cardio updated. ')+(yest?'For yesterday. ':'')+t.walk+' min walking, '+t.run+' min running'+(km>0?', '+(Math.round(km*10)/10)+' km':'')+'.','good',true);F.burstCenter(30);
+  U.sys((r.first?'Cardio logged. +60 XP. ':'Cardio updated. ')+(yest?'For yesterday. ':'')+t.walk+' min walking, '+t.run+' min running'+(km>0?', '+(Math.round(km*10)/10)+' km':'')+'.','good',true);F.burstCenter(30);
 };
 A.didit=function(v){
   const sh=U.sh,d=E.day();
@@ -444,7 +451,7 @@ A.didit=function(v){
   const r=E.completeWorkout(v,{quick:true});
   U.justRow='gym';F.play('quest');F.vib([20,30,30]);
   sh.step='pain';renderGym();
-  U.sys(v+' marked as done. +'+r.award+' aura. Next: '+E.ROT[E.S().rot.i]+'.','good',true);
+  U.sys(v+' marked as done. +'+r.award+' XP. Next: '+E.ROT[E.S().rot.i]+'.','good',true);
 };
 A.sess=function(v){if(v==='Rest'&&E.planFor()!=='Rest')return;U.sh.armed=null;   /* a rest day on demand is the rest pass or a pain day, not a relabel */
   E.setSession(v);E.save();U.sh.step='choose';renderGym()};
@@ -499,13 +506,13 @@ A.set=function(v,b){
 };
 E.on('set',e=>{
   if(!e.on){F.play('tap');return}
-  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 aura.',2600)}
+  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 XP.',2600)}
   else{F.play('set');F.vib(18)}
   if(e.over)U.sys('Above your '+HS.CAP_KG+' kg cap.','bad',true);
 });
 E.on('sets',e=>{
   if(!e.on){F.play('tap');return}
-  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 aura.',2600)}
+  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 XP.',2600)}
   else{F.play('set');F.vib([18,30,18])}
   if(e.over)U.sys('Above your '+HS.CAP_KG+' kg cap.','bad',true);
 });
@@ -661,7 +668,7 @@ document.addEventListener('input',e=>{
 function stopHold(){const g=U.sh&&U.sh.g;if(g&&g.t){clearInterval(g.t.iv);g.t=null}}
 function guideList(){
   const out=[];
-  E.rehabGroups().groups.filter(g=>!g.bonus&&!g.cover).forEach(g=>g.items.forEach(it=>{
+  E.rehabGroups().groups.filter(g=>!g.bonus&&!g.cover&&(!(U.sh&&U.sh.onlyBlock)||g.id==='block')).forEach(g=>g.items.forEach(it=>{
     if(it.sides==='each'){out.push(Object.assign({group:g.title,side:'L'},it));out.push(Object.assign({group:g.title,side:'R'},it))}
     else out.push(Object.assign({group:g.title},it));
   }));
@@ -686,8 +693,8 @@ function renderGuide(){
   const label=px.secs?'Start hold · '+px.secs+' s'+(total>1?' (set '+(g.set+1)+' of '+total+')':''):total>1?'Set '+(g.set+1)+' of '+total+' done':'Done';
   const nextSide=it.side==='L'?'Next: the RIGHT side.':'';
   U.openSheet('Guided rehab',
-    `<div class="gd"><div class="gtop"><div class="xp"><i style="width:${g.i/g.list.length*100}%"></i></div><span>${g.i+1} / ${g.list.length}</span></div>
-      <div class="ggrp">${esc(it.group)}</div>
+    `<div class="gd"><div class="gseg" role="img" aria-label="Move ${g.i+1} of ${g.list.length}">${g.list.map((x,i)=>`<i class="${i<g.i?'d':i===g.i?'n':''}"></i>`).join('')}</div>
+      <div class="ggrp">${esc(it.group)} \u00B7 ${g.i+1} of ${g.list.length}</div>
       <div class="gfig${sideNow==='RIGHT'?' flip':''}">${it.fig?HS.figSvg(it.fig,'big'):''}<div class="holdr" id="holdr" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc k" id="holdArc" cx="60" cy="60" r="52" pathLength="100" style="stroke-dashoffset:0"/></svg><b id="holdT">${px.secs||0}</b></div></div>
       <h3>${esc(it.name)}</h3>${sideTxt?'<div class="gside '+(sideNow==='RIGHT'?'r':'l')+'">'+esc(sideTxt)+'</div>':''}<div class="grx">${esc(it.rx)}${px.note?' · '+esc(px.note):''}</div>
       ${HS.CUES&&HS.CUES[it.fig]?'<div class="gcue">'+esc(HS.CUES[it.fig])+'</div>':''}
@@ -837,13 +844,13 @@ A.wSave=function(){
 U.closeDaySheet=function(){
   U.sh={type:'close'};
   const d=E.day();
-  if(d.closed){U.openSheet('Day cleared','<div class="hint">'+d.score+' of 6 pillars. Aura today: '+(d.delta>=0?'+':'−')+Math.abs(d.delta)+'.</div>'+(d.chest?'':'<div class="stack2"><button class="btn vio" data-a="chestOpen">Open today’s chest</button></div>'),'<button class="btn ghost" data-a="close">Close</button>');return}
+  if(d.closed){U.openSheet('Day cleared','<div class="hint">'+d.score+' of 6 pillars. XP today: '+(d.delta>=0?'+':'−')+Math.abs(d.delta)+'.</div>'+(d.chest?'':'<div class="stack2"><button class="btn vio" data-a="chestOpen">Open today’s chest</button></div>'),'<button class="btn ghost" data-a="close">Close</button>');return}
   const open=U.quests().filter(q=>q.st==='todo'&&!q.opt&&['close','weigh','rehab'].indexOf(q.id)<0).map(q=>q.id==='gym'?'Log your workout':'Log or skip '+q.id);
   if(open.length){U.openSheet('Not yet',''+open.map(o=>'<div class="q"><span>'+esc(o)+'</span><span class="no">OPEN</span></div>').join(''),'<button class="btn ghost" data-a="close">Back</button>');return}
   const st=E.dayStatus(),T=st.T,tot=st.tot;
   /* the same six pillars as the streak, one list */
   const rows=st.pillars.map(p=>'<div class="q"><span>'+esc(p.t)+'</span><span class="'+(p.met?'ok':'no')+'">'+(p.met?'✓ ':'')+esc(p.s)+'</span></div>').join('');
-  const cal='<div class="q"><span>Calories '+fmt(T.lo)+' to '+fmt(T.hi)+' <small class="sb2">bonus +80 aura</small></span><span class="'+(st.calOk?'ok':'no')+'">'+(st.calOk?'✓ ':'')+fmt(tot.k)+'</span></div>';
+  const cal='<div class="q"><span>Calories '+fmt(T.lo)+' to '+fmt(T.hi)+' <small class="sb2">bonus +80 XP</small></span><span class="'+(st.calOk?'ok':'no')+'">'+(st.calOk?'✓ ':'')+fmt(tot.k)+'</span></div>';
   U.openSheet('Clear the day','<div class="hint">'+st.score+' of 6 pillars lit</div>'+rows+'<div class="sec">Bonus</div>'+cal+(tot.k<T.lo?'<div class="note">Under '+fmt(T.lo)+' kcal does not count.</div>':''),'<button class="btn" data-a="lock">Clear it</button>');
 };
 A.lock=function(){

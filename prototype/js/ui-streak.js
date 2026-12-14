@@ -8,7 +8,7 @@ const esc=U.esc,fmt=U.fmt,IC=U.IC,$=U.$,A=U.act;
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const FLAME_PATH='M0 0 C-10 -4 -12 -16 -4 -24 C-3 -18 0 -16 1 -20 C2 -28 -2 -32 2 -40 C10 -30 14 -14 8 -4 C6 -1 3 0 0 0 Z';
 const flameSvg='<svg viewBox="-14 -44 28 46" aria-hidden="true"><path d="'+FLAME_PATH+'"/></svg>';
-const cellIcon=st=>st==='lit'?flameSvg:st==='shield'?IC.shield:st==='safe'?IC.heart:'';
+const cellIcon=st=>st==='lit'?flameSvg:st==='safe'?IC.heart:'';
 
 let monthOff=0;   /* 0 = this month, -1 = last month */
 function monthGrid(){
@@ -35,7 +35,6 @@ U.streakSheet=function(){
 };
 function renderStreak(){
   const si=E.sparkInfo(),n=si.n,goal=E.sparkGoal(),pil=E.pillarsFor(),met=pil.filter(p=>p.met).length,S=E.S(),sh=S.shield,mg=monthGrid(),nm=nextMile(n),best=Math.max(S.bestStreak||0,n);
-  const used=Object.keys(sh.used).sort().slice(-3).map(k=>U.date(k));
   U.openSheet('Daily streak',
     `<div class="sk2"><div class="sk2f">${U.flame(n)}</div><div class="sk2n"><b>${n}</b><span>day streak</span></div><div class="sk2b"><span>BEST</span><b>${best}</b></div></div>
      ${weekHtml()}
@@ -47,10 +46,10 @@ function renderStreak(){
      <div class="sec">${mg.title}</div>
      <div class="mhead"><button class="mnav" data-a="smonth:-1" ${mg.canBack?'':'disabled'} aria-label="Previous month">${IC.chev.replace('<svg','<svg style="transform:scaleX(-1)"')}</button><span>${mg.lit} lit day${mg.lit===1?'':'s'} of ${mg.total}</span><button class="mnav" data-a="smonth:1" ${mg.canFwd?'':'disabled'} aria-label="Next month">${IC.chev}</button></div>
      <div class="mdow">${['M','T','W','T','F','S','S'].map(x=>'<i>'+x+'</i>').join('')}</div><div class="mgrid">${mg.html}</div>
-     <div class="legend lg2"><span><b class="lgl"></b>Lit</span><span><b class="lgs"></b>Shield</span><span><b class="lgh"></b>Protected</span><span><b class="lgm"></b>Missed</span></div>
-     <div class="sec">Streak shields</div>
-     <div class="shieldrow"><span class="shi">${IC.shield}</span><div><b>${sh.n} shield${sh.n===1?'':'s'} held</b><small>${sh.n?'Saves the next day you miss.':'Earn one every 7 days.'}${used.length?' Used on '+used.join(', ')+'.':''}</small></div></div>
-     ${nm?`<div class="sec">Next milestone</div><div class="gl2"><div><b>${nm.step}-day streak</b><small>${nm.left} more day${nm.left===1?'':'s'} for +${fmt(nm.aura)} aura</small><div class="xp"><i style="width:${nm.pct}%"></i></div></div><span class="fl">${U.flame(nm.step)}</span></div>`:''}`,
+     <div class="legend lg2"><span><b class="lgl"></b>Lit</span><span><b class="lgs"></b>Free day</span><span><b class="lgh"></b>Protected</span><span><b class="lgm"></b>Missed</span></div>
+     <div class="sec">Free days</div>
+     <div class="shieldrow"><span class="shi">${IC.heart}</span><div><b>${si.freeLeft} of ${E.SPARK_FREE} free days left</b><small>Miss up to 2 days in any 7 and the streak keeps going. Pain days and rest days are free too.</small></div></div>
+     ${nm?`<div class="sec">Next milestone</div><div class="gl2"><div><b>${nm.step}-day streak</b><small>${nm.left} more day${nm.left===1?'':'s'} for +${fmt(nm.aura)} XP</small><div class="xp"><i style="width:${nm.pct}%"></i></div></div><span class="fl">${U.flame(nm.step)}</span></div>`:''}`,
     '<button class="btn" data-a="goalsOpen">Goals and rewards</button>',{full:true});
 }
 A.streaks=function(){F.play('nav');U.streakSheet()};
@@ -70,7 +69,7 @@ function weekHtml(){
 E.on('spark',s=>{
   const hype=U.hype('spark',{n:s.n});
   U.cele({kind:'spark',ms:4200,sound:'streak',vib:[30,40,30,40,120],fx:()=>F.confetti(s.perfect?150:80),
-    html:'<div class="rays"></div><div class="kicker">'+(s.perfect?'PERFECT DAY':'STREAK EXTENDED')+'</div><div class="sparkf">'+U.flame(Math.max(1,s.n))+'</div><div class="big">'+s.n+'</div><p class="dsl">DAY STREAK</p>'+weekHtml()+'<p>'+esc(hype)+'</p><p class="sub">+25 aura · '+s.met+' of 6 pillars lit</p>'});
+    html:'<div class="rays"></div><div class="kicker">'+(s.perfect?'PERFECT DAY':'STREAK EXTENDED')+'</div><div class="sparkf">'+U.flame(Math.max(1,s.n))+'</div><div class="big">'+s.n+'</div><p class="dsl">DAY STREAK</p>'+weekHtml()+'<p>'+esc(hype)+'</p><p class="sub">+25 XP · '+s.met+' of 6 pillars lit</p>'});
   if(U.tab==='home'&&!U.sh)U.render();
 });
 E.on('shield',s=>{

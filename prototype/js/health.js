@@ -80,6 +80,7 @@ H.sync=async function(){
       const tot=a=>({min:Math.round(a.reduce((m,x)=>m+(x.duration||0),0)/60),kcal:Math.round(a.reduce((m,x)=>m+(x.totalEnergyBurned||0),0))});
       d.hWork=rest.length?Object.assign(tot(rest),{types:rest.map(x=>x.workoutType).slice(0,3)}):null;
       d.hWalk=wk.length?tot(wk):null;
+      d.hSports=rest.map(x=>({type:String(x.workoutType||'').toLowerCase(),min:Math.round((x.duration||0)/60),kcal:Math.round(x.totalEnergyBurned||0)})).filter(x=>x.min>0).slice(0,6);
       out.work=d.hWork;
     }
   });

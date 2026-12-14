@@ -24,7 +24,7 @@ const pin = (iso) => {
     const pg = await ctx.newPage();
     pg.setDefaultTimeout(4000);
     /* an action that cannot find its element is a failed check, not a crash, so one broken screen does not hide the rest */
-    ['click', 'fill', 'press', 'setInputFiles'].forEach(m => { const o = pg[m].bind(pg); pg[m] = async (...a) => { try { return await o(...a); } catch (e) { ok(false, 'action ' + m + ' ' + a[0] + ': ' + e.message.split('\n')[0]); } }; });
+    ['click', 'fill', 'press', 'setInputFiles', 'evaluate'].forEach(m => { const o = pg[m].bind(pg); pg[m] = async (...a) => { try { return await o(...a); } catch (e) { ok(false, 'action ' + m + ' ' + String(a[0]).slice(0, 90) + ': ' + e.message.split('\n')[0]); } }; });
     pg.errs = [];
     pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|favicon|Blocked call to navigator.vibrate/.test(m.text())) pg.errs.push(m.text()); });
     pg.on('pageerror', e => pg.errs.push('PAGEERR ' + e.message));
@@ -63,12 +63,12 @@ const pin = (iso) => {
   /* ---------- home ---------- */
   await pg.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await pg.waitForTimeout(1200);
   await pg.screenshot({ path: out + 'a1-home.png' });
-  ok(await pg.evaluate(() => /Log lunch/i.test(document.querySelector('.move').textContent)), 'next move at 12:30 is "Log lunch": ' + await pg.evaluate(() => document.querySelector('.move b').textContent));
-  ok(await pg.evaluate(() => !!document.querySelector('.hero-av svg.av') && !!document.querySelector('#bubble') && !!document.querySelector('.hb #skCard')), 'character, speech bubble and the streak chip in the top bar are drawn');
-  await pg.click('#waterTile .wmain'); await pg.click('#waterTile .wmain'); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => /LOG LUNCH/i.test(document.querySelector('.hx-go').textContent)), 'next move at 12:30 is "Log lunch": ' + await pg.evaluate(() => document.querySelector('.hx-go').textContent));
+  ok(await pg.evaluate(() => !!document.querySelector('.hx-hunter svg') && !!document.querySelector('#bubble') && !!document.querySelector('.hx-top #skCard') && document.querySelectorAll('.hx-arc').length === 3), 'the shadow hunter, the three rings, the speech line and the streak chip are drawn');
+  await pg.click('.hx-chips [data-a="water"]'); await pg.waitForTimeout(200); await pg.click('.hx-chips [data-a="water"]'); await pg.waitForTimeout(300);
   ok((await S(pg)).days[TODAY].water === 500, 'water: two taps add 500 ml');
-  await pg.click('#waterTile .wundo'); await pg.waitForTimeout(200);
-  ok((await S(pg)).days[TODAY].water === 250, 'water: undo takes 250 ml back');
+  await pg.click('#undoBar button'); await pg.waitForTimeout(300);
+  ok((await S(pg)).days[TODAY].water === 250, 'water: the Undo bar takes 250 ml back');
   await pg.evaluate(() => { HS.ui.act.poke(); }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => document.querySelector('#bubble').textContent.length > 10), 'poking the hunter makes him talk');
 
@@ -97,7 +97,7 @@ const pin = (iso) => {
   await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => HS.E.day().items.find(x => x.name === 'Plain rice').g) === 260, 'scrolling the ruler sets the grams (200 g to 260 g)');
   await pg.click('[data-a="mealDone"]'); await pg.waitForTimeout(900);
-  ok(await pg.evaluate(() => !!document.querySelector('#ovb .stars') && document.querySelectorAll('#ovb .stars i.on').length >= 1), 'finishing a plate shows its star rating');
+  ok(await pg.evaluate(() => !document.querySelector('#sheet').classList.contains('on') && /Lunch logged: \d+ kcal/.test(document.querySelector('#sysT').textContent) && !document.querySelector('#ovb .stars')), 'finishing a plate closes the sheet and says what was logged in one quiet line (no overlay)');
   await pg.screenshot({ path: out + 'a4-stars.png' });
   ok((await S(pg)).days[TODAY].done.lunch === true, 'lunch is marked done'); await clr(pg);
 
@@ -114,40 +114,39 @@ const pin = (iso) => {
   await pg.evaluate(() => HS.ui.weighSheet()); await pg.waitForTimeout(400);
   ok(await pg.evaluate(() => document.querySelector('#sheet').classList.contains('on')), 'a sheet is open');
   await pg.goBack(); await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => !document.querySelector('#sheet').classList.contains('on') && !!document.querySelector('.hero-av')), 'Back closes the sheet and stays in the app');
+  ok(await pg.evaluate(() => !document.querySelector('#sheet').classList.contains('on') && !!document.querySelector('.hx-hunter')), 'Back closes the sheet and stays in the app');
   await pg.evaluate(() => { HS.ui.weighSheet(); }); await pg.waitForTimeout(300);
   await pg.evaluate(() => { HS.ui.closeSheet(); HS.ui.weighSheet(); }); await pg.waitForTimeout(900);
   ok(await pg.evaluate(() => document.querySelector('#sheet').classList.contains('on')), 'closing one sheet and opening another straight away keeps the new one open');
   await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(400);
 
-  /* ---------- workout and victory ---------- */
+  /* ---------- the session: no exercise logging, ranked lifts, then Finish ---------- */
   await pg.evaluate(() => HS.ui.render(true));
-  await pg.click('[data-a="node:gym"]'); await pg.waitForTimeout(400);
-  await pg.click('[data-a="liftStart"]'); await pg.waitForTimeout(500);
-  await pg.click('[data-a="exedit:0"]'); await pg.click('[data-a="exw:0:2.5"]'); await pg.click('[data-a="exw:0:2.5"]');
-  await pg.click('[data-a="set:0:0"]'); await pg.click('[data-a="set:0:1"]'); await pg.waitForTimeout(400);
-  ok((await S(pg)).last['Incline dumbbell press'].w === 5, 'set logged from the edited weight (5 kg)');
-  await pg.click('[data-a="liftFinish"]'); await pg.waitForTimeout(300);
-  await pg.click('[data-a="gymNext"]');
-  await pg.waitForFunction(() => !!document.querySelector('#ovb .vstats'), null, { timeout: 6000 }).catch(() => {});   /* wait for the moment itself, not a fixed time: a slow machine must not fail the check */
-  ok(await pg.evaluate(() => !!document.querySelector('#ovb .vstats') && /TRAINING COMPLETE/.test(document.querySelector('#ovb').textContent)), 'finishing a workout plays the victory moment');
-  await pg.screenshot({ path: out + 'a5-victory.png' });
-  await clr(pg);
-  await pg.click('[data-a="pk:sharp"]'); await pg.click('[data-a="gymFinish"]'); await pg.waitForTimeout(500);
+  await pg.click('[data-a="move"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => document.querySelectorAll('.ss-node').length === 3 && !document.querySelector('[data-a^="exedit"]') && !document.querySelector('[data-a^="set:"]')), 'the session screen is a path (lift, cooldown, complete) with no per-exercise logging');
+  await pg.click('[data-a="sstoggle"]'); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => { const l = [...document.querySelectorAll('.ss-lifts .lr .tt')].map(x => x.textContent); return l.length === 6 && l.every(t => 'SAB'.indexOf(t) >= 0); }), 'the day\'s six lifts are shown with their S, A or B tier');
+  await pg.click('.ss-lifts .lr >> nth=0'); await pg.waitForTimeout(400);
+  ok(await pg.evaluate(() => !!document.querySelector('.ss-fig svg.fig') && /youtu\.be\/[\w-]{11}\?t=\d+/.test(document.querySelector('.ss-watch').href)), 'a lift shows its animation and a link that opens the video at its own moment');
+  await pg.click('[data-a="ssback"]'); await pg.waitForTimeout(300);
+  await pg.click('[data-a="startLifts"]'); await pg.waitForTimeout(400);
+  await pg.click('[data-a="finishLifts"]'); await pg.waitForTimeout(600);
   s = await S(pg);
-  ok(s.days[TODAY].workout === 'done' && s.days[TODAY].burn >= 555 && s.stats.STR >= 3 && s.days[TODAY].runFree === 3, 'workout saved: burn ' + s.days[TODAY].burn + ', STR ' + s.stats.STR);
+  ok(s.days[TODAY].workout === 'done' && s.days[TODAY].burn >= 250 && s.stats.STR >= 3, 'session finished in two taps: burn ' + s.days[TODAY].burn + ', STR ' + s.stats.STR);
   ok(!!s.owned.wpn_dagger && s.equip.weapon === 'wpn_dagger', 'the first finished workout unlocks and equips the Hunter\'s Dagger');
+  ok(await pg.evaluate(() => /Session done/.test(document.querySelector('#sheet').textContent) && !!document.querySelector('[data-a="cooldown:full"]')), 'after the lifts the cooldown is offered right away');
+  await pg.screenshot({ path: out + 'a5-victory.png' });
   await clr(pg);
 
   /* ---------- rehab: schedule and guided session ---------- */
-  await pg.click('[data-a="node:rehab"]'); await pg.waitForTimeout(700);
+  await pg.evaluate(() => { HS.ui.closeSheet(); HS.ui.rehabSheet('today'); }); await pg.waitForTimeout(700);
   await pg.screenshot({ path: out + 'a6-rehab.png' });
   const rk = await pg.evaluate(() => HS.E.rehabKeys());
-  ok(rk.length === 11 && rk.indexOf('d0_4') < 0, 'push-day rehab has 11 moves (block + knee range + Day 1 core) and skips the Jefferson curl');
+  ok(rk.length === 15 && rk.indexOf('d0_4') < 0 && rk.filter(k => /^jshoulder_/.test(k)).length === 4, 'push-day rehab is one merged routine of 15 moves (block, knee range, Day 1 core and the 4 shoulder moves) and skips the Jefferson curl');
   ok(await pg.evaluate(() => document.querySelectorAll('svg.fig').length) >= 10, 'every move shows a moving outline');
   await pg.click('[data-a="rguide"]'); await pg.waitForTimeout(600);
   const GN = await pg.evaluate(() => HS.ui.sh.g.list.length);
-  ok(await pg.evaluate(n => !!document.querySelector('.gd svg.fig.big') && new RegExp('1 / ' + n).test(document.querySelector('.gtop span').textContent), GN) && GN === 14, 'guided session opens at step 1 of 14: 11 moves, and knee to chest, the knee range-of-motion move and the Pallof press each count once per side');
+  ok(await pg.evaluate(n => !!document.querySelector('.gd svg.fig.big') && new RegExp('1 of ' + n).test(document.querySelector('.ggrp').textContent) && document.querySelectorAll('.gseg i').length === n, GN) && GN === 19, 'guided session opens at move 1 of 19: 15 moves, and knee to chest, the knee range of motion, the Pallof press and the shoulder press each count once per side');
   ok(await pg.evaluate(() => { const l = HS.ui.sh.g.list, kc = l.filter(x => x.key === 'b1'); return kc.length === 2 && kc[0].side === 'L' && kc[1].side === 'R' && /30 sec/.test(kc[0].rx); }), 'knee to chest is 30 seconds on the left leg, then on the right leg');
   await pg.screenshot({ path: out + 'a7-guide.png' });
   /* skip timer waits: stub the hold length by completing each move through its own set button */
@@ -159,21 +158,20 @@ const pin = (iso) => {
     await pg.waitForTimeout(150);
   }
   await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => HS.E.rehabProgress().done) === 11, 'all 11 rehab moves are ticked after the guided session');
+  ok(await pg.evaluate(() => HS.E.rehabProgress().done) === 15, 'all 15 rehab moves are ticked after the guided session');
   await pg.click('[data-a="rehabFinish"]'); await pg.waitForTimeout(600);
   s = await S(pg);
   ok(s.days[TODAY].reh.done === true, 'rehab quest is cleared at 80% or more'); await clr(pg);
 
-  /* ---------- clear the day and open the chest ---------- */
-  await pg.evaluate(() => { HS.E.day().skip.dinner = true; HS.E.day().skip.breakfast = true; HS.E.save(); });
-  await pg.evaluate(() => HS.ui.closeDaySheet()); await pg.waitForTimeout(500);
+  /* ---------- the chest comes by itself once three pillars are lit (there is no Clear the day button) ---------- */
+  await pg.evaluate(() => { HS.E.day().skip.dinner = true; HS.E.day().skip.breakfast = true; HS.E.save(); HS.ui.closeSheet(); HS.ui.render(true); }); await pg.waitForTimeout(500);
   await pg.screenshot({ path: out + 'a8-close.png' });
-  await pg.click('[data-a="lock"]'); await pg.waitForTimeout(800);
-  ok((await S(pg)).days[TODAY].closed === true, 'the day is cleared');
-  ok(await pg.evaluate(() => /DAY CLEARED/.test(document.querySelector('#ovb').textContent)), 'clearing the day shows the result and a chest button');
-  await pg.click('#ovb [data-a="chestOpen"]'); await pg.waitForTimeout(2200);
+  ok(await pg.evaluate(() => !document.querySelector('[data-a="lock"]') && !/Clear the day/i.test(document.querySelector('#screen').textContent)), 'Home has no Clear the day button');
+  ok(await pg.evaluate(() => HS.E.pillarsMet() >= 3 && HS.E.chestReady() && !!document.querySelector('.hx-chest')), 'with three pillars lit the day\'s chest is offered on Home (' + await pg.evaluate(() => HS.E.pillarsMet()) + ' of 6)');
+  await pg.click('.hx-chest'); await pg.waitForTimeout(2600);
   s = await S(pg);
-  ok(s.days[TODAY].chest && s.days[TODAY].chest.aura >= 15, 'the daily chest opens for ' + (s.days[TODAY].chest && s.days[TODAY].chest.aura) + ' aura');
+  ok(s.days[TODAY].chest && s.days[TODAY].chest.aura >= 15, 'the daily chest opens for ' + (s.days[TODAY].chest && s.days[TODAY].chest.aura) + ' XP');
+  ok(await pg.evaluate(() => !HS.E.chestReady() && !document.querySelector('.hx-chest')), 'an opened chest is not offered again');
   await pg.screenshot({ path: out + 'a9-chest.png' }); await clr(pg);
 
   /* ---------- armory ---------- */
@@ -219,7 +217,7 @@ const pin = (iso) => {
   await pg.screenshot({ path: out + 'b5-campaign.png' });
   await pg.evaluate(() => HS.ui.closeSheet());
   await pg.evaluate(() => HS.ui.act.streaks()); await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => document.querySelectorAll('#shBody .pil').length === 6 && document.querySelectorAll('#shBody .mgrid .mc').length >= 28 && /Streak shields/.test(document.querySelector('#shBody').textContent)), 'the streak sheet shows six pillars, the month calendar and the shields');
+  ok(await pg.evaluate(() => document.querySelectorAll('#shBody .pil').length === 6 && document.querySelectorAll('#shBody .mgrid .mc').length >= 28 && /Free days/.test(document.querySelector('#shBody').textContent) && !/shield/i.test(document.querySelector('#shBody').textContent)), 'the streak sheet shows six pillars, the month calendar and the two free days (no shields)');
   await pg.evaluate(() => HS.ui.act.goalsOpen()); await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => document.querySelectorAll('.gl2').length >= 11), 'goals and rewards lists five weekly goals and seven streaks');
   await pg.evaluate(() => HS.ui.closeSheet());
@@ -227,7 +225,7 @@ const pin = (iso) => {
   /* ---------- forge: customise ---------- */
   await pg.evaluate(() => HS.ui.act.tab('forge')); await pg.waitForTimeout(700);
   await pg.click('[data-a="help"]'); await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => /Aura and levels/.test(document.querySelector('#shBody').textContent) && /camp week/i.test(document.querySelector('#shBody').textContent)), 'the Forge explains how the game works in plain words');
+  ok(await pg.evaluate(() => /XP and levels/.test(document.querySelector('#shBody').textContent) && /camp week/i.test(document.querySelector('#shBody').textContent)), 'the Forge explains how the game works in plain words');
   await pg.screenshot({ path: out + 'b5b-help.png' });
   await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
   await pg.evaluate(() => HS.ui.act.set_('rules')); await pg.waitForTimeout(500);
@@ -307,7 +305,7 @@ const pin = (iso) => {
   await lp.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.render(true); }); await lp.waitForTimeout(500);
   const L1 = await lp.evaluate(() => ({ k: HS.E.dkey(), m: HS.E.nowMin(), sit: HS.E.situation(), hdr: (document.querySelector('#screen').textContent.match(/closes in [0-9]+h [0-9]+m/) || [''])[0] }));
   ok(L1.k === '2026-10-05' && L1.m >= 1500 && L1.m <= 1520, 'at 01:10 it is still yesterday (' + L1.k + ', minute ' + L1.m + ')');
-  ok(/closes in 1h 4\dm|closes in 1h 5\dm/.test(L1.hdr), 'the quest list says when the day really closes: ' + L1.hdr);
+  ok(await lp.evaluate(() => /Day 2026-10-05|Mon|Monday|PUSH|Push|Pull|Legs|Rest|Cardio/i.test(document.querySelector('.hx-day').textContent) && !!document.querySelector('.hx-go')), 'at 01:10 Home still shows the previous day\'s session and one big button');
   ok(L1.sit === 'late', 'the late-night nudge applies after midnight');
   await lp.evaluate(() => { const d = HS.E.day(); d.skip = { breakfast: 1, lunch: 1, dinner: 1 }; d.workout = 'pain'; HS.E.save(); HS.E.closeDay(); });
   ok(await lp.evaluate(() => { const S = HS.E.S(); return !!S.days['2026-10-05'].closed && !S.days['2026-10-06']; }), 'clearing the day at 01:10 closes yesterday, not the new day');
@@ -404,7 +402,7 @@ const pin = (iso) => {
   const aura1 = (await S(bq)).aura;
   await bq.click(sel(other.id)); await bq.waitForTimeout(500);
   const b4 = await bq.evaluate(() => ({ aura: HS.E.S().aura, all: !!HS.E.day().bonusAll, set: /3 of 3/.test(document.querySelector('#bonusHd').textContent), toast: document.querySelector('#sysT').textContent }));
-  ok(b4.all && b4.set && b4.aura === aura1 + other.a + 25 && /\+25 aura/.test(b4.toast), 'three out of three adds a +25 aura bonus and gilds the card');
+  ok(b4.all && b4.set && b4.aura === aura1 + other.a + 25 && /\+25 (aura|XP)/.test(b4.toast), 'three out of three adds a +25 aura bonus and gilds the card');
   const ch = await bq.evaluate(() => { const E = HS.E, d = E.day(); d.chest = null; const up = E.openChest(2).tier; d.chest = null; d.bonusAll = false; const plain = E.openChest(2).tier; d.chest = null; return { up: up, plain: plain }; });
   ok(ch.up === 'rare' && ch.plain === 'common', 'a clean bonus row lifts the daily chest one tier (common became rare)');
   const nm = await bq.evaluate(() => {
@@ -430,7 +428,7 @@ const pin = (iso) => {
     HS.ui.render(true); await new Promise(r => setTimeout(r, 120));
     return { plain: plain, full: document.getAnimations().filter(a => a.animationName === 'rise' && a.effect.target.closest('#screen')).length };
   });
-  ok(qz.plain === 0 && qz.full >= 5, 'a plain re-render does not replay the entrance animation; a tab switch does (' + qz.plain + ' vs ' + qz.full + ')');
+  ok(qz.plain === 0 && qz.full >= 3, 'a plain re-render does not replay the entrance animation; a tab switch does (' + qz.plain + ' vs ' + qz.full + ')');
   const pr = await bq.evaluate(() => { const E = HS.E, s = E.S(); s.claimed['bonus:2026-06-01:b_meals'] = 1; s.claimed['bonus:2026-10-04:b_meals'] = 1; E.compact(); return { old: !!s.claimed['bonus:2026-06-01:b_meals'], recent: !!s.claimed['bonus:2026-10-04:b_meals'] }; });
   ok(!pr.old && pr.recent, 'old bonus claims are pruned so the save stays small for years');
   ok(bq.errs.length === 0, 'no console errors with bonus quests ' + JSON.stringify(bq.errs));
@@ -942,7 +940,7 @@ const pin = (iso) => {
 
     const SL = await nf.evaluate(async () => {
       const E = HS.E, U = HS.ui; E.reset(); E.S().welcomed = true; U.closeSheet();
-      U.rehabSheet(); E.day().reh = null;   /* the day changed under the open sheet */
+      U.rehabSheet('today'); E.day().reh = null;   /* the day changed under the open sheet */
       const kr = document.querySelector('#kr'); kr.value = 7; kr.dispatchEvent(new Event('input', { bubbles: true }));
       await new Promise(r => setTimeout(r, 450));
       const saved = JSON.parse(localStorage.getItem('habitsync.proto.v4')).days[E.dkey()].reh;

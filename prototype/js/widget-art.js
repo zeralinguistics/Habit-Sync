@@ -167,9 +167,9 @@ function statusLabel(d,lit,risk,n){
 }
 function streak(c,w,h,d,n,lit,risk,tier,mood){
   const st=statusLabel(d,lit,risk,n),small=h<130,fs=Math.max(10,h*.068);
-  /* the status ribbon and the shields, along the top */
+  /* the status ribbon and the free days left this week, along the top */
   chip(c,w*.07,h*.07,st.t,st.fg,st.bg,st.border,fs);
-  if(d.shields>0&&w>=130){c.save();c.font='700 '+fs+'px '+F_CAP;const tw=c.measureText(String(d.shields)).width;c.restore();const cw=tw+fs*1.9+fs*.4;chip(c,w-w*.07-cw,h*.07,String(d.shields),'#8fdcff','rgba(94,200,255,.14)','rgba(94,200,255,.5)',fs,'shield')}
+  if(d.shields!=null&&w>=130){const ft=d.shields+' FREE';c.save();c.font='700 '+fs+'px '+F_CAP;if('letterSpacing' in c)c.letterSpacing='1.2px';const tw=c.measureText(ft).width;c.restore();const cw=tw+fs*1.4;chip(c,w-w*.07-cw,h*.07,ft,'#ffcf7a','rgba(255,178,61,.12)','rgba(255,178,61,.45)',fs)}
   /* the flame, then the number under it, then the label: three clear bands that never touch */
   const fh=h*(small?.36:.46);flame(c,w/2,h*(small?.56:.635),fh,tier,lit);
   if(lit){sparkle(c,w/2-fh*.55,h*.34,h*.05,.9);sparkle(c,w/2+fh*.6,h*.42,h*.04,.8);sparkle(c,w/2+fh*.32,h*.3,h*.028,.7)}
@@ -237,9 +237,9 @@ function today(c,w,h,d,n,lit,risk,tier,mood){
   if(d.preview)drawBtn(c,w,h);
 }
 A.draw=draw;
-A.sample=function(){return{streak:10,lit:false,met:1,goal:3,shields:1,hour:13,kcal:613,kcalT:2050,protein:79,proteinT:140,water:1750,waterT:3000,steps:5400,next:'Log lunch',
+A.sample=function(){return{streak:10,lit:false,met:1,goal:3,shields:2,hour:13,kcal:613,kcalT:2050,protein:79,proteinT:140,water:1750,waterT:3000,steps:5400,next:'Log lunch',
   week:[{st:'lit',d:'T'},{st:'lit',d:'F'},{st:'lit',d:'S'},{st:'shield',d:'S'},{st:'lit',d:'M'},{st:'lit',d:'T'},{st:'open',d:'W',today:true}]}};
 /* what a widget shows before the app has drawn it: an empty, friendly picture that asks for the first open */
-A.blank=function(){return{blank:true,streak:0,lit:false,met:0,goal:3,shields:0,hour:12,kcal:0,kcalT:2000,protein:0,proteinT:120,water:0,waterT:3000,steps:0,next:'Open Habit Sync once',
+A.blank=function(){return{blank:true,streak:0,lit:false,met:0,goal:3,shields:null,hour:12,kcal:0,kcalT:2000,protein:0,proteinT:120,water:0,waterT:3000,steps:0,next:'Open Habit Sync once',
   week:['M','T','W','T','F','S','S'].map(x=>({st:'future',d:x}))}};
 })();
