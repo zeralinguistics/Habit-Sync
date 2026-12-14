@@ -1617,6 +1617,212 @@ button.clearbar:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.
 .gl2 .fl b{font:800 17px var(--display)}
 
 </style>
+<style>
+/* v8.css: version 0.8. The Today screen (shadow hunter in a halo of three rings), the undo bar, and the activity and energy windows.
+   The accent comes from the realm (--glow); the ring colours are fixed because they carry meaning: Move cyan, Fuel amber, Recover violet. */
+
+/* the screen chrome gets out of the way: the sound button floats in the corner and the title text is gone */
+.strip{position:absolute;top:calc(10px + var(--sat));right:14px;z-index:6;padding:0;height:auto;pointer-events:none}
+.strip span{display:none}
+.strip button{pointer-events:auto;width:38px;height:38px;border-radius:50%;background:rgba(10,8,22,.55);border:1px solid rgba(182,155,255,.25);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.screen{padding-top:0}
+
+/* ---------- Today ---------- */
+.hx{position:relative;margin:0 -16px;min-height:100%;padding:calc(48px + var(--sat)) 0 0}
+.hx-fog{position:absolute;left:0;right:0;top:0;height:560px;background:radial-gradient(55% 40% at 50% 36%,rgba(var(--acr),.42),transparent 72%),radial-gradient(40% 22% at 12% 72%,rgba(50,35,150,.34),transparent 70%);pointer-events:none}
+.hx-dots{position:absolute;left:0;right:0;top:0;height:520px;background-image:radial-gradient(rgba(190,160,255,.5) 1px,transparent 1.4px);background-size:46px 53px;opacity:.1;-webkit-mask-image:linear-gradient(#000,transparent 80%);mask-image:linear-gradient(#000,transparent 80%);pointer-events:none}
+.hx-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 22px}
+.hx-id{background:none;border:0;padding:0;text-align:left;color:inherit;max-width:58%}
+.hx-id b{display:block;font:700 15px var(--display);letter-spacing:.32em;color:#e8defc;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-id small{display:block;margin-top:2px;font:600 11px var(--display);letter-spacing:.22em;color:#8b83ad}
+.hx-flame{display:flex;align-items:center;gap:4px;padding:5px 13px 5px 9px;margin-right:46px;border-radius:999px;background:#150f26;border:1px solid rgba(182,155,255,.3);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.hx-flame .flame{width:16px;height:23px;margin:0;overflow:visible}
+.hx-flame b{font:700 19px var(--display);font-variant-numeric:tabular-nums}
+.hx-flame.lit{border-color:#f5c451;box-shadow:0 3px 0 rgba(160,110,10,.55),0 0 16px rgba(245,196,81,.25)}.hx-flame.lit b{color:#ffd98a}
+.hx-flame.cold{color:#8b83ad}
+.hx-xp{position:relative;margin:12px 22px 0;height:2px;background:rgba(182,155,255,.18);border-radius:1px}
+.hx-xp i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:1px;background:linear-gradient(90deg,var(--glow),#e2d3ff);box-shadow:0 0 8px var(--glow);transition:width 1s cubic-bezier(.2,.9,.2,1)}
+.hx-halo{position:relative;height:min(340px,88vw);margin-top:6px}
+.hx-rings{position:absolute;inset:0;width:100%;height:100%}
+.hx-arc{transition:stroke-dasharray 1.1s cubic-bezier(.2,.9,.2,1)}
+.hx-hunter{position:absolute;left:50%;top:7%;width:41%;max-width:176px;aspect-ratio:220/380;transform:translateX(-50%);padding:0;background:none;border:0;animation:hxfloat 5s ease-in-out infinite}
+.hx-sil{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 22px rgba(var(--acr),.55))}
+@keyframes hxfloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
+.hx.fat .hx-hunter{filter:grayscale(.85) brightness(.7);animation:none}
+.hx-leg{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:center;gap:14px;font:700 11px var(--display);letter-spacing:.2em;color:#a99bd6;white-space:nowrap}
+.hx-leg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.hx-say{position:relative;margin:0 22px;min-height:20px;text-align:center;font:500 13px/1.4 var(--body);color:#a99bd6}
+.hx-say.good{color:#7be0a8}.hx-say.bad{color:#ff9aa6}
+.hx-say.pop{animation:hxsay .4s ease-out}
+@keyframes hxsay{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.hx-sheet{position:relative;margin-top:10px;padding:12px 20px 130px;border-radius:30px 30px 0 0;background:linear-gradient(#171127f4,#0a0714);border-top:1px solid rgba(182,155,255,.3);box-shadow:0 -30px 60px rgba(var(--acr),.2)}
+.hx-grab{width:38px;height:4px;border-radius:2px;background:#3d3459;margin:0 auto 14px}
+.hx-undo{margin-left:6px;padding:4px 12px;border-radius:999px;border:1px solid rgba(182,155,255,.45);background:rgba(var(--acr),.15);color:#d8c8ff;font:700 12px var(--body)}
+.hx-day small{display:block;font:700 10px var(--display);letter-spacing:.3em;color:#8b83ad}
+.hx-day b{font:800 36px/1 var(--display);letter-spacing:.06em;margin-right:10px;text-transform:uppercase}
+.hx-day em{font:500 13.5px var(--body);font-style:normal;color:#a99bd6}
+.hx-go{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;padding:17px 22px;border:0;border-radius:20px;background:linear-gradient(90deg,var(--glow-d),var(--glow));color:#fff;font:800 20px var(--display);letter-spacing:.3em;box-shadow:0 10px 34px rgba(var(--acr),.45),0 4px 0 rgba(0,0,0,.35);text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.hx-go i{font:600 12px var(--body);font-style:normal;letter-spacing:.02em;opacity:.9;text-transform:none}
+.hx-go:active{transform:translateY(3px);box-shadow:0 6px 20px rgba(var(--acr),.4),0 1px 0 rgba(0,0,0,.35)}
+.hx-go.k-done{background:#1b1530;color:#7be0a8;box-shadow:0 4px 0 rgba(0,0,0,.35);border:1px solid rgba(123,224,168,.3)}
+.hx-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.hx-c{border-radius:16px;background:#1b1530;border:1px solid rgba(255,255,255,.06);padding:11px 4px 10px;text-align:center;color:#a99bd6;box-shadow:0 3px 0 rgba(0,0,0,.3);transition:transform .08s}
+.hx-c:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.hx-c b{display:block;font:700 22px var(--display);color:#fff;line-height:1.1}
+.hx-c span{font:600 11px var(--body)}
+.hx-c.ok b{color:#7be0a8}.hx-c.ok{border-color:rgba(123,224,168,.3)}
+.hx-act{display:block;width:100%;margin-top:10px;padding:10px;background:none;border:0;color:#b69bff;font:600 13px var(--body);text-align:center}
+.hx-en{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin-top:8px;padding:14px 4px 0;background:none;border:0;border-top:1px solid rgba(182,155,255,.12);text-align:left;color:inherit}
+.hx-en small{display:block;font:700 10px var(--display);letter-spacing:.3em;color:#8b83ad}
+.hx-en b{font:700 32px var(--display);font-variant-numeric:tabular-nums}
+.hx-en .g b{color:#ffd58a}
+.rise{animation-duration:.5s}
+
+/* the dock follows the same calm look */
+.dock{background:rgba(10,8,22,.82);border:1px solid rgba(182,155,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.dind{background:linear-gradient(180deg,rgba(var(--acr),.4),rgba(var(--acr),.12));box-shadow:0 0 14px rgba(var(--acr),.4)}
+
+/* the undo bar */
+#undoBar{position:fixed;left:50%;bottom:calc(var(--sab) + 90px);transform:translate(-50%,20px);z-index:40;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:999px;background:#201a35;border:1px solid rgba(182,155,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.55);font:600 14px var(--body);color:#e8defc;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s}
+#undoBar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#undoBar button{border:0;border-radius:999px;padding:8px 16px;background:var(--glow);color:#fff;font:800 13px var(--body);letter-spacing:.04em}
+
+/* the energy window */
+.en3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.en3 small{display:block;font:700 10px var(--display);letter-spacing:.3em;color:var(--mute)}
+.en3 b{font:700 34px var(--display)}.en3 .g b{color:#ffd58a}
+
+/* the activity window */
+.actt{display:flex;flex-wrap:wrap;gap:8px}
+.act{padding:11px 16px;border-radius:999px;border:2px solid rgba(var(--glr),.25);background:var(--panel2);color:var(--fg);font:700 14px var(--body)}
+.act.on{border-color:var(--glow);background:rgba(var(--glr),.22)}
+.actmin{display:flex;align-items:center;justify-content:center;gap:26px;margin:20px 0 14px}
+.actmin button{width:54px;height:54px;border-radius:50%;border:2px solid rgba(var(--glr),.35);background:var(--panel2);color:var(--fg);font:500 28px var(--body);line-height:1}
+.actmin div{text-align:center;min-width:90px}.actmin b{display:block;font:700 46px/1 var(--display)}.actmin span{font:600 11px var(--display);letter-spacing:.24em;color:var(--mute);text-transform:uppercase}
+.actest{margin-top:12px;text-align:center;font:600 14px var(--body);color:#ffd58a}
+.actrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(var(--glr),.14)}.actrow span{font:700 15px var(--body)}.actrow em{flex:1;font:500 13px var(--body);font-style:normal;color:var(--mute);text-align:right}
+.actrow button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px}
+
+/* ---------- today's session ---------- */
+.ss-hero h1,.ss-state h1{margin:6px 0 0;font:800 64px/1 var(--display);letter-spacing:.04em;color:transparent;-webkit-text-stroke:1.4px #d9c8ff;text-transform:uppercase}
+.ss-hero p,.ss-state p{margin:6px 0 0;font:500 15px var(--body);color:#a99bd6}
+.ss-state .ss-sub{font-size:13px;color:var(--mute)}
+.ss-path{position:relative;margin-top:22px}
+.ss-path:before{content:"";position:absolute;left:15px;top:20px;bottom:30px;width:2px;background:linear-gradient(var(--glow),rgba(var(--glr),.12))}
+.ss-node{display:flex;gap:16px;padding:0 0 20px;position:relative}
+.ss-node>i{width:32px;height:32px;border-radius:50%;background:#150f26;border:1.5px solid #4a3f78;display:grid;place-items:center;font:700 14px var(--display);font-style:normal;color:#8b83ad;flex:none;z-index:1}
+.ss-node.on>i{background:var(--glow-d);border-color:var(--glow);color:#fff;box-shadow:0 0 16px rgba(var(--glr),.6)}
+.ss-node.ok>i{background:var(--green);border-color:var(--green);color:#04251a}
+.ss-node b{font:700 17px var(--body)}.ss-node p{margin:2px 0 0;font:500 13px/1.4 var(--body);color:#a99bd6}
+.ss-node em{display:block;margin-top:4px;font:600 12px var(--body);font-style:normal;color:#ffb23d}
+.tt{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;font:800 14px var(--display);font-style:normal;flex:none}
+.tt.tS{background:linear-gradient(#ffe28a,#ff9a3d);color:#2a1400}.tt.tA{background:#b48cff;color:#1c0b4a}.tt.tB{background:#35e0ff;color:#03202a}
+.ss-tiers{display:flex;align-items:center;gap:6px;margin-top:10px;padding:0;background:none;border:0;color:inherit}
+.ss-tiers u{margin-left:6px;font:600 12px var(--body);color:#8b83ad;text-decoration:none}
+.ss-lifts{margin-top:12px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.lr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border:0;border-top:1px solid rgba(255,255,255,.06);background:none;text-align:left;color:inherit}
+.lr:first-child{border-top:0}.lr:active{background:rgba(var(--glr),.1)}
+.lr span{flex:1;min-width:0}.lr b{display:block;font:600 15px/1.25 var(--body)}.lr small{display:block;font:500 12px var(--body);color:var(--mute)}.lr em{font-style:normal;color:var(--mute);font-size:20px}
+.ss-more{display:block;width:100%;padding:12px;border:0;border-top:1px solid rgba(255,255,255,.06);background:none;color:#b69bff;font:700 13px var(--body)}
+.ss-alt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font:600 13px var(--body);color:#a99bd6}
+.ss-seg{display:flex;background:#150f26;border-radius:12px;padding:3px}
+.ss-seg button{padding:8px 14px;border:0;border-radius:9px;background:none;font:700 13px var(--body);color:#8b83ad}
+.ss-seg button[aria-pressed="true"]{background:#2a2342;color:#fff}
+.ss-out{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;font:500 13px var(--body);color:#8b83ad}
+.ss-out button{padding:7px 14px;border-radius:999px;border:1px solid rgba(182,155,255,.35);background:none;color:#cdb8ff;font:700 13px var(--body)}
+.ss-out button.arm{border-color:var(--red);color:#ff9aa6;background:rgba(255,77,94,.1)}
+.ss-pen{margin:8px 0 0;font:500 12.5px var(--body);color:#ff9aa6}
+.ss-did{margin-top:14px;text-align:center}.ss-did button{padding:10px;background:none;border:0;color:#b69bff;font:600 13px var(--body);text-decoration:underline;text-underline-offset:3px}
+.ss-did button.arm{color:var(--green)}
+.ss-note{margin:14px 2px 0;font:500 13px var(--body);color:var(--mute)}
+.ss-acts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.ss-lift{text-align:center}
+.ss-fig{display:grid;place-items:center;height:210px;margin-bottom:10px;border-radius:24px;background:radial-gradient(60% 70% at 50% 40%,rgba(var(--acr),.22),transparent 75%),#120d22;border:1px solid rgba(182,155,255,.18)}
+.ss-fig svg{width:100%;height:190px}
+.ss-lt{display:flex;justify-content:center;align-items:center;gap:10px;font:600 14px var(--body);color:#a99bd6}
+.ss-watch{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;margin-top:18px;padding:14px 18px;border-radius:18px;background:#1b1530;border:1px solid rgba(182,155,255,.3);color:inherit;text-align:left;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.ss-watch .pl{grid-row:1 / span 2;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#ff3d57;color:#fff;font-size:16px;padding-left:3px}
+.ss-watch b{font:700 16px var(--body)}.ss-watch small{font:500 12.5px var(--body);color:var(--mute)}
+.ss-mus{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 -2px;scrollbar-width:none}
+.ss-mus button{flex:none;padding:9px 16px;border-radius:999px;border:2px solid rgba(var(--glr),.25);background:var(--panel2);color:var(--fg);font:700 13px var(--body)}
+.ss-mus button[aria-pressed="true"]{border-color:var(--glow);background:rgba(var(--glr),.22)}
+.ss-tg{margin-top:6px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.ss-th{display:block;padding:8px 12px 0}
+.ss-q{font-style:normal;width:20px;height:20px;border-radius:50%;border:1px solid var(--mute);display:grid;place-items:center;font:700 11px var(--body);color:var(--mute)}
+.ss-th{display:block;padding:10px 14px 4px;font:700 11px var(--display);letter-spacing:.24em;color:var(--mute);text-transform:uppercase}
+
+/* ---------- the guided cooldown ---------- */
+.gd{padding-top:2px}
+.gseg{display:flex;gap:4px;margin:2px 0 12px}
+.gseg i{flex:1;height:4px;border-radius:2px;background:#2a2342}.gseg i.d{background:var(--green)}.gseg i.n{background:var(--glow);box-shadow:0 0 8px var(--glow)}
+.ggrp{font:700 11px var(--display);letter-spacing:.28em;color:#8b83ad;text-transform:uppercase}
+.gfig{width:230px;height:230px;min-height:0;margin:10px auto 8px;border-radius:50%;background:radial-gradient(circle,rgba(var(--acr),.2),transparent 70%);border:5px solid rgba(var(--glr),.18);box-shadow:0 0 24px rgba(var(--glr),.18)}
+.gfig svg.fig{width:150px;height:150px}
+.gd h3{font:800 28px/1.15 var(--body);letter-spacing:0;text-transform:none;margin:6px 0 0}
+.grx{font:600 15px var(--body);color:#cdb8ff;margin:6px 0 4px}
+.gcue{font:500 14px/1.45 var(--body);color:#a99bd6}
+.gside{margin:8px 0 2px;border-width:2px;font:800 13px var(--body);letter-spacing:.1em}
+.gnav{margin-top:2px}
+.skd.free i{border-style:dashed;border-color:rgba(255,178,61,.6);background:rgba(255,178,61,.08);color:#ffb23d}
+.skd.free i::after{content:"";width:9px;height:2px;border-radius:1px;background:rgba(255,178,61,.8)}
+.mc.free{border-color:rgba(255,178,61,.45);background:rgba(255,178,61,.08)}
+
+/* ---------- plate shortcuts ---------- */
+.qrow2{margin:6px 0 2px}
+.qscroll{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.qscroll::-webkit-scrollbar{display:none}
+.qc{flex:none;max-width:190px;padding:9px 14px;border-radius:16px;border:1.5px solid rgba(var(--glr),.35);background:rgba(var(--glr),.1);color:var(--fg);text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.qc:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.qc b{display:block;font:700 13.5px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qc small{font:500 11.5px var(--body);color:var(--mute)}
+.qc.us{border-color:rgba(255,178,61,.4);background:rgba(255,178,61,.08)}.qc.sv{border-color:rgba(123,224,168,.4);background:rgba(123,224,168,.08)}.qc.sv2{border-style:dashed}
+.qsave{display:flex;gap:8px;align-items:center}.qsave input{flex:1;min-width:0;padding:11px 14px;border-radius:14px;border:1.5px solid rgba(var(--glr),.4);background:var(--panel2);color:var(--fg);font:500 15px var(--body)}
+.qsave button{padding:11px 18px;border-radius:14px;border:0;background:var(--glow);color:#fff;font:800 13px var(--body)}.qsave .x2{background:none;border:1px solid var(--line);color:var(--mute);padding:10px 14px}
+
+/* the daily chest, offered as soon as three pillars are lit */
+.hx-chest{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,178,61,.45);background:linear-gradient(90deg,rgba(255,178,61,.16),rgba(255,178,61,.05));color:#ffd9a0;font:inherit;text-align:left;cursor:pointer;animation:chestPulse 2.4s ease-in-out infinite}
+.hx-chest svg{width:30px;height:26px;flex:none}
+.hx-chest svg path{fill:#6a4a1e;stroke:#ffb23d;stroke-width:2;stroke-linejoin:round}
+.hx-chest svg .b{fill:none}
+.hx-chest span{flex:1;font-weight:700;font-size:14px}
+.hx-chest i{font-style:normal;font-size:11px;letter-spacing:.14em;font-weight:800;color:#1a1208;background:#ffb23d;border-radius:99px;padding:5px 11px}
+@keyframes chestPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,178,61,0)}50%{box-shadow:0 0 18px 0 rgba(255,178,61,.28)}}
+@media (prefers-reduced-motion:reduce){.hx-chest{animation:none}}
+
+/* food logging: one calm total, one row per food with a stepper */
+.pl .psum{display:flex;gap:10px;padding:2px 16px 0}
+.pl .psum>div{flex:1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:baseline;min-width:0}
+.pl .psum b{font:800 30px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--fg)}
+.pl .psum span{font-size:12px;color:var(--mute);letter-spacing:.04em}
+.pl .psum em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+.pl .ps2 b{color:#ffb23d}
+.pl .pbars{display:grid;gap:5px;padding:8px 16px 6px}
+.pl .pbars i{display:block;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.pl .pbars u{display:block;height:100%;width:0;border-radius:99px;background:#35e0ff;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.pl .pbars u.over{background:#ff5a6e}
+.pl .pbars .p u{background:#ffb23d}
+.pl .pbars .p u.full{background:#7dffb0}
+.pl .mstrip{padding:0 16px 8px}
+.pl .plate{display:block;overflow:visible;padding:0 12px 4px}
+.pl .pl-h{font:700 10px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);padding:4px 4px 6px}
+.pl .pr{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;margin-bottom:6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+.pl .pr.sel{border-color:rgba(53,224,255,.5);background:rgba(53,224,255,.08)}
+.pl .pr .pe{font-size:20px;width:26px;text-align:center;flex:none}
+.pl .pr .pn{flex:1;min-width:0;display:block;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:4px 0;cursor:pointer}
+.pl .pr .pn b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .pr .pn small{color:var(--mute);font-size:12px}
+.pl .pst{display:flex;gap:6px;flex:none}
+.pl .pst button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg);font:700 20px/1 var(--display);cursor:pointer}
+.pl .pst button:active{transform:scale(.92)}
+.pl .pr .px{width:32px;height:40px;background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;flex:none}
+.pl .mstrip{display:none}
+.pl .pr{padding:3px 4px 3px 8px;margin-bottom:5px;border-radius:12px}
+.pl .pr .pn{padding:2px 0}
+.pl .pr .pn b{font-size:14px}
+.pl .pr .pn small{font-size:11.5px}
+.pl .pst button{width:36px;height:36px;border-radius:10px;font-size:18px}
+.pl .pr .px{width:28px;height:36px;font-size:18px}
+.pl .psum b{font-size:26px}
+
+</style>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -1787,6 +1993,35 @@ HS.NUT_ROWS=[
  ["Semiya kheer","katori",150,"s","B","","126.37,3.11,19.81,3.94,0.82,13.96,2.32,0,16.97,105.19,79.33,0.39,11.52,0.34,76.46,0.68,0.73,0.79,0.16,0.12,0.03,0.06,0.13,0.03,4.45,0.02"],
  ["Fruit custard","katori",150,"s","B","Custard powder is mostly corn starch; maida stands in","92.37,2.71,15.59,2.17,0.53,12.9,1.28,0,18.42,118.17,85.22,0.21,9.56,0.28,73.93,7.04,3.26,0.85,0.18,0.55,0.02,0.07,0.13,0.05,7.05,0.02"],
  ["Balushahi","pc",70,"s","B","Fried dough in sugar syrup","496.87,4.45,68.64,23.36,1.15,38.44,11.42,0,1.7,66.46,13.42,0.74,13.13,0.38,49.86,0.1,0.05,0.05,0.03,0.42,0.05,0.03,0.31,0.03,5.3,0.09"],
+ ["Bread pakoda","pc",100,"","B","Bread with a spiced potato filling, dipped in gram-flour batter and deep fried; about 15 g oil per 100 g (gram dal stands in for gram flour)","296.61,6.17,30.16,16.71,3.63,1.67,1.89,0,500.9,314.21,19.4,1.62,33.28,0.84,87.05,2.33,3.44,0,0.07,2.3,0.08,0.04,0.69,0.06,25.66,0.03"],
+ ["Missi/Methi roti","pc",60,"","B","Tawa roti of whole wheat and gram flour (gram dal stands in) with fenugreek leaves and a little oil","245.03,9.06,37.94,5.81,8.59,1.26,0.66,0,319,349.98,48.78,3.55,85.58,2.02,207.76,58.24,3.16,0,0.19,36.3,0.21,0.1,1.42,0.15,39.77,0.07"],
+ ["Green moong khichdi","plate",250,"","B","Soft rice and green gram dal khichdi","112.04,3.27,17.08,3.25,1.39,0.32,1.59,0,234.29,132.21,7.92,0.54,17.71,0.42,50.93,0.79,0.09,0,0.04,1.57,0.03,0.02,0.41,0.03,6.71,0.03"],
+ ["Set dosa","2 pc",100,"","B","Soft, thick dosas cooked with little oil","139.42,3.65,23.18,3.33,1.56,0.32,0.45,0,196.21,111.49,8.18,0.61,18.86,0.53,55.15,0.07,0.03,0.02,0.03,0.94,0.02,0.02,0.52,0.04,6.49,0.04"],
+ ["Pessarattu","pc",90,"","B","Andhra green gram dosa","144.26,6.77,16.58,5.42,5.17,0.38,0.66,0,198.06,353.85,29.91,1.51,59.07,0.83,106,3.11,1.08,0,0.11,4.71,0.11,0.07,0.67,0.1,31.77,0.05"],
+ ["Misal","katori",150,"","B","Sprouted moth bean curry with a farsan topping (moth bean counted dry); the pav is listed separately","120.39,3.71,9.72,7.37,3.6,1,1.58,0,200.19,274.1,31.89,1.59,39.12,0.47,68.99,10.35,1.41,0,0.27,7.2,0.06,0.02,0.4,0.04,38.71,0.04"],
+ ["Coriander chutney","2 tbsp",30,"","B","","45.33,1.58,1.52,3.57,2.52,0.68,2.33,0,245.23,211.19,48.57,1.85,27.39,0.28,29.03,101.88,11.61,0,0.38,90.18,0.04,0.03,0.29,0.08,20.11,0.06"],
+ ["Coriander mint & khajur chutney","2 tbsp",30,"","B","Green chutney sweetened with dates","80.12,1.72,16.94,0.33,3.41,14.17,0.08,0,243.31,342.96,67.38,2.77,41.84,0.36,37.99,134.88,8.97,0,0.15,69.41,0.04,0.04,0.56,0.09,22.94,0.06"],
+ ["Imli amchur chutney","2 tbsp",30,"","B","Sweet and sour tamarind chutney (the amchur is counted with the tamarind)","95.71,0.9,22.22,0.15,1.37,19.04,0.02,0,240.69,237.01,44.61,2.42,31.2,0.19,33.26,1.23,0.72,0,0.04,2.56,0.08,0.02,0.37,0.09,3.82,0"],
+ ["Tomato chutney","2 tbsp",30,"","B","Cooked tomato and onion chutney","99.53,1.02,5.01,8.4,1.94,2.92,0.97,0,318.92,179.17,15.48,0.53,15.88,0.16,22.86,74.92,10.76,0,0.17,20.43,0.04,0.03,0.48,0.06,11.18,0.02"],
+ ["Vada curry","katori",150,"","B","Crumbled gram dal vadas in an onion and tomato gravy","120.62,2.87,6.91,9.05,2.89,1.07,1.72,0,198.46,170.4,15.6,1.03,21.38,0.51,46.55,11.31,1.76,0,0.14,5.09,0.04,0.02,0.32,0.04,19.01,0.02"],
+ ["Puri","pc",30,"","B","Deep-fried whole-wheat puri; about 15 g oil per 100 g","331.21,6.55,39.78,15.95,7.04,1.12,1.84,0,233.81,192.82,19.18,2.54,77.5,1.77,195.3,0.12,0,0,0.16,0.93,0.21,0.08,1.4,0.13,13.59,0.03"],
+ ["Baingan bharta","katori",100,"","B","Roasted brinjal mash","80.15,1.37,4.06,6.38,3.29,1.54,0.75,0,198.79,214.57,20.58,0.56,20.25,0.23,29.84,22.68,3.88,0,0.09,16.36,0.04,0.07,0.43,0.06,20.11,0.02"],
+ ["Carrot matar","katori",100,"","B","","80.41,2.16,5.56,5.35,3.54,1.82,0.62,0,216.22,190.72,26.27,0.78,19.48,0.39,34.02,205.06,7.33,0,0.15,18.52,0.06,0.02,0.4,0.08,17.55,0.01"],
+ ["Cabbage muttar masala","katori",100,"","B","","80.11,2.19,4.66,5.75,3.05,1.12,0.67,0,202.74,191.78,36.13,0.69,20.79,0.33,29.94,9.83,15.46,0,0.09,62,0.06,0.03,0.4,0.09,25.3,0.03"],
+ ["Kootu curry","katori",150,"","B","Vegetables and moong dal in a coconut and cumin paste","85.59,3.02,6.11,5.37,2.77,0.83,2.02,0,202.04,207.36,19.54,0.85,25.14,0.39,53.96,36.55,3.82,0,0.23,9.07,0.04,0.03,0.33,0.07,15,0.04"],
+ ["Pindi chole","katori",150,"","B","Drier, darker chickpea masala than Punjabi chole","120.58,5.04,11.16,6.02,7.2,0.8,0.65,0,202.17,286.82,48.35,2.05,47.37,0.93,74.94,9.92,0.95,0,0.47,4.26,0.08,0.06,0.59,0.08,43.1,0.03"],
+ ["Coconut rice","plate",250,"","B","","164.63,2.95,23.77,6.26,1.64,0.57,1.93,0,233.99,63.81,6.58,0.43,12.47,0.48,41.13,1.93,0.34,0,0.17,2.57,0.02,0.02,0.52,0.04,5.05,0.02"],
+ ["Masala peanut dry","katori",100,"","B","Peanuts tossed with onion, tomato and spices","228.95,8.75,7.84,18.09,4.62,2.46,3.34,0,239.71,308.82,31.43,1.6,77.57,1.22,147.31,16.19,3.07,0,0.15,10.51,0.17,0.05,3.91,0.09,28.66,0.01"],
+ ["Shev bhaji","katori",150,"","B","Fried gram-flour sev in an onion and tomato gravy; the oil includes what the sev absorbs","130.12,2.57,6.1,10.63,2.85,1.08,2.27,0,198.42,171.51,16.88,1.02,21.8,0.47,44.97,11.23,1.75,0,0.24,4.82,0.04,0.02,0.3,0.04,16.32,0.01"],
+ ["Bhindi fry","katori",100,"","B","","82.82,1.71,3.38,6.81,3.49,0.67,0.81,0,199.88,219.74,69.02,0.84,52.17,0.38,46.44,4.41,10.75,0,0.38,17.2,0.03,0.05,0.47,0.17,35.73,0.03"],
+ ["Raw banana fry","katori",100,"","B","Green plantain (raw banana) pan fried with spices","123.37,1.09,14.07,6.83,3.31,0.7,0.8,0,208.86,339.52,18.82,0.55,32.29,0.22,28.68,2.59,11.81,0,0.09,15.9,0.01,0.04,0.28,0.07,11.63,0.03"],
+ ["Gobhi dry","katori",100,"","B","","71.43,1.82,2.34,5.97,3.31,0.73,0.73,0,217.88,278.5,25.15,0.92,21.63,0.28,40.44,4.06,23.69,0,0.04,12.93,0.03,0.05,0.28,0.09,27.5,0.09"],
+ ["Cluster beans","katori",100,"","B","Gavar dry sabzi with a little coconut","103.41,3.02,4.59,7.96,4.64,0.73,2.35,0,197.9,259.65,96.19,3.13,65.82,0.53,42.5,15.33,8.62,0,0.77,20.71,0.04,0.03,0.55,0.09,24.91,0.06"],
+ ["Peas pulao","plate",250,"","B","","156.48,3.43,25.45,4.32,2.05,0.52,0.53,0,234.57,87.62,12.87,0.6,14.92,0.54,39.92,1.56,3.13,0,0.06,7.31,0.04,0.02,0.67,0.06,7.92,0.01"],
+ ["Bisi bele bath","plate",250,"","B","Rice, toor dal and vegetables cooked together with the bisi bele spice mix; the white rice served with it is listed separately","136.4,3.69,16.83,5.87,2.59,1.39,3.05,0,238.27,216.78,24.04,1.04,25.43,0.54,58.83,16.94,1.34,0,0.16,8.52,0.05,0.03,0.62,0.05,11.88,0.04"],
+ ["Vangi bath","plate",250,"","B","Brinjal rice with the vangi bath spice mix","166.44,3.41,23.62,6.27,2.6,1.1,1.34,0,235.29,135.85,23.48,0.84,21.88,0.56,54.02,4.33,0.25,0,0.15,5.54,0.04,0.04,0.78,0.05,9.93,0.02"],
+ ["Spicy boondi","handful",25,"","B","Fried gram-flour boondi (gram dal stands in for gram flour); mostly starch and oil","488.92,13.46,29.2,35.34,9.64,0.68,3.94,0,594.44,611.3,29.52,3.82,75.01,2.28,203.74,9.08,0,0,0.13,3.12,0.18,0.09,1.15,0.1,84.94,0.07"],
+ ["Chettinad chicken","katori",180,"","B","Pepper-heavy Chettinad chicken; bone removed from the weight","160.41,8.35,2.53,13.08,1.88,1.14,2.4,35.24,222.76,213.82,26.02,1.09,23.26,0.81,96.01,15.01,1.37,0.47,0.49,11.76,0.06,0.05,2.29,0.14,7.26,0.02"],
  ["Soya chunks, dry","serving",60,"","C","Weigh them dry, before soaking. 100 g dry becomes about 250 g boiled","345,52,20,0.8,13,0,0.2,0,20,2000,350,14,270,4.5,650,0,0,0,0,0,0.7,0.3,2.5,0.5,300,0"],
  ["Soya chunks, boiled","serving",150,"","C","Boiled and squeezed; about 38 g dry weight per 100 g","131.1,19.76,7.6,0.3,4.94,0,0.08,0,7.6,760,133,5.32,102.6,1.71,247,0,0,0,0,0,0.27,0.11,0.95,0.19,114,0"],
  ["Chicken breast, cooked","serving",100,"","C","Weigh it after cooking (boiled or grilled, no oil). Lean skinless breast loses about 27 % of its weight when cooked","156.74,30.82,0,3.56,0,0,0.82,100.01,61.65,457.58,6.85,0.55,38.36,0.96,291.81,0,0,0.14,0,0,0.1,0.14,15.07,0.82,5.48,0"],
@@ -1916,27 +2151,66 @@ HS.NUT_ROWS.forEach(r=>{
 /* names the app used before this update, so saved days still find their food */
 HS.ALIAS={'Soya chunks (60 g)':'Soya chunks, dry','Boiled chicken (100 g)':'Chicken breast, raw'};
 
-/* IIM Kozhikode students mess, October 2026 (one weekly rotation, Mon to Sun), typed from the printed menu */
-const FRUIT=['Banana','Papaya','Watermelon','Mixed fruits','Banana','Watermelon','Papaya'];
-const CEREAL=['Chocos','Corn flakes','Chocos','Corn flakes','Chocos','Corn flakes','Chocos'];
-const MENU=[
- {b:['Idli','Medu vada','Coconut chutney','Sambar'],l:['Ash gourd dal','Broad beans aloo','Punjabi chole','Lemon rice','Rasam','Buttermilk','Golden corn gobhi dry','Egg pepper roast'],d:['Basanti pulao','Masala dal','Fryums','Gulab jamun','Kadai chicken','Kadai paneer']},
- {b:['Methi paratha','Pongal','Aloo matar sabji','Coconut chutney'],l:['Palak dal','Alu gobhi dry','Kadhi pakoda','Curry leaves rice','Sambar','Jeera buttermilk','Rajma masala','Fish curry'],d:['Veg manchurian','Snake gourd chenna dal dry','Schezuan fried rice','Moong dal thadka','Boondi raitha','Fryums','Ice-cream']},
- {b:['Masala dosa','Veg poha','Sambar','Coriander mint chutney'],l:['Dal tadka','Guthi vangai','Veg kofta curry','Tomato rice','Rasam','Buttermilk','Soya curry','Egg tikka masala','Halwa (dal/carrot)'],d:['Kadala curry','Lowki tomatar','Veg biryani','Chana dal','Curd','Fryums','Palak paneer','Pahdi chicken']},
- {b:['Kallappam','Dal pakwana','Upma','Coriander mint chutney','Vegetable stew'],l:['Bengal gram dal fry','Dum aloo banaras','Rajma raseela','Ghee rice (pulao)','Sambar','Buttermilk','Besan gatte','Fish curry (Nellore)'],d:['Mutter masala','Mix veg poriyal','Jeera rice','Tomato pappu','Jeera buttermilk','Fryums','Semiya kheer','Shahi paneer','Chicken kolhapuri']},
- {b:['Aloo paratha','Veg wheat upma','Curd','Coriander mint chutney'],l:['Dal makkani','Corn palak','Dondakai dum fry','Corn pulao','Rasam','Buttermilk','Bhindi kurkure','Egg curry'],d:['Mirchi ka salan','Hyd paneer dum biryani','Hyd chicken dum biryani','Onion cucumber raitha','Fruit custard']},
- {b:['Uttapam','Semeya','Coriander mint chutney','Coconut chutney'],l:['Yellow dal','Kadai veg dry','Paneer lababdar','Tamarind rice','Sambar','Masala buttermilk','Sweet boondi'],d:['Aloo methi dry','Chole masala','Bhagara rice','Dal tadka','Curd','Fryums','Peanut masala','Egg kolhapuri']},
- {b:['Pav','Ragi dosa','Bhaaji','Red chutney'],l:['Arhar dal','Honey chilli potato','Soya capsicum','Tawa pulao','Rasam','Jeera buttermilk','Lobia masala','Kerala fish curry'],d:['White peas kuruma','Aalu bhindi','Veg pulao','Dal maharani','Buttermilk','Fryums','Balushahi','Paneer tikka masala','Chicken tikka masala']}
-];
+/* IIM Kozhikode students mess, December 2026: one weekly rotation, Monday to Sunday, repeated every week of the month, typed from the printed menu.
+   Every row below is one line of the printed board, one entry per day. '' = nothing that day, 'a|b' = two dishes in one cell.
+   Every name is the name of a food row in nutri-data.js (a test fails on a dish without a row). */
+HS.MENU_MONTH='December 2026';
+const R={
+  b:[   /* breakfast: the four dish rows, then the egg and the cereal of the day */
+    ['Idli','Vada pav|Bread pakoda','Masala dosa','Dal pakwana','Aloo paratha','Missi/Methi roti','Pav'],
+    ['Medu vada','Green moong khichdi','Veg poha','Set dosa','Veg wheat upma','Pessarattu','Ragi dosa'],
+    ['Coconut chutney','Coriander mint & khajur chutney','Sambar','Imli amchur chutney','Curd','Tomato chutney','Misal'],
+    ['Sambar','Pickle','Coriander chutney','Vada curry','Coriander mint chutney','Aloo matar sabji','Red chutney'],
+    ['Boiled egg','Boiled egg','Boiled egg','Boiled egg','Boiled egg','Boiled egg','Omelette'],
+    ['Chocos','Corn flakes','Chocos','Corn flakes','Chocos','Corn flakes','Chocos'],
+    /* fixed every day: boiled pulses; then the fruit of the day; then bread, butter and jam; then milk, tea and coffee */
+    ['Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses'],
+    ['Mixed fruits','Papaya','Guava','Mixed fruits','Watermelon','Banana','Papaya'],   /* Monday is "chef's choice of fruit": the mixed-fruit bowl stands in */
+    ['Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam'],
+    ['Milk','Milk','Milk','Milk','Milk','Milk','Milk'],
+    ['Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)'],
+    ['Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)'],
+    ['Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)'],
+    ['Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)']
+  ],
+  l:[   /* lunch: the fixed items first (salad, bread, white rice, pappad), then the printed rows: dal, veg dry, gravy, variety rice, sambar or rasam, curd or buttermilk, sweet, special veg, fish or egg */
+    ['Veg salad','Veg salad','Veg salad','Veg salad','Veg salad','Veg salad','Veg salad'],
+    ['Chapati','Chapati','Chapati','Chapati','Chapati','Puri','Chapati'],
+    ['Plain rice','Plain rice','Plain rice','Plain rice','Plain rice','Plain rice','Plain rice'],
+    ['Pappad','Pappad','Pappad','Pappad','Pappad','Pappad','Pappad'],
+    ['Ash gourd dal','Palak dal','Dal tadka','Bengal gram dal fry','Dal makkani','Yellow dal','Arhar dal'],
+    ['Baingan bharta','Carrot matar','Cabbage muttar masala','Dum aloo banaras','Corn palak','Kadai veg dry','Honey chilli potato'],
+    ['Punjabi chole','Kadhi pakoda','Veg kofta curry','Rajma raseela','Kootu curry','Pindi chole','Soya capsicum'],
+    ['Lemon rice','Curry leaves rice','Tomato rice','Coconut rice','Corn pulao','Tamarind rice','Tawa pulao'],
+    ['Rasam','Sambar','Rasam','Sambar','Rasam','Sambar','Rasam'],
+    ['Sweet lassi','Curd','Buttermilk','Jeera buttermilk','Curd','Sweet lassi','Jeera buttermilk'],   /* the printed "Lassi" is the sweet one */
+    ['','','Halwa (dal/carrot)','','','Sweet boondi',''],
+    ['Golden corn gobhi dry','Rajma masala','Soya curry','Bhindi kurkure','Besan gatte','','Masala peanut dry'],
+    ['Fish curry','Egg pepper roast','Kerala fish curry','Egg curry','Fish curry (Nellore)','','Egg bhurji']
+  ],
+  d:[   /* dinner: salad, bread and pickle first, then the printed rows: veg gravy, veg dry, rice, dal, curd or buttermilk, pappad or fryums, dessert, veg, non-veg */
+    ['Veg salad','Veg salad','Veg salad','Veg salad','Onion salad','Veg salad','Veg salad'],
+    ['Chapati|Phulka','Chapati|Phulka','Chapati|Phulka','Chapati|Phulka','','Chapati|Phulka','Chapati|Phulka'],
+    ['Pickle','Pickle','Pickle','Pickle','Pickle','Pickle','Pickle'],
+    ['','Shev bhaji','Kadala curry','Mutter masala','','Lowki tomatar','White peas kuruma'],
+    ['Bhindi fry','Raw banana fry','Gobhi dry','Mix veg poriyal','Mirchi ka salan','Paneer lababdar','Cluster beans'],
+    ['Peas pulao','Bisi bele bath|Plain rice','Vangi bath','Jeera rice','Hyd paneer dum biryani','Bhagara rice','Veg pulao'],
+    ['Masala dal','Chana dal','','Tomato pappu','Hyd chicken dum biryani','Dal tadka','Dal maharani'],
+    ['Jeera buttermilk','Boondi raitha','Curd','Buttermilk','Onion cucumber raitha','Curd','Buttermilk'],
+    ['Fryums','Spicy boondi','Fryums','Fryums','','Fryums','Fryums'],
+    ['Ice-cream','Gulab jamun','','Fruit custard','Semiya kheer','','Balushahi'],
+    ['Palak paneer','','Kadai paneer','Shahi paneer','','Peanut masala','Paneer tikka masala'],
+    ['Chettinad chicken','','Kadai chicken','Chicken kolhapuri','','Egg kolhapuri','Chicken tikka masala']
+  ]
+};
+/* the week as the code reads it: MENU[day 0 = Monday].b / .l / .d is that meal's dishes in printed order */
+const MENU=[0,1,2,3,4,5,6].map(di=>{const o={};['b','l','d'].forEach(m=>{o[m]=[].concat.apply([],R[m].map(row=>(row[di]||'').split('|'))).filter(n=>n&&n!=='-')});return o});
+HS.MENU=MENU;
 /* Mess menu entries that have no database row are skipped, so a missing item never breaks the log. */
 HS.menuFor=function(meal,di){
   if(meal==='snack')return [];
-  const m=MENU[di];let out;
-  const salad=meal==='lunch'?(di===0?'Green salad':'Veg salad'):(di===4?'Onion salad':'Veg salad');
-  if(meal==='breakfast')out=m.b.concat([di===6?'Omelette':'Boiled egg',CEREAL[di],'Boiled pulses',FRUIT[di],'Bread, butter, jam','Milk','Tea (sugar)','Tea (no sugar)','Coffee (sugar)','Coffee (no sugar)']);
-  else if(meal==='lunch')out=[salad,'Chapati','Plain rice','Pappad'].concat(m.l);
-  else out=[salad].concat(di===4?[]:['Chapati','Phulka'],['Plain rice','Pickle'],m.d);
-  return out.filter(n=>{if(DB[n])return true;(HS.MENU_MISSING=HS.MENU_MISSING||{})[n]=1;return false});   /* a printed dish without a row is recorded here, and a test fails on it */
+  const m=MENU[di],out=m[meal==='breakfast'?'b':meal==='lunch'?'l':'d'];
+  return out.filter((n,i)=>{if(out.indexOf(n)!==i)return false;if(DB[n])return true;(HS.MENU_MISSING=HS.MENU_MISSING||{})[n]=1;return false});   /* a printed dish without a row is recorded here, and a test fails on it */
 };
 /* the whole day's menu in one list, for the "Today's menu" sheet */
 HS.menuDay=function(di){return{breakfast:HS.menuFor('breakfast',di),lunch:HS.menuFor('lunch',di),dinner:HS.menuFor('dinner',di)}};
@@ -1974,7 +2248,7 @@ HS.CAP_KG=40;
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
-HS.VERSION='0.6';
+HS.VERSION='0.8';
 HS.BUILD=0;   /* set by build.py --native --build N (the CI run number); 0 means a development or web build */
 HS.REPO='zeralinguistics/Habit-Sync';
 
@@ -2072,7 +2346,7 @@ HS.CUES={
 };
 
 /* ---------------- short-term goals: five per week, picked from this pool ---------------- */
-/* kind 'count': days (or events) this week out of need. aura is the reward. */
+/* kind 'count': days (or events) this week out of need. XP is the reward. */
 HS.GOALS=[
   {id:'g_gate',t:'Clear a gate',d:'Weight trend down one full gate this week.',need:1,aura:150,always:true},
   {id:'g_protein',t:'Protein x3',d:'Hit your protein target on 3 days.',need:3,aura:90},
@@ -2184,7 +2458,7 @@ HS.VOICE={
    "LEVEL UP. Stats increased.",
    "Power rising. Keep climbing.",
    "New level unlocked. Same hunter, bigger numbers.",
-   "Aura overflowing. The System recalibrates.",
+   "XP overflowing. The System recalibrates.",
    "Level up. The next one is closer than it feels."
   ],
   "comeback": [
@@ -2215,7 +2489,7 @@ HS.VOICE={
    "Weekly goal crushed. The board is getting greener.",
    "That one is done. Pick the next target.",
    "Small wins stack into big ones. Stacked.",
-   "Quest complete. Aura delivered."
+   "Quest complete. XP delivered."
   ],
   "unlock": [
    "New gear acquired. Time to look the part.",
@@ -2236,7 +2510,7 @@ HS.VOICE={
   "bonus": [
    "Extra credit. Nobody asked, which is why it counts.",
    "That one was optional. You did it anyway.",
-   "Tiny win, real aura. Stack them.",
+   "Tiny win, real XP. Stack them.",
    "Bonus banked. The System is mildly impressed.",
    "Free points, taken.",
    "Side quest cleared."
@@ -2404,7 +2678,7 @@ HS.VOICE={
   }
  },
  "quips": [
-  "Poke me again and I start charging aura.",
+  "Poke me again and I start charging XP.",
   "I am a shadow, not a stress ball.",
   "Quest list is below. I am just the scenery.",
   "Fun fact: shadows do not get tired. You do. Train anyway.",
@@ -2572,7 +2846,8 @@ const FIG={
   balance:{a:{p:[100,64],t:0,f:[100,124],f2:[114,100],h:[84,46],h2:[116,46]},b:{p:[104,64],t:2,f:[100,124],f2:[118,104],h:[88,46],h2:[120,46]}},
   walk:{a:{p:[100,66],t:8,f:[124,124],f2:[76,118],h:[82,64],h2:[118,62]},b:{p:[100,66],t:8,f:[76,118],f2:[124,124],h:[118,62],h2:[82,64]}}
 };
-HS.figKeys=Object.keys(FIG).concat(['rot']);
+HS.FIG=FIG;   /* figures-lifts.js adds the gym lifts to this table */
+HS.figKeys=()=>Object.keys(FIG).concat(['rot']);
 
 function lerpPose(a,b,u){
   const o={};
@@ -2591,6 +2866,7 @@ function frame(key,u){
   return render(lerpPose(f.a,f.b,u));
 }
 const LYING={kneechest:1,cobra:1,bridge:1,heelslide:1,deadbug:1,superman:1,sbbridge:1,hipthrust:1,rot:0};
+HS.FIG_LYING=LYING;
 HS.figSvg=function(key,cls){
   const vb=LYING[key]?'8 34 184 96':key==='rot'?'40 -14 120 148':'0 -14 200 148';
   return '<svg class="fig '+(cls||'')+'" data-fig="'+key+'" viewBox="'+vb+'" role="img" aria-label="Animated outline of the movement">'+frame(key,0)+'</svg>';
@@ -2614,6 +2890,285 @@ function tick(ts){
 }
 requestAnimationFrame(tick);
 HS.frame=frame;
+})();
+
+</script>
+<script>
+/* figures-lifts.js: looping outlines for the gym lifts in lifts.js. Same format as figures.js: two key poses (a, b) per movement, limbs solved from
+   where the pelvis, feet and hands are. Movement outlines only, never technique advice. Lying lifts are drawn with the head on the left. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const FIG=HS.FIG,LY=HS.FIG_LYING;if(!FIG)return;
+
+/* a flat bench with the lifter on it, head left: the hands press up from the chest */
+const BEN=[52,104,100,8];
+const lie=(h,extra)=>Object.assign({p:[116,99],t:270,f:[142,124],h:h,bench:BEN},extra||{});
+const seated=(o)=>Object.assign({p:[100,92],t:0,f:[134,124],f2:[138,124],seat:[84,96,36,6]},o);
+
+const L={
+  /* chest */
+  benchpress:{a:lie([82,60],{plate:7}),b:lie([86,84],{plate:7})},
+  dbbench:{a:lie([82,60],{wts:[6,6]}),b:lie([86,82],{wts:[6,6]})},
+  inclinepress:{a:{p:[104,96],t:322,f:[140,124],h:[78,50],seat:[92,100,28,6],plate:7},b:{p:[104,96],t:322,f:[140,124],h:[82,74],seat:[92,100,28,6],plate:7}},
+  dbincline:{a:{p:[104,96],t:322,f:[140,124],h:[78,50],seat:[92,100,28,6],wts:[6,6]},b:{p:[104,96],t:322,f:[140,124],h:[82,72],seat:[92,100,28,6],wts:[6,6]}},
+  machinepress:{a:seated({h:[112,60]}),b:seated({h:[140,58]})},
+  cablefly:{a:{p:[100,64],t:0,f:[92,124],f2:[108,124],h:[60,42],h2:[140,42],band:[46,6]},b:{p:[100,64],t:0,f:[92,124],f2:[108,124],h:[96,56],h2:[104,56],band:[46,6]}},
+  pecdeck:{a:seated({f:[92,124],f2:[108,124],kb:-1,h:[64,52],h2:[136,52]}),b:seated({f:[92,124],f2:[108,124],h:[92,52],h2:[108,52]})},
+  dbfly:{a:lie([82,60],{wts:[6,6]}),b:lie([74,86],{wts:[6,6]})},
+  dips:{a:{p:[100,66],t:0,f:[84,102],f2:[90,106],h:[100,72],box:[78,70,44,3]},b:{p:[100,88],t:0,f:[84,118],f2:[90,120],h:[100,72],box:[78,70,44,3]}},
+  pushup:{a:{p:[104,95],t:292,f:[160,122],h:[73,124]},b:{p:[104,108],t:286,f:[160,122],h:[73,124]}},
+  /* shoulders */
+  ohpress:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[108,34],plate:7},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[102,-6],plate:7}},
+  latraise:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[90,70],h2:[110,70],wts:[5,5]},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[62,36],h2:[138,36],wts:[5,5]}},
+  reversefly:{a:seated({f:[92,124],f2:[108,124],kb:-1,h:[92,48],h2:[108,48]}),b:seated({f:[92,124],f2:[108,124],h:[58,48],h2:[142,48]})},
+  facepull:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[140,36],band:[176,36]},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[112,26],band:[176,36],eb:-1}},
+  uprightrow:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[108,68],plate:6},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[110,36],plate:6}},
+  /* back */
+  pulldown:{a:seated({t:350,h:[124,4],band:[140,-10]}),b:seated({t:350,h:[114,50],band:[140,-10]})},
+  pullup:{a:{p:[100,70],t:0,f:[104,118],f2:[96,116],h:[100,-4],box:[70,-6,60,3]},b:{p:[100,50],t:0,f:[106,100],f2:[98,98],h:[100,-4],box:[70,-6,60,3]}},
+  row:{a:{p:[100,78],t:60,f:[96,124],f2:[108,124],kb:-1,h:[134,102],plate:7},b:{p:[100,78],t:60,f:[96,124],f2:[108,124],kb:-1,h:[112,72],plate:7}},
+  cablerow:{a:seated({f:[150,118],f2:[154,120],h:[140,62],band:[176,62]}),b:seated({f:[150,118],f2:[154,120],h:[112,66],band:[176,62]})},
+  dbrow:{a:{p:[100,80],t:65,f:[96,124],f2:[108,124],h:[134,104],h2:[140,92],wts:[6,0],bench:[124,92,40,8]},b:{p:[100,80],t:65,f:[96,124],f2:[108,124],h:[114,76],h2:[140,92],wts:[6,0],bench:[124,92,40,8]}},
+  cablepullover:{a:{p:[100,64],t:14,f:[94,124],f2:[106,124],h:[128,14],band:[150,-8]},b:{p:[100,64],t:14,f:[94,124],f2:[106,124],h:[116,62],band:[150,-8]}},
+  dbpullover:{a:lie([84,60],{wts:[6,6]}),b:lie([42,94],{wts:[6,6]})},
+  /* arms */
+  curl:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[104,72],h2:[96,72],wts:[5,5]},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[118,40],h2:[110,40],wts:[5,5]}},
+  preacher:{a:{p:[84,92],t:0,f:[110,124],f2:[116,124],seat:[68,96,34,6],h:[128,80],box:[100,62,30,10],wts:[5,0]},b:{p:[84,92],t:0,f:[110,124],f2:[116,124],seat:[68,96,34,6],h:[116,42],box:[100,62,30,10],wts:[5,0]}},
+  inclinecurl:{a:{p:[92,90],t:322,f:[128,124],f2:[132,124],seat:[80,94,26,6],h:[80,104],wts:[5,5]},b:{p:[92,90],t:322,f:[128,124],f2:[132,124],seat:[80,94,26,6],h:[104,64],wts:[5,5]}},
+  overheadext:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[88,22],band:[150,-8]},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[102,-8],band:[150,-8]}},
+  skull:{a:lie([70,86],{plate:6}),b:lie([82,60],{plate:6})},
+  pushdown:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[112,48],band:[112,-10]},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[108,76],band:[112,-10]}},
+  kickback:{a:{p:[100,78],t:60,f:[96,124],f2:[108,124],kb:-1,h:[122,84],band:[170,96]},b:{p:[100,78],t:60,f:[96,124],f2:[108,124],kb:-1,h:[142,84],band:[170,96]}},
+  /* legs and glutes */
+  hacksquat:{a:{p:[98,64],t:352,f:[104,124],f2:[112,124],wall:86,h:[100,56]},b:{p:[84,92],t:340,f:[110,124],f2:[118,124],wall:70,h:[90,84]}},
+  legpress:{a:{p:[66,98],t:300,f:[96,84],f2:[100,86],seat:[40,100,40,6],box:[100,48,6,50]},b:{p:[66,98],t:300,f:[116,56],f2:[120,58],seat:[40,100,40,6],box:[124,40,6,40]}},
+  legext:{a:seated({p:[84,92],f:[98,124],f2:[104,124],seat:[66,96,40,6]}),b:seated({p:[84,92],f:[142,94],f2:[148,96],seat:[66,96,40,6]})},
+  revnordic:{a:{p:[100,86],t:0,f:[70,118],f2:[74,120],kb:1,kb2:1},b:{p:[96,92],t:328,f:[70,118],f2:[74,120],kb:1,kb2:1}},
+  abduction:{a:seated({f:[92,124],f2:[108,124]}),b:seated({f:[68,124],f2:[132,124]})},
+  backext:{a:{p:[100,84],t:68,f:[62,118],f2:[68,120],kb:1,kb2:1,seat:[88,88,24,6],h:[132,104]},b:{p:[100,84],t:12,f:[62,118],f2:[68,120],kb:1,kb2:1,seat:[88,88,24,6],h:[110,56]}},
+  glutekick:{a:{p:[100,70],t:30,f:[100,124],f2:[96,120],h:[124,74],band:[170,100]},b:{p:[100,70],t:30,f:[100,124],f2:[56,96],h:[124,74],band:[170,100]}}
+};
+Object.keys(L).forEach(k=>{if(!FIG[k])FIG[k]=L[k]});
+['benchpress','dbbench','dbfly','skull','dbpullover'].forEach(k=>{LY[k]=1});
+})();
+
+</script>
+<script>
+/* lifts.js: the exercise library, ranked. Only S, A and B tier lifts from Jeff Nippard's "best and worst" videos are kept, grouped by muscle (and by
+   part of the muscle where he splits it). Each lift has a looping animation (fig, see figures-lifts.js) and a link that opens the video at the
+   place where he talks about it. The timestamps are the video's own chapter times, read from YouTube. The tier letters come from write-ups of the
+   videos (the videos themselves could not be read); a lift marked chk:1 is one where those write-ups disagree. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+
+HS.LIFT_VIDEOS={chest:'fGm-ef-4PVk',biceps:'GNO4OtYoCYk',triceps:'OpRMRhr0Ycc',back:'jLvqKgW-_G8',quads:'kIXcoivzGf8',glutes:'3ryh7PNhz3E',shoulders:'SgyUoY0IZ7A'};
+HS.liftUrl=function(l){const v=HS.LIFT_VIDEOS[l.v];return v?'https://youtu.be/'+v+(l.t?'?t='+l.t:''):''};
+HS.liftTime=function(l){const m=Math.floor((l.t||0)/60),s=(l.t||0)%60;return m+':'+String(s).padStart(2,'0')};
+
+/* muscle groups, in the order they are shown; parts are the sub-muscles */
+HS.MUSCLES=[
+  {id:'chest',t:'Chest',parts:['Chest']},
+  {id:'shoulders',t:'Shoulders',parts:['Front delts','Side delts','Rear delts']},
+  {id:'back',t:'Back',parts:['Lats','Mid back']},
+  {id:'biceps',t:'Biceps',parts:['Biceps']},
+  {id:'triceps',t:'Triceps',parts:['Triceps']},
+  {id:'quads',t:'Quads',parts:['Quads']},
+  {id:'glutes',t:'Glutes',parts:['Glutes']}
+];
+/* [id, name, muscle, part, tier, video, seconds, figure, check] */
+const R=[
+  /* chest (fGm-ef-4PVk) */
+  ['machine_chest_press','Machine chest press','chest','Chest','S','chest',276,'machinepress'],
+  ['seated_cable_flye','Seated cable pec flye','chest','Chest','S','chest',649,'cablefly'],
+  ['bench_press','Barbell bench press','chest','Chest','A','chest',107,'benchpress'],
+  ['incline_bench','Incline barbell bench press','chest','Chest','A','chest',153,'inclinepress'],
+  ['db_bench','Flat dumbbell press','chest','Chest','A','chest',215,'dbbench'],
+  ['db_incline','Incline dumbbell press','chest','Chest','A','chest',256,'dbincline'],
+  ['dips','Dips','chest','Chest','A','chest',308,'dips'],
+  ['deficit_pushup','Deficit push-up','chest','Chest','A','chest',405,'pushup'],
+  ['smith_bench','Smith machine bench press','chest','Chest','A','chest',568,'benchpress'],
+  ['cable_crossover','Cable crossover','chest','Chest','A','chest',614,'cablefly'],
+  ['pec_deck','Pec deck','chest','Chest','A','chest',669,'pecdeck'],
+  ['db_flye','Dumbbell flye','chest','Chest','A','chest',692,'dbfly'],
+  ['decline_bench','Decline barbell bench press','chest','Chest','B','chest',176,'benchpress',1],
+  ['banded_pushup','Banded push-up','chest','Chest','B','chest',390,'pushup',1],
+  /* shoulders (SgyUoY0IZ7A): the write-ups disagree on some placements, those are marked */
+  ['seated_db_press','Seated dumbbell shoulder press','shoulders','Front delts','A','shoulders',325,'ohpress'],
+  ['machine_shoulder_press','Machine shoulder press','shoulders','Front delts','A','shoulders',349,'machinepress'],
+  ['overhead_press','Barbell overhead press','shoulders','Front delts','B','shoulders',230,'ohpress'],
+  ['cable_lateral','Single-arm cable lateral raise','shoulders','Side delts','S','shoulders',477,'latraise'],
+  ['leanin_lateral','Lean-in dumbbell lateral raise','shoulders','Side delts','A','shoulders',163,'latraise',1],
+  ['side_lying_raise','Side-lying dumbbell raise','shoulders','Side delts','A','shoulders',382,'latraise'],
+  ['seated_machine_lateral','Seated machine lateral raise','shoulders','Side delts','A','shoulders',458,'latraise',1],
+  ['db_lateral','Standing dumbbell lateral raise','shoulders','Side delts','B','shoulders',100,'latraise'],
+  ['reverse_pec_deck','Reverse pec deck','shoulders','Rear delts','S','shoulders',626,'reversefly'],
+  ['face_pull','Rope face pull','shoulders','Rear delts','A','shoulders',661,'facepull'],
+  ['upright_row','Rope upright row','shoulders','Side delts','B','shoulders',595,'uprightrow'],
+  /* back (jLvqKgW-_G8) */
+  ['wide_pulldown','Wide-grip lat pulldown','back','Lats','S','back',218,'pulldown'],
+  ['neutral_pulldown','Neutral-grip lat pulldown','back','Lats','S','back',239,'pulldown'],
+  ['half_kneel_pulldown','Half-kneeling one-arm lat pulldown','back','Lats','S','back',248,'pulldown'],
+  ['meadows_row','Meadows row','back','Mid back','S','back',388,'row'],
+  ['chest_supported_row','Chest-supported row','back','Mid back','S','back',533,'row'],
+  ['cable_row','Seated cable row','back','Mid back','S','back',562,'cablerow'],
+  ['wide_cable_row','Wide-grip cable row','back','Mid back','S','back',577,'cablerow'],
+  ['wide_pullup','Wide-grip pull-up','back','Lats','A','back',166,'pullup'],
+  ['neutral_pullup','Neutral-grip pull-up','back','Lats','A','back',196,'pullup'],
+  ['pull_around','Cross-body lat pull-around','back','Lats','A','back',278,'pulldown'],
+  ['deficit_pendlay','Deficit Pendlay row','back','Mid back','A','back',378,'row'],
+  ['db_row','One-arm dumbbell row','back','Mid back','A','back',446,'dbrow'],
+  ['kroc_row','Kroc row','back','Mid back','A','back',477,'dbrow',1],
+  ['cable_pullover','Cable lat pull-over','back','Lats','A','back',637,'cablepullover'],
+  ['db_pullover','Dumbbell lat pull-over','back','Lats','A','back',674,'dbpullover'],
+  ['chinup','Chin-up','back','Lats','B','back',203,'pullup'],
+  ['barbell_row','Barbell row','back','Mid back','B','back',299,'row'],
+  ['pendlay_row','Pendlay row','back','Mid back','B','back',351,'row'],
+  /* biceps (GNO4OtYoCYk) */
+  ['bayesian_away','Face-away Bayesian cable curl','biceps','Biceps','S','biceps',628,'curl'],
+  ['db_preacher','Dumbbell preacher curl','biceps','Biceps','S','biceps',265,'preacher'],
+  ['machine_preacher','Machine preacher curl','biceps','Biceps','S','biceps',421,'preacher'],
+  ['preacher_hammer','Preacher hammer curl','biceps','Biceps','S','biceps',855,'preacher'],
+  ['bayesian_var','Bayesian cable curl','biceps','Biceps','A','biceps',671,'curl'],
+  ['ez_curl','EZ-bar curl','biceps','Biceps','A','biceps',165,'curl'],
+  ['db_curl','Standing dumbbell curl','biceps','Biceps','A','biceps',217,'curl'],
+  ['incline_curl','Incline dumbbell curl','biceps','Biceps','A','biceps',320,'inclinecurl'],
+  ['lying_curl','Lying dumbbell curl','biceps','Biceps','A','biceps',334,'curl'],
+  ['cable_curl','Standard cable curl','biceps','Biceps','A','biceps',612,'curl'],
+  ['hammer_curl','Hammer curl','biceps','Biceps','A','biceps',786,'curl'],
+  ['zottman','Inverse Zottman curl','biceps','Biceps','A','biceps',865,'curl'],
+  ['barbell_curl','Barbell curl','biceps','Biceps','B','biceps',116,'curl'],
+  ['bench_curl','Flat bench curl','biceps','Biceps','B','biceps',390,'curl'],
+  /* triceps (OpRMRhr0Ycc) */
+  ['overhead_cable_ext','Overhead cable triceps extension','triceps','Triceps','S','triceps',193,'overheadext'],
+  ['skullcrusher','Barbell skullcrusher','triceps','Triceps','S','triceps',410,'skull'],
+  ['pressdown_bar','Triceps pressdown (bar)','triceps','Triceps','A','triceps',129,'pushdown'],
+  ['overhead_rope','Overhead cable extension (rope)','triceps','Triceps','A','triceps',275,'overheadext'],
+  ['katana','Katana cable extension','triceps','Triceps','A','triceps',295,'overheadext'],
+  ['db_overhead_1arm','One-arm dumbbell overhead extension','triceps','Triceps','A','triceps',390,'overheadext'],
+  ['db_skull','Dumbbell skullcrusher','triceps','Triceps','A','triceps',453,'skull'],
+  ['kickback_cable','Cable triceps kickback','triceps','Triceps','A','triceps',545,'kickback'],
+  ['cg_bench','Close-grip bench press','triceps','Triceps','A','triceps',728,'benchpress'],
+  ['pressdown_rope','Triceps pressdown (rope)','triceps','Triceps','B','triceps',60,'pushdown'],
+  ['db_french','Dumbbell French press','triceps','Triceps','B','triceps',348,'overheadext'],
+  ['jm_press','JM press','triceps','Triceps','B','triceps',478,'skull'],
+  ['cg_dips','Close-grip dips','triceps','Triceps','B','triceps',645,'dips'],
+  /* quads (kIXcoivzGf8) */
+  ['hack_squat','Hack squat','quads','Quads','S','quads',276,'hacksquat'],
+  ['back_squat','Barbell back squat','quads','Quads','S','quads',121,'squat'],
+  ['pendulum_squat','Pendulum squat','quads','Quads','S','quads',307,'hacksquat'],
+  ['smith_squat','Smith machine squat','quads','Quads','S','quads',325,'squat'],
+  ['bulgarian','Bulgarian split squat','quads','Quads','S','quads',574,'split',1],
+  ['front_squat','Barbell front squat','quads','Quads','A','quads',184,'squat'],
+  ['low_bar_squat','Low-bar squat','quads','Quads','A','quads',248,'squat'],
+  ['leg_press','45-degree leg press','quads','Quads','A','quads',350,'legpress'],
+  ['leg_ext','Leg extension','quads','Quads','A','quads',425,'legext'],
+  ['reverse_nordic','Reverse Nordic','quads','Quads','A','quads',494,'revnordic'],
+  ['lunge','Lunge','quads','Quads','B','quads',399,'split'],
+  ['goblet','Goblet squat','quads','Quads','B','quads',530,'squat'],
+  ['sissy','Sissy squat','quads','Quads','B','quads',656,'squat',1],
+  /* glutes (3ryh7PNhz3E) */
+  ['walking_lunge','Walking lunge','glutes','Glutes','S','glutes',565,'split'],
+  ['hip_abduction','Machine hip abduction','glutes','Glutes','S','glutes',500,'abduction'],
+  ['back_ext','45-degree back extension','glutes','Glutes','S','glutes',728,'backext'],
+  ['smith_lunge_ffe','Smith machine lunge, front foot elevated','glutes','Glutes','S','glutes',623,'split'],
+  ['machine_thrust','Machine hip thrust','glutes','Glutes','A','glutes',231,'hipthrust'],
+  ['sl_thrust','Single-leg dumbbell hip thrust','glutes','Glutes','A','glutes',261,'hipthrust'],
+  ['kickback_glute','Glute kickback','glutes','Glutes','A','glutes',443,'glutekick'],
+  ['rdl','Romanian deadlift','glutes','Glutes','A','glutes',701,'trapbar'],
+  ['barbell_thrust','Barbell hip thrust','glutes','Glutes','B','glutes',126,'hipthrust'],
+  ['glute_bridge','Glute bridge','glutes','Glutes','B','glutes',283,'bridge'],
+  ['curtsy','Curtsy lunge','glutes','Glutes','B','glutes',630,'split'],
+  ['sumo_dl','Sumo deadlift','glutes','Glutes','B','glutes',680,'sumo']
+];
+HS.LIFTS=R.map(r=>({id:r[0],n:r[1],m:r[2],part:r[3],tier:r[4],v:r[5],t:r[6],fig:r[7],chk:!!r[8]}));
+/* the owner's own 30 to 40 kg limit covers squat and deadlift patterns */
+const CAP=new Set(['back_squat','front_squat','low_bar_squat','smith_squat','goblet','sissy','rdl','sumo_dl']);
+HS.LIFTS.forEach(l=>{if(CAP.has(l.id))l.cap=true});
+HS.LIFT_BY_ID={};HS.LIFTS.forEach(l=>{HS.LIFT_BY_ID[l.id]=l});
+const TO={S:0,A:1,B:2};
+/* the lifts of one muscle, grouped by part and ordered S, A, B */
+HS.liftsOf=function(muscle){
+  const g=HS.MUSCLES.find(m=>m.id===muscle);if(!g)return[];
+  return g.parts.map(p=>({part:p,list:HS.LIFTS.filter(l=>l.m===muscle&&l.part===p).sort((a,b)=>TO[a.tier]-TO[b.tier])})).filter(x=>x.list.length);
+};
+/* what each session works. Push, Pull and Legs pick the best lift of each part; the owner can swap any lift for another of its muscle in the Hunter tab. */
+HS.SESSION_MUSCLES={Push:['chest','shoulders','triceps'],Pull:['back','biceps'],Legs:['quads','glutes']};
+/* the starting pick for each session: the top-ranked lift that is also easy on the owner's own limits (shoulder, wrist, knee, lower back) */
+HS.SESSION_PICKS={
+  Push:['machine_chest_press','db_incline','cable_lateral','seated_db_press','overhead_cable_ext','pressdown_bar'],
+  Pull:['wide_pulldown','chest_supported_row','cable_row','reverse_pec_deck','bayesian_away','db_preacher'],
+  Legs:['hack_squat','leg_press','rdl','hip_abduction','machine_thrust','back_ext']
+};
+})();
+
+</script>
+<script>
+/* joint.js: the 10-minute joint routines (right knee, left shoulder, left wrist, lower back) from the owner's Joint Resilience Programme.
+   They are added to the physio's plan, never in place of it: the daily block and the Day 1, 2 and 3 work stay exactly as written.
+   Push alternates shoulder and wrist, Pull is the back, Legs is the knee, a rest day gets a short symptom check. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+/* [name, prescription, figure, extra] . extra.sides 'each' = done on both sides. Prescriptions are written reps × sets so the guided player can read them. */
+HS.JOINT={
+  knee:{t:'Right knee',x:[
+    ['Touchdown squat (step-down)','8 × 2 each side','touchdown',{sides:'each'}],
+    ['Single-leg Romanian deadlift','8 × 2 each side','slrdl',{sides:'each'}],
+    ['Hip airplane','5 × 2 each side','hipairplane',{sides:'each'}],
+    ['Single-leg calf raise and stick','6 × 2 each side','slcalf',{sides:'each'}]]},
+  shoulder:{t:'Left shoulder',x:[
+    ['Side-lying external rotation (towel)','12 × 3','sider'],
+    ['Banded serratus wall slide','8 × 2','serratus'],
+    ['Prone I, T and Y raises','10 × 2','lock3'],
+    ['Half-kneeling scapular-plane press','8 × 2 each side','hkpress',{sides:'each'}]]},
+  wrist:{t:'Left wrist',x:[
+    ['Forearm-supported wrist flexion and extension','12 × 2','wristcurl'],
+    ['Click-free forearm pronation and supination','10 × 2','pronsup'],
+    ['Radial and ulnar deviation','12 × 2','deviation']]},
+  back:{t:'Lower back',x:[
+    ['McGill modified curl-up','10 sec × 7 reps','curlup'],
+    ['Wall hip hinge','10 × 2','wallhinge']]},
+  recovery:{t:'Symptom check',x:[
+    ['Symptom check, 5 minutes','Rate knee, shoulder, back and wrist from 0 to 10',null]]}
+};
+Object.assign(HS.CUES=HS.CUES||{},{
+  touchdown:'Stand on a 2 to 4 inch step. Lower over 3 seconds with the kneecap over your 2nd to 3rd toe, lightly tap the other heel, then drive up.',
+  slrdl:'Soft knee, brace, hinge from the hips and keep the pelvis level. Reach the weight toward the middle of your foot, then drive the hips forward.',
+  hipairplane:'Hold a rack, hinge forward about 45 degrees, rotate the pelvis open for 2 seconds, then close for 2 seconds.',
+  slcalf:'6 raises with a straight knee, 6 with the knee bent about 20 degrees, then step off and hold a quarter squat for 10 seconds.',
+  sider:'Towel between elbow and ribs, elbow at 90 degrees. Rotate the forearm toward the ceiling and lower over 3 seconds. Pause 1 second at the top.',
+  serratus:'Band around the wrists, forearms against the wall. Pull gently outward, round the shoulder blades forward and slide up without shrugging.',
+  lock3:'Lie face down, forehead on a towel. Lift arms by the sides (I), out at 90 degrees (T), then at 30 to 45 degrees (Y). 10 slow reps of each.',
+  hkpress:'Kneel on one knee, squeeze the glute, ribs down. Elbow about 30 degrees forward, press overhead and lower over 3 seconds. A landmine press is fine if lockout hurts.',
+  wristcurl:'Forearm flat on a bench, wrist past the edge. Slow curls palm up, then palm down, lowering over 3 seconds. Stop if it pinches.',
+  pronsup:'Hold a light dumbbell slightly off-centre, forearm supported. Rotate palm down and up inside the smooth, click-free range only.',
+  deviation:'Light dumbbell held off-centre at your side. Tilt the heavy end up toward the thumb, then back toward the little finger. Elbow straight, slow.',
+  curlup:'One knee bent, hands under the arch of your back. Brace and lift head, neck and shoulders about 2 inches as one unit. Hold 8 to 10 seconds. Reps go 4, 2, 1.',
+  wallhinge:'Stand 6 to 8 inches from a wall, knees soft. Push the hips straight back to tap the wall and keep the spine long and rigid.'
+});
+/* the animations (movement outlines) */
+const F=HS.FIG,LY=HS.FIG_LYING;
+if(F){
+  const add={
+    touchdown:{a:{p:[96,40],t:0,f:[96,100],f2:[110,96],box:[82,100,30,24]},b:{p:[96,66],t:0,f:[96,100],f2:[112,122],box:[82,100,30,24]}},
+    slrdl:{a:{p:[100,64],t:0,f:[100,124],f2:[106,116],h:[104,70],wts:[5,0]},b:{p:[96,66],t:75,f:[100,124],f2:[52,58],h:[126,106],wts:[5,0]}},
+    hipairplane:{a:{p:[100,66],t:45,f:[100,124],f2:[62,94],h:[122,92],box:[120,90,30,4]},b:{p:[100,66],t:45,f:[100,124],f2:[60,84],h:[122,92],box:[120,90,30,4]}},
+    slcalf:{a:{p:[100,64],t:0,f:[100,124],f2:[110,106],box:[86,124,28,4]},b:{p:[100,56],t:0,f:[100,116],f2:[110,98],box:[86,124,28,4]}},
+    sider:{a:{p:[122,116],t:270,f:[184,122],f2:[184,122],h:[94,124],h2:[94,124]},b:{p:[122,116],t:270,f:[184,122],f2:[184,122],h:[96,94],h2:[94,124]}},
+    serratus:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[140,62],wall:150},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[146,8],wall:150}},
+    lock3:{a:{p:[122,114],t:270,f:[182,122],h:[48,121]},b:{p:[122,114],t:284,f:[182,104],h:[50,98]}},
+    hkpress:{a:{p:[100,88],t:0,f:[74,122],f2:[128,124],h:[108,34],wts:[5,0]},b:{p:[100,88],t:0,f:[74,122],f2:[128,124],h:[104,2],wts:[5,0]}},
+    wristcurl:{a:{p:[84,92],t:14,f:[110,124],f2:[116,124],seat:[68,96,34,6],h:[132,92],box:[100,84,40,6],wts:[5,0]},b:{p:[84,92],t:14,f:[110,124],f2:[116,124],seat:[68,96,34,6],h:[134,76],box:[100,84,40,6],wts:[5,0]}},
+    pronsup:{a:{p:[84,92],t:14,f:[110,124],f2:[116,124],seat:[68,96,34,6],h:[132,84],box:[100,84,40,6],wts:[5,0]},b:{p:[84,92],t:14,f:[110,124],f2:[116,124],seat:[68,96,34,6],h:[136,80],box:[100,84,40,6],wts:[5,0]}},
+    deviation:{a:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[102,72],wts:[5,0]},b:{p:[100,64],t:0,f:[94,124],f2:[106,124],h:[112,70],wts:[5,0]}},
+    curlup:{a:{p:[112,117],t:270,f:[142,100],f2:[176,122],h:[96,122]},b:{p:[112,117],t:281,f:[142,100],f2:[176,122],h:[96,122]}},
+    wallhinge:{a:{p:[96,64],t:0,f:[96,124],f2:[106,124],h:[104,58],wall:78},b:{p:[84,72],t:42,f:[100,124],f2:[110,124],h:[104,64],wall:78}}
+  };
+  Object.keys(add).forEach(k=>{if(!F[k])F[k]=add[k]});
+  ['sider','lock3','curlup'].forEach(k=>{LY[k]=1});
+}
 })();
 
 </script>
@@ -2991,10 +3546,39 @@ E.penalty=function(why){
   E.save();
   E.emit('penalty',{base:base,extra:extra,strict:st,why:why,streak:S.missStreak});
 };
-/* a day is settled once: a second tap on any of these (or a different one right after) must not change it or cost anything twice */
-E.skipWorkout=function(){const d=E.day();if(d.workout)return;d.workout='lazy';E.penalty('skipped');E.save()};
-E.painDay=function(){const d=E.day();if(d.workout)return;d.workout='pain';E.stat('SNS',1);E.save()};
-E.restPass=function(){const d=E.day();if(d.workout||!E.usePass())return false;d.workout='pass';E.save();return true};
+/* what a skip, a pain day or a rest pass changed, so a mistaken tap can be taken back exactly */
+E.snapState=()=>({a:S.aura,st:Object.assign({},S.stats),f:E.fatigued(),m:S.missStreak||0});
+E.recordUndo=function(d,s0,extra){
+  const u={da:S.aura-s0.a,ds:{},fs:!s0.f&&E.fatigued(),m0:s0.m};
+  Object.keys(S.stats).forEach(k=>{const x=(S.stats[k]||0)-(s0.st[k]||0);if(x)u.ds[k]=x});
+  d.undo=Object.assign(u,extra||{});
+};
+/* a day is settled once: a second tap on any of these (or a different one right after) must not change it or cost anything twice.
+   A mistaken tap is not final: E.reopenDay takes it back. */
+E.skipWorkout=function(){const d=E.day();if(d.workout)return;const s0=E.snapState();d.workout='lazy';E.penalty('skipped');E.recordUndo(d,s0);E.save()};
+E.painDay=function(){const d=E.day();if(d.workout)return;const s0=E.snapState();d.workout='pain';E.stat('SNS',1);E.recordUndo(d,s0);E.save()};
+E.restPass=function(){const d=E.day();if(d.workout||!E.usePass())return false;d.workout='pass';d.undo={da:0,ds:{},fs:false,m0:S.missStreak||0,pass:true};E.save();return true};
+E.canReopen=function(k){const d=S.days[k||dkey()];return!!(d&&(d.workout==='lazy'||d.workout==='pain'||d.workout==='pass'))};
+/* Take a skip, a pain day or a pass back: the aura, strength, fatigue and miss count return to what they were, and the pass is given back.
+   A day saved before this existed has no record, so its penalty is worked out from today's strictness. */
+E.reopenDay=function(k){
+  k=k||dkey();const d=S.days[k];if(!d||!E.canReopen(k))return false;
+  let u=d.undo;
+  if(!u){
+    const st=S.cfg.strict,base=st==='chill'?30:st==='hard'?100:60;
+    u=d.workout==='lazy'?{da:-base,ds:st==='hard'?{STR:-1}:{},fs:st!=='chill'&&!!S.fatigue&&S.fatigue.since===k,m0:Math.max(0,(S.missStreak||0)-1)}
+     :d.workout==='pain'?{da:0,ds:{SNS:1},fs:false,m0:S.missStreak||0}:{da:0,ds:{},fs:false,m0:S.missStreak||0,pass:true};
+  }
+  if(u.fs&&E.fatigued()){S.fatigue.on=false;E.emit('fatigue',false)}
+  if(u.da)E.addAura(-u.da);
+  Object.keys(u.ds||{}).forEach(key=>{S.stats[key]=Math.max(0,(S.stats[key]||0)-u.ds[key])});
+  S.missStreak=u.m0;
+  if(d.workout==='pass'||u.pass){const w=weekOf(k);delete S.passUsed[w];if(S.pass&&S.pass.wk===w)S.pass.used=false}
+  if(u.rot)S.rot.i=(S.rot.i+3)%4;
+  d.workout=null;delete d.undo;
+  E.save();E.emit('reopen',{k:k});
+  return true;
+};
 /* On open: any planned session in the last 3 days with nothing logged is an absence. A rest pass covers one per week.
    A rest day that passes moves the rotation on to Push; a session you did not do stays due. */
 E.sweep=function(){
@@ -3010,14 +3594,14 @@ E.sweep=function(){
     const due=(d0&&d0.sess)||ROT[S.rot.i];
     if(d0&&d0.workout){
       if(!d0.sess&&!d0.plan)d0.plan=due;
-      if(due==='Rest'&&!d0.sess&&(d0.workout==='pain'||d0.workout==='pass'))S.rot.i=(S.rot.i+1)%4;
+      if(due==='Rest'&&!d0.sess&&(d0.workout==='pain'||d0.workout==='pass')){S.rot.i=(S.rot.i+1)%4;d0.undo=Object.assign(d0.undo||{da:0,ds:{},fs:false,m0:S.missStreak||0},{rot:true})}
       continue;
     }
     const dd=E.day(k);dd.plan=due;
     if(due==='Rest'){S.rot.i=(S.rot.i+1)%4;continue}
     if(chill)continue;   /* Chill never punishes an absence, but the day is still settled so switching to Standard later cannot punish it */
-    if(E.usePass(k)){dd.workout='pass';out.push({k:k,pass:true})}
-    else{dd.workout='lazy';E.penalty('absent');out.push({k:k,pass:false})}
+    if(E.usePass(k)){dd.workout='pass';dd.undo={da:0,ds:{},fs:false,m0:S.missStreak||0,pass:true};out.push({k:k,pass:true})}
+    else{const s0=E.snapState();dd.workout='lazy';E.penalty('absent');E.recordUndo(dd,s0);out.push({k:k,pass:false})}
   }
   if(out.length)E.save();else if(touched)E.persist();
   return out;
@@ -3094,11 +3678,13 @@ E.lastMins=function(){
   return d?{lift:d.mins.lift||60,walk:d.mins.walk||0,run:d.mins.run||0,free:d.runFree!=null?d.runFree:3}:{lift:60,walk:15,run:10,free:3};
 };
 E.completeWorkout=function(plan,o){
-  if(E.day().workout==='done')return{award:0,comeback:false,again:true};   /* a double tap never pays twice or skips a session in the rotation */
-  const d=E.day(),p=E.liftProgress(plan),frac=o&&o.quick?.6:p.total?Math.min(1,p.done/p.total/.8):1;   /* "I already trained" with no sets logged pays 60 percent */
+  o=o||{};const k=o.k||dkey();
+  if(E.day(k).workout==='done')return{award:0,comeback:false,again:true};   /* a double tap never pays twice or skips a session in the rotation */
+  const d=E.day(k),p=k===dkey()?E.liftProgress(plan):{done:0,total:0},frac=o.full?1:o.quick?.6:p.total?Math.min(1,p.done/p.total/.8):1;   /* a session is one tap: no sets are needed (full), the old "quick" pays 60 percent */
   const comeback=E.clearFatigue();if(comeback)S.counters.comeback++;
   const award=Math.round(100*frac);
-  d.workout='done';d.sess=plan;S.rot.i=(ROT.indexOf(plan)+1)%4;   /* the rotation moves on from the session you really did */
+  const lastDone=Object.keys(S.days).filter(x=>x!==k&&S.days[x]&&S.days[x].workout==='done').sort().pop();
+  d.workout='done';d.sess=plan;if(!lastDone||k>lastDone)S.rot.i=(ROT.indexOf(plan)+1)%4;   /* the rotation moves on from the session you really did (a day before your last finished one leaves it alone) */
   E.addAura(award);E.stat('STR',3);
   if(comeback)E.addAura(40);
   S.missStreak=0;
@@ -3584,17 +4170,28 @@ E.lastLight=function(){
   for(let i=0;i<2;i++){const d=s.days[keyOffset(-i)];if(d&&E.checkedIn(d.reh))return E.light(d.reh)}
   return null;
 };
+/* which joint today's 10-minute routine is for: Push alternates left shoulder and left wrist, Pull is the lower back, Legs the right knee, a rest day a symptom check */
+E.jointRegion=function(k){
+  k=k||dkey();const plan=E.planFor(k);
+  if(plan==='Legs')return'knee';
+  if(plan==='Pull')return'back';
+  if(plan==='Push'){
+    const s=S(),n=Object.keys(s.days).filter(x=>x<k&&s.days[x]&&s.days[x].workout==='done'&&s.days[x].sess==='Push').length;
+    return n%2===0?'shoulder':'wrist';
+  }
+  return'recovery';
+};
 E.rehabToday=function(k,noHold){
   k=k||dkey();
   const plan=E.planFor(k),dow=(new Date(k+'T12:00:00').getDay()+6)%7;
-  const o={plan:plan,block:[0,1,2,3],knee:[0,1,3,4,5].indexOf(dow)>=0,finisher:null,only:null,aerobic:false,bonus:null,hold:null};
+  const o={plan:plan,block:[0,1,2,3],knee:[0,1,3,4,5].indexOf(dow)>=0,finisher:null,only:null,aerobic:false,bonus:null,hold:null,joint:E.jointRegion(k)};
   if(plan==='Push')o.finisher=0;
   else if(plan==='Pull'){o.finisher=1;o.aerobic=true}
   else if(plan==='Legs'){o.finisher=2;o.only=[6]}   /* the other Day 3 moves are your leg workout */
   else{o.finisher=0;o.aerobic=true;o.bonus=1}
   const lt=noHold?null:E.lastLight();
-  if(lt==='amber'){o.hold='amber';o.finisher=null;o.only=null;o.bonus=null}
-  if(lt==='red'){o.hold='red';o.finisher=null;o.only=null;o.bonus=null;o.aerobic=false}
+  if(lt==='amber'){o.hold='amber';o.finisher=null;o.only=null;o.bonus=null;o.joint=o.joint==='recovery'?o.joint:null}
+  if(lt==='red'){o.hold='red';o.finisher=null;o.only=null;o.bonus=null;o.aerobic=false;o.joint=null}
   return o;
 };
 /* the finisher list as [index, entry] pairs, skipping anything you opted out of (the Jefferson curl) */
@@ -3609,13 +4206,14 @@ E.rehabKeys=function(k,noHold){
   t.block.forEach(i=>keys.push('b'+i));
   if(t.knee)keys.push('b4');
   E.finisherItems(t).forEach(x=>keys.push('d'+t.finisher+'_'+x[0]));
+  if(t.joint&&HS.JOINT&&HS.JOINT[t.joint])HS.JOINT[t.joint].x.forEach((e,i)=>keys.push('j'+t.joint+'_'+i));
   if(t.aerobic)keys.push('aero');
   return keys;
 };
 /* today's rehab as ordered groups, ready for the checklist and the guided session */
 E.rehabGroups=function(k){
   const t=E.rehabToday(k),g=[];
-  const mk=(key,e)=>({key:key,name:e[0],rx:e[1],fig:e[2]||null,sides:(e[4]&&e[4].sides)||null});
+  const mk=(key,e)=>({key:key,name:e[0],rx:e[1],fig:e[2]||null,sides:((e[4]||e[3])&&typeof (e[4]||e[3])==='object'&&(e[4]||e[3]).sides)||null});
   const blk=t.block.map(i=>mk('b'+i,HS.BLOCK[i]));if(t.knee)blk.push(mk('b4',HS.BLOCK[4]));
   g.push({id:'block',title:'Daily block',sub:'Every day \u00B7 about '+Math.round(blk.length*1.5)+' min',items:blk});
   const fin=E.finisherItems(t);
@@ -3624,6 +4222,10 @@ E.rehabGroups=function(k){
   if(t.only&&t.finisher!=null){
     const cov=HS.RDAYS[t.finisher].x.map((e,i)=>({e:e,i:i})).filter(o=>!o.e[3]&&t.only.indexOf(o.i)<0).map(o=>({name:o.e[0],rx:o.e[1],fig:o.e[2]||null}));
     if(cov.length)g.push({id:'cover',title:'Also Day 3',sub:'Done in your Legs workout',cover:true,items:cov});
+  }
+  if(t.joint&&HS.JOINT&&HS.JOINT[t.joint]){
+    const J=HS.JOINT[t.joint];
+    g.push({id:'joint',title:J.t,sub:t.joint==='recovery'?'Rest day':'Joint work \u00B7 about '+Math.round(J.x.length*2.5)+' min',items:J.x.map((e,i)=>mk('j'+t.joint+'_'+i,e))});
   }
   if(t.aerobic)g.push({id:'aero',title:'Pain-free aerobic',sub:'30 minutes \u00B7 3 to 4 days a week',items:[{key:'aero',name:'30 minutes of easy cardio',rx:'Stay pain-free. Your incline walk counts.',fig:'walk'}]});
   if(t.bonus!=null)g.push({id:'bonus',title:'Bonus \u00B7 '+HS.RDAYS[t.bonus].t,sub:'Optional extra healing on a rest day',bonus:true,items:HS.RDAYS[t.bonus].x.map((e,i)=>e[3]?null:mk('x'+t.bonus+'_'+i,e)).filter(Boolean)});
@@ -3641,7 +4243,9 @@ E.rehabWeek=function(){
 };
 E.rehabProgress=function(){
   const d=E.day(),r=d.reh,keys=E.rehabKeys(),done=r?keys.filter(x=>r.items[x]).length:0;
-  return{done:done,total:keys.length,ok:keys.length>0&&done>=Math.ceil(keys.length*.8)};
+  const blk=keys.filter(x=>x[0]==='b'),blkDone=r?blk.filter(x=>r.items[x]).length:0;
+  /* the day counts once the daily block is done (or four fifths of everything): the rest of the merged routine is a bonus */
+  return{done:done,total:keys.length,ok:keys.length>0&&(done>=Math.ceil(keys.length*.8)||(blk.length>0&&blkDone>=blk.length)),block:blk.length,blockDone:blkDone};
 };
 
 /* ======================== water, sleep ======================== */
@@ -3910,6 +4514,229 @@ E.energyVerdict=function(){
 
 </script>
 <script>
+/* engine-v8.js: the day-to-day layer of version 0.8. The streak with two free days instead of shields, the three rings (Move, Fuel, Recover),
+   sports (badminton, swimming and the rest), the energy balance that always has a burned number, and the food shortcuts that learn what you eat.
+   It loads after engine-plus.js and nutri.js and replaces a few of their functions. No DOM here. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,S=()=>E.S(),dkey=E.dkey,addDays=E.addDays;
+
+/* ======================== the streak: two free days in any seven ========================
+   A day is lit when enough of the six pillars are done. A pain day or a rest pass is protected. A day with nothing is a miss, and the first two
+   misses in any seven days are free: they neither add nor break. The third miss in seven days ends the run. Shields are gone (old ones still read
+   as protected days, so no old streak is cut short). */
+E.SPARK_FREE=2;
+const protectedDay=(d,k)=>!!(d&&(d.workout==='pain'||d.workout==='pass'))||!!(S().shield&&S().shield.used&&S().shield.used[k]);
+E.sparkStates=function(){
+  const s=S(),map={},breaks={},today=dkey(),span=Math.max(0,E.daysBetween(s.start,today));
+  let n=0,start=null,safe=0,misses=[];
+  for(let i=0;i<=span;i++){
+    const k=addDays(s.start,i),d=s.days[k];
+    if(E.pillarsMet(k)>=E.sparkGoal()){map[k]='lit';n++;if(start==null)start=k;continue}
+    if(protectedDay(d,k)){map[k]='safe';safe++;continue}
+    if(k===today){map[k]='open';continue}
+    misses=misses.filter(m=>E.daysBetween(m,k)<7);
+    if(misses.length<E.SPARK_FREE){misses.push(k);map[k]='free';continue}
+    map[k]='miss';breaks[k]=n;n=0;start=null;misses=[];
+  }
+  const live=misses.filter(m=>E.daysBetween(m,today)<7);
+  return{map:map,n:n,start:start,safe:safe,breaks:breaks,freeLeft:Math.max(0,E.SPARK_FREE-live.length),freeUsed:live};
+};
+E.sparkDay=function(k){
+  const st=E.sparkStates().map[k];
+  if(st)return st;
+  return k<S().start?'before':k>dkey()?'future':'miss';
+};
+E.sparkInfo=function(){const r=E.sparkStates();return{n:r.n,start:r.start,safe:r.safe,freeLeft:r.freeLeft,freeUsed:r.freeUsed}};
+E.sparkFree=function(){const r=E.sparkStates();return{left:r.freeLeft,used:r.freeUsed}};
+/* on open: tell the owner once when a run ended in the last three days (there is nothing to spend any more, so no shield is used) */
+E.sparkSweep=function(){
+  const s=S();s.shield=s.shield||{n:0,used:{},checked:{}};s.shield.checked=s.shield.checked||{};
+  const r=E.sparkStates(),out=[];
+  for(let i=3;i>=1;i--){
+    const k=addDays(dkey(),-i);
+    if(k<=s.start||s.shield.checked[k])continue;
+    s.shield.checked[k]=1;
+    if(r.breaks[k]>=2)out.push({k:k,saved:false,run:r.breaks[k]});
+  }
+  if(out.length){E.persist();out.forEach(o=>E.emit('streakend',o))}
+  return out;
+};
+E.sparkEarn=function(){};
+E.sparkWeek=function(){
+  const out=[],names=['S','M','T','W','T','F','S'],r=E.sparkStates();
+  for(let i=6;i>=0;i--){
+    const k=addDays(dkey(),-i),dow=new Date(k+'T12:00:00').getDay();
+    out.push({k:k,d:names[dow],st:r.map[k]||(k<S().start?'before':'miss'),today:i===0,n:E.pillarsMet(k)});
+  }
+  return out;
+};
+
+/* ======================== sports ========================
+   Badminton, swimming and the like. Net energy, the same way as every other number in the app: (MET - 1) x body weight x hours.
+   Samsung Health's own workout list is read as well (health.js keeps it in day.hSports); a sport typed in by hand wins over the same sport from Samsung. */
+E.ACTS={
+  badminton:{t:'Badminton',ic:'bolt',met:{easy:4.5,normal:5.5,hard:7}},
+  swim:{t:'Swimming',ic:'drop',met:{easy:5.8,normal:7,hard:9.8}},
+  walk:{t:'Walk',ic:'walk',met:{easy:2.8,normal:3.8,hard:4.8}},
+  run:{t:'Run',ic:'walk',met:{easy:7,normal:9,hard:11.5}},
+  cycle:{t:'Cycling',ic:'walk',met:{easy:4,normal:6.8,hard:9}},
+  other:{t:'Other sport',ic:'bolt',met:{easy:4,normal:6,hard:8}}
+};
+E.ACT_LEVELS=[['easy','Easy'],['normal','Normal'],['hard','Hard']];
+const kindOfSport=t=>{t=String(t||'').toLowerCase();return /badminton/.test(t)?'badminton':/swim/.test(t)?'swim':/cycl|bik/.test(t)?'cycle':null};
+E.actKcal=function(min,type,level,k){
+  const a=E.ACTS[type]||E.ACTS.other,met=a.met[level]||a.met.normal,kg=(E.trendAt?E.trendAt(k||dkey()):E.trend())||S().startW;
+  return Math.max(0,Math.round((met-1)*kg*(min/60)));
+};
+/* what the day holds: sports typed in, plus Samsung's, minus a Samsung duplicate of something typed in */
+E.actsOf=function(d){
+  d=d||E.day();
+  const own=(d.acts||[]).map((a,i)=>Object.assign({i:i,src:'manual'},a));
+  const have=new Set(own.map(a=>a.type));
+  const sam=(d.hSports||[]).map(x=>({type:kindOfSport(x.type)||'other',min:x.min,kcal:x.kcal,src:'samsung',name:x.type})).filter(a=>!(a.type!=='other'&&have.has(a.type)));
+  return own.concat(sam);
+};
+E.actMin=d=>E.actsOf(d).reduce((m,a)=>m+(a.min||0),0);
+E.sportKcal=d=>E.actsOf(d).reduce((m,a)=>m+(a.kcal||0),0);
+E.logActivity=function(o,k){
+  const type=E.ACTS[o.type]?o.type:'other',min=Math.max(1,Math.min(480,Math.round(+o.min||0)));
+  if(!min)return null;
+  const level=['easy','normal','hard'].indexOf(o.level)>=0?o.level:'normal';
+  const d=E.day(k);d.acts=d.acts||[];
+  const kcal=o.kcal>0?Math.round(o.kcal):E.actKcal(min,type,level,k),first=!d.acts.length&&!(d.hSports&&d.hSports.length);
+  d.acts.push({type:type,min:min,level:level,kcal:kcal,t:Date.now()});
+  if(first){E.addAura(30);E.stat('AGI',1)}
+  E.save();E.checkSpark&&E.checkSpark();E.emit('activity',{type:type,min:min,kcal:kcal,first:first,k:k||dkey()});
+  return{type:type,min:min,kcal:kcal,first:first};
+};
+E.removeActivity=function(ix,k){const d=E.day(k);if(!d.acts||!d.acts[ix])return false;d.acts.splice(ix,1);E.save();E.emit('activity',{removed:true});return true};
+/* a sport on a rest day is movement: it lights the Move pillar like a walk or a run does */
+const pillarsBase=E.pillarsFor;
+E.pillarsFor=function(k){
+  const out=pillarsBase(k),kk=k||dkey(),d=S().days[kk]||{},mv=out.find(p=>p.id==='move');
+  if(mv&&!mv.met&&E.planFor(kk)==='Rest'&&!d.sess&&E.actMin(d)>=20){mv.met=true;mv.s='Done'}
+  return out;
+};
+
+/* ======================== energy: eaten, burned, gap ========================
+   Burned is always there: Samsung Health's active kcal when it has told us, otherwise our own estimate of the session, walk and sports.
+   Resting energy is counted for the hours that have passed, so today's gap is a fair running total. */
+const energyBase=E.energyDay;
+E.energyDay=function(d,k){
+  d=d||E.day();
+  const r=energyBase(d,k);
+  if(r.act!=null)return Object.assign(r,{src:'samsung',sport:E.sportKcal(d)});
+  const est=Math.round((d.burn||0)+E.sportKcal(d)),isToday=!k||k===dkey(),
+    frac=isToday?Math.max(.05,Math.min(1,(E.nowMin()-(S().cfg.dayStart||0)*60)/1440)):1,rest=Math.round(r.bmr*frac);
+  return Object.assign(r,{rest:rest,act:est,walk:Math.max(0,est-E.sportKcal(d)),lift:0,out:rest+est,net:r.eaten-(rest+est),part:frac<1,src:'est',sport:E.sportKcal(d)});
+};
+
+/* ======================== the three rings ======================== */
+E.rings=function(k){
+  k=k||dkey();const s=S(),d=s.days[k]||{},T=E.T(),plan=E.planFor(k),tw=s.cfg.water||3000,items={items:d.items||[]};
+  const meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,tot=E.totals(items),min=E.actMin(d),steps=+d.hSteps||+d.steps||0;
+  const protein=Math.min(1,tot.p/T.protein),water=Math.min(1,(d.water||0)/tw);
+  const fuel=Math.min(1,.3*Math.min(1,meals/3)+.5*protein+.2*water);
+  const restDay=plan==='Rest'&&!d.sess;
+  const train=d.workout==='done'?1:(d.workout==='pain'||d.workout==='pass')?.6:restDay?((d.cardio||min>=20)?1:0):0;
+  const act=Math.min(1,Math.max(min/45,steps/10000,(d.hAct||0)/500));
+  const move=Math.min(1,.6*train+.6*act);
+  const rp=E.rehabProgress?E.rehabProgress():{done:0,total:0},reh=d.reh&&d.reh.done?1:(rp.total?Math.min(1,rp.done/rp.total):0);
+  const sleep=d.sleep!=null?Math.min(1,d.sleep/7.5):null;
+  const recover=sleep==null?.6*reh+.4*(d.weighed?1:0):.5*reh+.25*(d.weighed?1:0)+.25*sleep;
+  return{move:move,fuel:fuel,recover:recover,parts:{meals:meals,protein:tot.p,water:d.water||0,steps:steps,min:min,reh:reh,sleep:sleep}};
+};
+
+/* ======================== the day's lifts: ranked picks, swappable ======================== */
+E.sessionPicks=function(sess){
+  const s=S(),mine=s.picks&&s.picks[sess];
+  const ids=(Array.isArray(mine)&&mine.length?mine:HS.SESSION_PICKS[sess])||[];
+  return ids.filter(id=>HS.LIFT_BY_ID[id]);
+};
+E.setPick=function(sess,i,id){
+  const s=S();if(!HS.LIFT_BY_ID[id]||!(HS.SESSION_PICKS[sess]))return false;
+  s.picks=s.picks&&typeof s.picks==='object'?s.picks:{};
+  const cur=E.sessionPicks(sess).slice();
+  if(cur.indexOf(id)>=0&&cur[i]!==id)return false;
+  cur[i]=id;s.picks[sess]=cur;E.save();return true;
+};
+
+/* the daily chest comes the moment three pillars are lit; there is no Clear the day button to press first */
+E.chestReady=function(){const d=E.day();return !d.chest&&(d.closed?d.score>=3:E.pillarsMet()>=3)};
+E.chestScore=function(){const d=E.day();return d.closed&&d.score!=null?d.score:E.pillarsMet()};
+
+/* ======================== settle the day on its own (there is no Clear the day button any more) ======================== */
+E.autoClose=function(){
+  const s=S();let n=0;
+  for(let i=3;i>=1;i--){
+    const k=addDays(dkey(),-i),d=s.days[k];
+    if(!d||k<=s.start||d.closed||d.settled)continue;
+    if(!(d.items&&d.items.length)&&!d.weighed&&!d.workout&&!d.cardio)continue;
+    const T=E.T(),tot=E.totals(d);
+    d.settled=true;d.closed=true;d.score=E.pillarsMet(k);d.calOk=tot.k>=T.lo&&tot.k<=T.hi;
+    if(d.calOk){E.addAura(80);E.stat('VIT',2)}
+    n++;
+  }
+  if(n)E.save();
+  return n;
+};
+
+/* ======================== food shortcuts that learn ======================== */
+const MEALS=['breakfast','lunch','dinner','snack'];
+const dayList=(n)=>{const s=S(),out=[];for(let i=1;i<=n;i++){const k=addDays(dkey(),-i),d=s.days[k];if(d&&d.items&&d.items.length)out.push({k:k,d:d,wd:new Date(k+'T12:00:00').getDay()})}return out};
+const median=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0};
+/* the foods you usually eat at this meal, newest and same-weekday first, with the amount you usually take */
+E.usualFoods=function(meal,n){
+  const today=new Date(dkey()+'T12:00:00').getDay(),tally={};
+  dayList(42).forEach((x,i)=>{
+    x.d.items.forEach(it=>{
+      if(it.meal!==meal||!E.food(it.name))return;
+      const t=tally[it.name]=tally[it.name]||{name:it.name,w:0,n:0,g:[]};
+      t.w+=(x.wd===today?2:1)*(1-i/80);t.n++;t.g.push(it.g);
+    });
+  });
+  return Object.values(tally).filter(t=>t.n>=2).sort((a,b)=>b.w-a.w).slice(0,n||6).map(t=>({name:t.name,g:Math.round(median(t.g)),n:t.n}));
+};
+/* copy one meal (or every meal) from an earlier day onto today */
+E.mealOfDay=function(k,meal){const d=S().days[k];return d&&d.items?d.items.filter(i=>i.meal===meal&&E.food(i.name)):[]};
+E.copyMeal=function(fromKey,meal,toMeal){
+  const src=E.mealOfDay(fromKey,meal);if(!src.length)return 0;
+  src.forEach(it=>E.addFood(it.name,it.g,toMeal||meal));
+  return src.length;
+};
+E.copyDay=function(fromKey){let n=0;['breakfast','lunch','dinner'].forEach(m=>{const c=E.copyMeal(fromKey,m);if(c){n+=c;E.day().done[m]=true}});E.save();return n};
+E.lastMealKey=function(meal){const l=dayList(14).find(x=>x.d.items.some(i=>i.meal===meal));return l?l.k:null};
+/* saved meals: "my usual lunch" in one tap */
+E.savedMeals=function(){const s=S();if(!Array.isArray(s.meals))s.meals=[];return s.meals};
+E.saveMeal=function(name,meal,k){
+  const src=E.mealOfDay(k||dkey(),meal);name=String(name||'').trim().slice(0,30);
+  if(!src.length||!name)return null;
+  const list=E.savedMeals(),m={id:'m'+Date.now().toString(36),name:name,items:src.map(i=>({name:i.name,g:i.g}))};
+  list.unshift(m);if(list.length>20)list.length=20;E.save();return m;
+};
+E.deleteSavedMeal=function(id){const l=E.savedMeals(),i=l.findIndex(m=>m.id===id);if(i<0)return false;l.splice(i,1);E.save();return true};
+E.addSavedMeal=function(id,meal){const m=E.savedMeals().find(x=>x.id===id);if(!m)return 0;m.items.forEach(it=>E.addFood(it.name,it.g,meal));return m.items.length};
+/* today's mess plate: the dishes on today's menu that you usually take, in the amounts you usually take. With no history it is the staples of a plate. */
+const SKIP_DISH=/pickle|pappad|papad|fryums|tea|coffee|milk|jam|butter|cornflakes|corn flakes|chocos|fruit|papaya|guava|banana|watermelon|salad|chutney|sambar|rasam|sweet|halwa|boondi|ice-cream|gulab|kheer|custard|balushahi/i;
+const CORE_DISH=[/rice|pulao|biryani|bath/i,/chapati|phulka|roti|puri|paratha|dosa|idli|upma|poha|pav|vada/i,/dal|khichdi|chole|rajma|kadala|pappu/i,/chicken|fish|egg|paneer|soya|omelette|kofta/i];
+E.messPlate=function(meal){
+  const menu=HS.menuFor(meal,E.di()).filter(n=>E.food(n));
+  const usual={};dayList(60).forEach(x=>x.d.items.forEach(it=>{if(it.meal===meal){(usual[it.name]=usual[it.name]||[]).push(it.g)}}));
+  let pick=menu.filter(n=>usual[n]&&usual[n].length>=2);
+  /* a plate is more than one dish: top up what you usually take with the staples of the day (rice, bread, dal, a protein) */
+  if(pick.length<4){const used=new Set(pick);CORE_DISH.forEach(re=>{if(pick.length>=4||pick.some(n=>re.test(n)))return;const f=menu.find(n=>!used.has(n)&&re.test(n)&&!SKIP_DISH.test(n));if(f){used.add(f);pick.push(f)}})}
+  return pick.slice(0,6).map(n=>({name:n,g:usual[n]?Math.round(median(usual[n])):E.food(n).ug}));
+};
+E.addMessPlate=function(meal){const p=E.messPlate(meal);p.forEach(x=>E.addFood(x.name,x.g,meal));return p.length};
+/* the day settles on its own when the app opens (a skipped day is already marked by the sweep) */
+const sweepBase=E.sweep;
+E.sweep=function(){const out=sweepBase();E.autoClose();return out};
+})();
+
+</script>
+<script>
 /* pwa.js: install prompt, persistent storage, service worker. Everything here is optional; the app works without it. */
 (function(){
 'use strict';
@@ -4060,6 +4887,7 @@ H.sync=async function(){
       const tot=a=>({min:Math.round(a.reduce((m,x)=>m+(x.duration||0),0)/60),kcal:Math.round(a.reduce((m,x)=>m+(x.totalEnergyBurned||0),0))});
       d.hWork=rest.length?Object.assign(tot(rest),{types:rest.map(x=>x.workoutType).slice(0,3)}):null;
       d.hWalk=wk.length?tot(wk):null;
+      d.hSports=rest.map(x=>({type:String(x.workoutType||'').toLowerCase(),min:Math.round((x.duration||0)/60),kcal:Math.round(x.totalEnergyBurned||0)})).filter(x=>x.min>0).slice(0,6);
       out.work=d.hWork;
     }
   });
@@ -4088,8 +4916,8 @@ const LN=()=>HS.native&&HS.native.plugin('LocalNotifications');
 N.available=()=>!!(HS.native&&HS.native.native()&&LN());
 const SLOTS=['weigh','lunch','dinner','rehab','spark','clear'];
 const MSG={
-  weigh:{nice:['Morning, {n}. Scale first, then food. 15 aura waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
-    playful:['The scale is lonely. Step on. It will not bite.','Weigh-in o’clock. Free aura, no cardio required.','Your streak is looking at your shoes. Step on the scale.'],
+  weigh:{nice:['Morning, {n}. Scale first, then food. 15 XP waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
+    playful:['The scale is lonely. Step on. It will not bite.','Weigh-in o’clock. Free XP, no cardio required.','Your streak is looking at your shoes. Step on the scale.'],
     savage:['The System cannot fix what it will not measure. Step on.','Skipping the scale does not make the number shy. It makes you blind.','Weigh in. The excuses can wait in the corridor.']},
   lunch:{nice:['Lunch window is open. Build the plate, protein first.','Log lunch while it is fresh. Takes ten seconds.','Fuel up. Three stars means protein and a veg side.'],
     playful:['Lunch will not log itself. Tap, tap, plate.','Your protein target is hungry. Feed it.','Skipped meals get logged too. The System sees everything.'],
@@ -4328,9 +5156,9 @@ function statusLabel(d,lit,risk,n){
 }
 function streak(c,w,h,d,n,lit,risk,tier,mood){
   const st=statusLabel(d,lit,risk,n),small=h<130,fs=Math.max(10,h*.068);
-  /* the status ribbon and the shields, along the top */
+  /* the status ribbon and the free days left this week, along the top */
   chip(c,w*.07,h*.07,st.t,st.fg,st.bg,st.border,fs);
-  if(d.shields>0&&w>=130){c.save();c.font='700 '+fs+'px '+F_CAP;const tw=c.measureText(String(d.shields)).width;c.restore();const cw=tw+fs*1.9+fs*.4;chip(c,w-w*.07-cw,h*.07,String(d.shields),'#8fdcff','rgba(94,200,255,.14)','rgba(94,200,255,.5)',fs,'shield')}
+  if(d.shields!=null&&w>=130){const ft=d.shields+' FREE';c.save();c.font='700 '+fs+'px '+F_CAP;if('letterSpacing' in c)c.letterSpacing='1.2px';const tw=c.measureText(ft).width;c.restore();const cw=tw+fs*1.4;chip(c,w-w*.07-cw,h*.07,ft,'#ffcf7a','rgba(255,178,61,.12)','rgba(255,178,61,.45)',fs)}
   /* the flame, then the number under it, then the label: three clear bands that never touch */
   const fh=h*(small?.36:.46);flame(c,w/2,h*(small?.56:.635),fh,tier,lit);
   if(lit){sparkle(c,w/2-fh*.55,h*.34,h*.05,.9);sparkle(c,w/2+fh*.6,h*.42,h*.04,.8);sparkle(c,w/2+fh*.32,h*.3,h*.028,.7)}
@@ -4398,10 +5226,10 @@ function today(c,w,h,d,n,lit,risk,tier,mood){
   if(d.preview)drawBtn(c,w,h);
 }
 A.draw=draw;
-A.sample=function(){return{streak:10,lit:false,met:1,goal:3,shields:1,hour:13,kcal:613,kcalT:2050,protein:79,proteinT:140,water:1750,waterT:3000,steps:5400,next:'Log lunch',
+A.sample=function(){return{streak:10,lit:false,met:1,goal:3,shields:2,hour:13,kcal:613,kcalT:2050,protein:79,proteinT:140,water:1750,waterT:3000,steps:5400,next:'Log lunch',
   week:[{st:'lit',d:'T'},{st:'lit',d:'F'},{st:'lit',d:'S'},{st:'shield',d:'S'},{st:'lit',d:'M'},{st:'lit',d:'T'},{st:'open',d:'W',today:true}]}};
 /* what a widget shows before the app has drawn it: an empty, friendly picture that asks for the first open */
-A.blank=function(){return{blank:true,streak:0,lit:false,met:0,goal:3,shields:0,hour:12,kcal:0,kcalT:2000,protein:0,proteinT:120,water:0,waterT:3000,steps:0,next:'Open Habit Sync once',
+A.blank=function(){return{blank:true,streak:0,lit:false,met:0,goal:3,shields:null,hour:12,kcal:0,kcalT:2000,protein:0,proteinT:120,water:0,waterT:3000,steps:0,next:'Open Habit Sync once',
   week:['M','T','W','T','F','S','S'].map(x=>({st:'future',d:x}))}};
 })();
 
@@ -4419,7 +5247,7 @@ W.available=()=>!!(HS.native&&HS.native.native()&&P());
 /* what the pictures need to know */
 W.data=function(){
   const d=E.day(),T=E.T(),tot=E.totals(d),cfg=E.cfg(),si=E.sparkInfo(),met=E.pillarsMet(),mv=HS.ui&&HS.ui.nextMove?HS.ui.nextMove():null;
-  return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.S().shield.n,hour:Math.floor(E.nowMin()/6)/10,
+  return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.sparkInfo().freeLeft,hour:Math.floor(E.nowMin()/6)/10,
     kcal:Math.round(tot.k),kcalT:T.kcal,protein:Math.round(tot.p),proteinT:T.protein,water:d.water||0,waterT:cfg.water,steps:+d.hSteps||+d.steps||0,
     next:mv?mv.title:'',week:E.sparkWeek().map(x=>({st:x.st,d:x.d,today:x.today}))};
 };
@@ -5071,15 +5899,15 @@ E.on('level',e=>{
   const rk=e.rankUp,line=U.hype('level'),nx=E.lv();
   const hex='<svg class="hexb" viewBox="0 0 58 64" aria-hidden="true"><polygon points="29,2 55,17 55,47 29,62 3,47 3,17"/><text x="29" y="43" text-anchor="middle">'+e.to.rank+'</text></svg>';
   U.cele({kind:'level',sound:null,ms:rk?3800:3000,
-    html:ray+'<h1>'+(rk?'RANK UP':'LEVEL UP')+'</h1>'+(rk?hex:'<div class="big">LV '+e.to.L+'</div>')+(rk?'<div class="big sm">LEVEL '+e.to.L+'</div>':'')+'<p>'+esc(line)+'</p><p class="sub">Next level at '+fmt(E.LVF(e.to.L+1))+' aura.</p>'});
+    html:ray+'<h1>'+(rk?'RANK UP':'LEVEL UP')+'</h1>'+(rk?hex:'<div class="big">LV '+e.to.L+'</div>')+(rk?'<div class="big sm">LEVEL '+e.to.L+'</div>':'')+'<p>'+esc(line)+'</p><p class="sub">Next level at '+fmt(E.LVF(e.to.L+1))+' XP.</p>'});
 });
 E.on('locked',()=>U.sys('Level-up locked by fatigue. Train to break it.','bad'));
 E.on('protein',()=>{U.sys(U.hype('protein'),'good');if(HS.ui.bubble)HS.ui.bubble()});
-E.on('fatigue',on=>{if(on)U.sys('FATIGUED. Aura gains halved and levels locked until you train.','bad')});
+E.on('fatigue',on=>{if(on)U.sys('FATIGUED. XP gains halved and levels locked until you train.','bad')});
 E.on('penalty',p=>{
   const total=p.base+p.extra,roast=U.say('roast',p.why==='absent'?'absent':'skip');
   U.cele({kind:'bad',ms:p.why==='absent'?5200:4200,
-    html:'<h1>'+(p.why==='absent'?'ABSENT':'QUEST FAILED')+'</h1><div class="big">−'+total+'</div><p>'+esc((p.why==='absent'?'You did not show up. ':'You skipped. ')+(p.strict==='chill'?'Aura lost.':'Fatigue holds your level until you train.')+(p.extra?' Second miss in a row hits twice.':''))+'</p>'+(roast?'<p class="roast">'+esc(roast)+'</p>':'')+(E.cfg().contract?'<p class="contract">Your contract: '+esc(E.cfg().contract)+'</p>':'')});
+    html:'<h1>'+(p.why==='absent'?'ABSENT':'QUEST FAILED')+'</h1><div class="big">−'+total+'</div><p>'+esc((p.why==='absent'?'You did not show up. ':'You skipped. ')+(p.strict==='chill'?'XP lost.':'Fatigue holds your level until you train.')+(p.extra?' Second miss in a row hits twice.':''))+'</p>'+(roast?'<p class="roast">'+esc(roast)+'</p>':'')+(E.cfg().contract?'<p class="contract">Your contract: '+esc(E.cfg().contract)+'</p>':'')+(p.why!=='absent'&&E.canReopen()?'<button class="btn ghost ovbtn" data-a="reopen">Take it back</button>':'')});
 });
 /* a gate falls: the shadow soldier rises from the ground */
 E.on('kcal',k=>{(U.bossInfo=U.bossInfo||{}).kcal=k});
@@ -5122,17 +5950,17 @@ function showGear(){
     html:ray+'<div class="kicker">'+list.length+' ITEMS ACQUIRED</div><div class="igrid">'+list.slice(0,6).map(it=>'<div class="icard sm">'+(it.slot==='title'?'<div class="ttl sm">\u00AB '+esc(it.name)+' \u00BB</div>':'<div class="iprev">'+HS.avatar.thumb(it,S.equip)+'</div>')+'<b>'+esc(it.name)+'</b></div>').join('')+'</div>'+(list.length>6?'<p class="sub">and '+(list.length-6)+' more</p>':'')+'<button class="btn ovbtn" data-a="gotoArmory">See my gear</button>'});
 }
 U.act.gotoArmory=function(){closeCele();setTimeout(()=>{U.act.tab('armory')},120)};
-E.on('goal',g=>{U.sys('Goal cleared: '+g.t+'. +'+g.aura+' aura. '+U.hype('goal'),'good',true);F.burstCenter(40)});
+E.on('goal',g=>{U.sys('Goal cleared: '+g.t+'. +'+g.aura+' XP. '+U.hype('goal'),'good',true);F.burstCenter(40)});
 E.on('streak',s=>{
   const nm=HS.STREAK_NAMES[s.kind]||'Streak';
-  U.sys(nm+' milestone! '+U.hype('streak',{n:s.step})+' +'+s.aura+' aura.','good',true);F.burstCenter(70);
+  U.sys(nm+' milestone! '+U.hype('streak',{n:s.step})+' +'+s.aura+' XP.','good',true);F.burstCenter(70);
 });
 E.on('bonus',b=>{
-  if(b.auto){U.sys('Bonus quest done: '+b.t+'. +'+b.a+' aura. '+U.hype('bonus'),'good',true);F.play('goal');F.vib([20,40,20])}
+  if(b.auto){U.sys('Bonus quest done: '+b.t+'. +'+b.a+' XP. '+U.hype('bonus'),'good',true);F.play('goal');F.vib([20,40,20])}
   if(U.refreshBonus)U.refreshBonus(b.id);
 });
 E.on('bonusall',()=>{
-  U.sys(U.hype('bonusall')+' +'+E.BONUS_ALL+' aura.','good',true);F.play('streak');F.vib([30,30,30,30,90]);F.confetti(70);
+  U.sys(U.hype('bonusall')+' +'+E.BONUS_ALL+' XP.','good',true);F.play('streak');F.vib([30,30,30,30,90]);F.confetti(70);
   if(U.refreshBonus)U.refreshBonus();
 });
 E.on('equip',()=>{F.play('equip');F.vib(12)});
@@ -5351,6 +6179,7 @@ function bubbleLine(){
   const g=hr<5?'Up this late, '+nm+'? Sleep is a quest too.':hr<12?'Morning, '+nm+'. Scale first, then food.':hr<17?'Afternoon, '+nm+'. Keep the quests moving.':hr<21?'Evening, '+nm+'. Finish strong.':'Night, '+nm+'. Clear the day and rest.';
   return{t:g,tone:'info'};
 }
+U.bubbleLine=bubbleLine;
 U.bubble=function(txt,tone){
   const b=$('#bubble');if(!b)return;
   const l=txt?{t:txt,tone:tone||'info'}:bubbleLine();
@@ -5363,7 +6192,7 @@ A.poke=function(){
   const hero=$('.hero-av');if(hero){hero.classList.remove('hop');void hero.offsetWidth;hero.classList.add('hop')}
   const now=Date.now();pokes=pokes.filter(t=>now-t<8000);pokes.push(now);
   const d=E.day();
-  if(pokes.length>=7&&!d.poked){d.poked=true;pokes=[];E.addAura(5);E.save();U.bubble('Okay okay, you are persistent. +5 aura. Now go do a quest.','good');F.burstCenter(30);return}
+  if(pokes.length>=7&&!d.poked){d.poked=true;pokes=[];E.addAura(5);E.save();U.bubble('Okay okay, you are persistent. +5 XP. Now go do a quest.','good');F.burstCenter(30);return}
   if(Math.random()<.5){const k=E.situation();const t=k&&U.say('roast',k);if(t){U.bubble(t,'bad');return}}
   const qp=HS.VOICE.quips;U.bubble(qp[Math.floor(Math.random()*qp.length)],'info');
 };
@@ -5395,7 +6224,7 @@ A.water=function(){
   setWaterVisual();
   const tile=$('#waterTile');
   if(tile){tile.classList.remove('splash');void tile.offsetWidth;tile.classList.add('splash');F.burstAt(tile,hit?60:10,['#7fe3ff','#ffffff','#3aa8ff'])}
-  if(hit){U.sys(U.hype('water')+' +30 aura.','good',true);F.burstCenter(60,['#7fe3ff','#ffffff','#3aa8ff'])}
+  if(hit){U.sys(U.hype('water')+' +30 XP.','good',true);F.burstCenter(60,['#7fe3ff','#ffffff','#3aa8ff'])}
   U.bubble();
   if(U.tab==='home')refreshStreak();
 };
@@ -5405,13 +6234,13 @@ A.waterUndo=function(){E.addWater(-250);F.play('tick',60);setWaterVisual();if(U.
 let chestBusy=false;
 A.chest=function(){
   const d=E.day();
-  if(d.chest){U.sys('Opened: '+d.chest.tier+' chest, +'+d.chest.aura+' aura. A new one tomorrow.','');return}
-  if(!d.closed){U.sys('Clear the day first.','');F.play('shake');return}
+  if(d.chest){U.sys('Opened: '+d.chest.tier+' chest, +'+d.chest.aura+' XP. A new one tomorrow.','');return}
+  if(!E.chestReady()){U.sys('Light 3 of the 6 pillars and the chest is yours.','');F.play('shake');return}
   A.chestOpen();
 };
 A.chestOpen=function(){
   const d=E.day();
-  if(!d.closed){A.chest();return}
+  if(!E.chestReady()){A.chest();return}
   if(d.chest||chestBusy)return;   /* a second tap while the lid is opening must not replay the reveal */
   chestBusy=true;
   U.act.ovClose&&U.act.ovClose();
@@ -5419,10 +6248,11 @@ A.chestOpen=function(){
   U.cele({kind:'chest',ms:600,html:'<div class="chestbig shake"><svg viewBox="0 0 64 56"><path class="cb" d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path class="cl" d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path class="cband" d="M6 34h52M30 26v12h4V26"/><rect class="clock" x="29" y="30" width="6" height="8" rx="1.500"/></svg></div><p>Opening...</p>'});
   setTimeout(()=>{
     chestBusy=false;
-    const c=E.openChest(d.score);
+    const c=E.openChest(E.chestScore());
+    if(U.tab==='home'&&!U.sh)U.render();
     F.confetti(c.crit?200:110);
     U.cele({kind:'chest tier-'+c.tier,ms:3600,
-      html:'<div class="rays"></div><div class="chestbig open"><svg viewBox="0 0 64 56"><path class="cb" d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path class="cl up" d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path class="cband" d="M6 34h52"/></svg></div><div class="kicker">'+(c.crit?'CRITICAL! ':'')+c.tier.toUpperCase()+' CHEST</div><div class="big">+'+c.aura+'</div><p>aura. '+esc(c.crit?'Luck is on your side.':'Show up again tomorrow for another.')+'</p>'});
+      html:'<div class="rays"></div><div class="chestbig open"><svg viewBox="0 0 64 56"><path class="cb" d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path class="cl up" d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path class="cband" d="M6 34h52"/></svg></div><div class="kicker">'+(c.crit?'CRITICAL! ':'')+c.tier.toUpperCase()+' CHEST</div><div class="big">+'+c.aura+'</div><p>XP. '+esc(c.crit?'Luck is on your side.':'Show up again tomorrow for another.')+'</p>'});
   },700);
 };
 
@@ -5523,7 +6353,7 @@ function moreHtml(){
   const row=(a,ic,t,s,hi)=>`<button class="mrow${hi?' hi':''}" data-a="${a}"><span class="mri">${IC[ic]}</span><span class="mrm"><b>${esc(t)}</b><small>${esc(s)}</small></span><i class="chev">${IC.chev}</i></button>`;
   const ready=d.closed&&!d.chest;
   const clear=d.closed
-    ?`<div class="clearbar done"><span class="tic">${IC.check}</span><span class="tm"><b>Day cleared</b><small>${d.score} of 6 pillars · ${d.delta>=0?'+':'−'}${Math.abs(d.delta)} aura</small></span></div>`
+    ?`<div class="clearbar done"><span class="tic">${IC.check}</span><span class="tm"><b>Day cleared</b><small>${d.score} of 6 pillars · ${d.delta>=0?'+':'−'}${Math.abs(d.delta)} XP</small></span></div>`
     :`<button class="clearbar${E.nowMin()>=1140?' hi':''}" data-a="node:close"><span class="tic">${IC.moon}</span><span class="tm"><b>Clear the day</b><small>closes in ${Math.floor(dl/60)}h ${String(dl%60).padStart(2,'0')}m</small></span><em class="tr">+80</em></button>`;
   return `<div id="moreCard" class="moreg rise" style="--i:5"><div class="card tlist">
     ${row('bonusSheet','bolt','Bonus quests',bd+' of 3')}
@@ -5546,9 +6376,9 @@ U.views.home=function(){
       <span class="who"><b>${esc(cfg.name||'PLAYER')}</b><small>Level ${L.L}${L.locked?' · locked':''}${fat?' · <i class="fatl">fatigued</i>':''}</small></span></button>
     ${streakChip()}
     <button class="chip shc" data-a="streaks" aria-label="${sh} streak shield${sh===1?'':'s'}">${IC.shield}<b>${sh}</b></button>
-    <button class="chip auc" data-a="tab:armory" aria-label="Aura ${fmt(S.aura)}">${IC.star}<b id="auraNum">${fmt(S.aura)}</b></button>
+    <button class="chip auc" data-a="tab:armory" aria-label="XP ${fmt(S.aura)}">${IC.star}<b id="auraNum">${fmt(S.aura)}</b></button>
   </header>
-  <div class="hb-xp rise" style="--i:0" aria-label="Aura ${fmt(L.have)} of ${fmt(L.need)} to level ${L.L+1}"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
+  <div class="hb-xp rise" style="--i:0" aria-label="XP ${fmt(L.have)} of ${fmt(L.need)} to level ${L.L+1}"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
   <div class="hrow rise${fat?' fat':''}" style="--i:1">
     <button class="hero-av sm" data-a="poke" aria-label="Poke your hunter">${HS.avatar.svg(S.equip,{mood:E.mood()})}</button>
     <div class="bubble ${bl.tone}" id="bubble">${esc(bl.t)}</div>
@@ -6109,7 +6939,7 @@ function routineEditor(){
      <button class="capb" data-a="rxcap:${i}" aria-pressed="${!!x.cap}">cap ${HS.CAP_KG} kg</button><button class="del" data-a="rxdel:${i}" aria-label="Remove">×</button></div></div>`).join('')}
    <div class="rxadd"><input id="rxNew" placeholder="New exercise" aria-label="New exercise name"><input id="rxNewG" placeholder="Muscle" class="sm" aria-label="Muscle group"><button data-a="rxadd">Add</button></div>`;
 }
-function strictTxt(s){return s==='chill'?'Skipping a session costs 30 aura. No fatigue.':s==='hard'?'Skipping costs 100 aura, a strength point and fatigue.':'Skipping costs 60 aura and fatigue.'}
+function strictTxt(s){return s==='chill'?'Skipping a session costs 30 XP. No fatigue.':s==='hard'?'Skipping costs 100 XP, a strength point and fatigue.':'Skipping costs 60 XP and fatigue.'}
 function roastTxt(r){return r==='off'?'No teasing. Only encouragement.':r==='savage'?'Savage: sharper lines when you skip.':'Playful: light teasing when you skip.'}
 
 /* ---------------- data vault ---------------- */
@@ -6203,11 +7033,11 @@ U.views.forge=function(){
   <div class="card more rise" style="--i:2">${row('samsung','heartbeat','Samsung Health',hs.on?'Connected':'Not connected')}
     ${row('remind','bell','Reminders',S.remind.on?'On':'Off')}
     ${row('widgets','widget','Home-screen widgets','Streak, week and Today')}
-    ${row('menu','food','Mess menu','October 2026')}</div>
+    ${row('menu','food','Mess menu',(HS.MENU_MONTH||''))}</div>
   <div class="slabel rise" style="--i:3">App</div>
   <div class="card more rise" style="--i:3">${row('look','user','Look and sound',(c.theme==='auto'?'My realm':'Fixed colour')+' · sound '+(c.sound?'on':'off'))}
     ${row('backup','down','Backup and data',E.backupDue()?'Back up now':(E.dataInfo().days+' days stored'),E.backupDue()?'!':'')}
-    <button class="mrow" data-a="help"><span class="mri">${IC.star}</span><span class="mrm"><b>How the game works</b><small>Aura, ranks, streaks, gates and realms</small></span><i class="chev">${IC.chev}</i></button></div>
+    <button class="mrow" data-a="help"><span class="mri">${IC.star}</span><span class="mrm"><b>How the game works</b><small>XP, ranks, streaks, gates and realms</small></span><i class="chev">${IC.chev}</i></button></div>
   <div class="foot rise" style="--i:4">Habit Sync ${HS.VERSION||''}${HS.BUILD?' · build '+HS.BUILD:''}</div>`;
   $('#screen').innerHTML=h;
 };
@@ -6219,10 +7049,10 @@ A.help=function(){
   const S=E.S(),c=S.cfg,pl=E.plan();
   const sec=(t,b)=>`<div class="sec">${t}</div><div class="hp2">${b}</div>`;
   U.openSheet('How it works',
-    sec('Aura and levels','Everything you do earns <b>aura</b>: a weigh-in, a finished plate, a workout, rehab, water, sleep, a cleared day. Aura builds your level. Level 2 needs 200 aura and every level after that needs a little more. A new <b>rank</b> (E, D, C, B, A, S) arrives every six levels: D at level 6 (about 5,000 aura), then C, B, A, and S at level 30. Steady play reaches A around the end of the campaign. Early levels come fast so you feel progress. Later ones are earned.')+
+    sec('XP and levels','Everything you do earns <b>XP</b>: a weigh-in, a finished plate, a workout, rehab, water, sleep, a cleared day. XP builds your level. Level 2 needs 200 XP and every level after that needs a little more. A new <b>rank</b> (E, D, C, B, A, S) arrives every six levels: D at level 6 (about 5,000 aura), then C, B, A, and S at level 30. Steady play reaches A around the end of the campaign. Early levels come fast so you feel progress. Later ones are earned.')+
     sec('Quests and clearing the day','Each day has quests: weigh-in with last night\u2019s sleep, three meals, a workout (or rest), rehab, protein. One score runs through the whole app, the <b>six pillars</b>: <b>check-in</b>, <b>fuel</b> (two meals logged), <b>protein</b>, <b>move</b> (train, or on a rest day a walk, rehab or 6,000 steps), <b>rehab</b> and <b>water</b>. The same pillars light your streak flame and fill the tally when you clear the day. Three or more is a good day. Clearing pays a bonus when your calories land inside the window and opens a chest: common, rare for 3 or 4 pillars, epic for 5 or 6.')+
-    sec('Real penalties','Skipping a session with no pain costs aura and gives you <b>fatigue</b>: aura gains are halved and your level is locked until you train. Missing a planned session without opening the app is punished when you come back. <b>Pain days are never punished</b>, and you get <b>one rest pass a week</b>. Strictness (Chill, Standard, Hard) is in Settings, under Rules and teasing.')+
-    sec('Plates and stars','Every finished plate gets up to three stars: one for logging it, one for 25 g of protein or more, one for balance (a veg side, no sugar, not more than half your day\u2019s calories). Stars pay aura. Sugar and outside food cost a little aura, on purpose.')+
+    sec('Real penalties','Skipping a session with no pain costs XP and gives you <b>fatigue</b>: XP gains are halved and your level is locked until you train. Missing a planned session without opening the app is punished when you come back. <b>Pain days are never punished</b>, and you get <b>one rest pass a week</b>. Strictness (Chill, Standard, Hard) is in Settings, under Rules and teasing.')+
+    sec('Plates and stars','Every finished plate gets up to three stars: one for logging it, one for 25 g of protein or more, one for balance (a veg side, no sugar, not more than half your day\u2019s calories). Stars pay XP. Sugar and outside food cost a little XP, on purpose.')+
     sec('Bonus quests','Under the daily quests sit three small extras: one ticks itself from your data (like logging all three meals), two you tick yourself (a short walk, ten slow breaths). They are optional and skipping them costs nothing. Finish all three and the day\u2019s chest goes up a tier. Thirty bonus quests earn a title.')+
     sec('Streaks and goals','Five weekly goals are picked fresh every Monday. Streaks pay milestone rewards at 3, 7, 14, 30 and 60 days. Training streaks skip rest days and pain days. The clear streak forgives one off day, because never missing <i>twice</i> is the rule that works.')+
     sec('Gates, bosses and realms','You are going from '+S.startW+' kg to '+c.goalW+' kg in '+pl.gates.length+' gates of '+c.gateStep+' kg of <i>trend</i>. Every fourth kilo is a <b>boss gate</b>: it opens a new realm that changes the colours, backdrop and weather of the whole app, unlocks gear, lowers your daily calories a little, and starts a <b>camp week</b> at maintenance so you recover before the next push.')+
@@ -6403,13 +7233,10 @@ U.plateSheet=function(meal,tab){
   U.sh={type:'plate',meal:meal,edit:-1,combo:0,last:0,lastName:null,rulerUser:false,tab:tab||(meal==='snack'?'snack':'menu'),q:''};
   U.openSheet(meal==='snack'?'Snack':cap(meal),
     `<div class="pl">
-      <div class="stage">
-        <div class="sd"><b id="sK">0</b><span>KCAL TODAY</span><em id="sKL"></em></div>
-        <div class="pw"><svg class="pring" viewBox="0 0 180 180" aria-hidden="true"><circle class="trk" cx="90" cy="90" r="82"/><circle id="prK" class="arc k" cx="90" cy="90" r="82" pathLength="100"/><circle class="trk" cx="90" cy="90" r="71"/><circle id="prP" class="arc p" cx="90" cy="90" r="71" pathLength="100"/></svg>
-          <div class="disc" id="disc"></div><div class="combo" id="combo"></div></div>
-        <div class="sd r"><b id="sP">0</b><span>G PROTEIN</span><em id="sPL"></em></div>
-      </div>
+      <div class="psum"><div class="ps1"><b id="sK">0</b><span>kcal</span><em id="sKL"></em></div><div class="ps2"><b id="sP">0</b><span>g protein</span><em id="sPL"></em></div></div>
+      <div class="pbars" aria-hidden="true"><i><u id="pbK"></u></i><i class="p"><u id="pbP"></u></i></div>
       <div class="mstrip" id="mstrip"></div>
+      <div class="qrow2" id="qrow2"></div>
       <div class="plate" id="plate"></div><div id="ed"></div>
       <div class="inrow"><input id="mIn" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" aria-label="Search or type what you ate" placeholder="Search, or type: 2 chapati, rice 200g"><button data-a="mAdd">ADD</button></div>
       <div class="ptabs" id="ptabs" role="tablist"></div>
@@ -6424,34 +7251,22 @@ function drawStage(first){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
   const d=E.day(),T=E.T(),tot=E.totals(d);
   const kp=Math.min(100,tot.k/T.kcal*100),pp=Math.min(100,tot.p/T.protein*100);
-  $('#prK').style.strokeDashoffset=100-kp;$('#prP').style.strokeDashoffset=100-pp;
-  $('#prK').classList.toggle('over',tot.k>T.hi);$('#prP').classList.toggle('full',tot.p>=T.protein);
-  const sK=$('#sK'),sP=$('#sP');
-  F.countTo(sK,tot.k,null,500);F.countTo(sP,tot.p,null,500);
-  $('#sKL').textContent=(T.kcal-tot.k>=0?fmt(T.kcal-tot.k)+' left':fmt(tot.k-T.kcal)+' over');
+  const bk=$('#pbK'),bp=$('#pbP');if(bk){bk.style.width=kp+'%';bk.classList.toggle('over',tot.k>T.hi)}if(bp){bp.style.width=pp+'%';bp.classList.toggle('full',tot.p>=T.protein)}
+  F.countTo($('#sK'),tot.k,null,400);F.countTo($('#sP'),tot.p,null,400);
+  $('#sKL').textContent=(T.kcal-tot.k>=0?fmt(T.kcal-tot.k)+' left today':fmt(tot.k-T.kcal)+' over today');
   $('#sPL').textContent=tot.p>=T.protein?'target hit':fmt(T.protein-tot.p)+' to go';
   /* this meal in numbers */
   const its=items();let k=0,p=0,c=0,f2=0;
   its.forEach(o=>{const f=E.food(o.it.name);if(!f)return;const n=E.nut(f,o.it.g);k+=n.k;p+=n.p;c+=n.c;f2+=n.f});
-  const ms=$('#mstrip');if(ms)ms.innerHTML=its.length?`<span><b>${fmt(k)}</b> kcal</span><span><b>${Math.round(p)}</b> g protein</span><span><b>${Math.round(c)}</b> g carbs</span><span><b>${Math.round(f2)}</b> g fat</span><em>this ${sh.meal==='snack'?'snack':'meal'}</em>`:'';
-  /* the plate itself */
-  const n=its.length,disc=$('#disc');
-  let h='';
-  if(!n)h='<span class="dempty">tap food</span>';
-  const show=its.slice(-7);
-  show.forEach((o,i)=>{
-    const f=E.food(o.it.name),u=E.units(f,o.it.g),sz=Math.round(30+16*Math.max(-.4,Math.min(1.3,u-1)));
-    let x=0,y=0;
-    if(show.length>1){const a=-Math.PI/2+i*(2*Math.PI/show.length);x=Math.cos(a)*34;y=Math.sin(a)*34}
-    h+='<span class="fd'+(sh.lastName===o.it.name&&!first?' drop':'')+(sh.edit===o.ix?' sel':'')+'" style="--x:'+x.toFixed(0)+'px;--y:'+y.toFixed(0)+'px;font-size:'+sz+'px" data-a="edit:'+o.ix+'">'+HS.emoji(o.it.name)+'</span>';
-  });
-  if(n>7)h+='<em class="more">+'+(n-7)+'</em>';
-  disc.innerHTML=h;
+  const ms=$('#mstrip');if(ms)ms.innerHTML=its.length?`<span><b>${fmt(k)}</b> kcal</span><span><b>${Math.round(p)}</b> g protein</span><span><b>${Math.round(c)}</b> g carbs</span><span><b>${Math.round(f2)}</b> g fat</span><em>this ${sh.meal==='snack'?'snack':sh.meal}</em>`:'';
+  const dn=document.querySelector('[data-a="mealDone"]');if(dn)dn.textContent=its.length?'Done \u00B7 '+fmt(k)+' kcal':'Done';
 }
 function drawPlate(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
   const its=items(),d=E.day();
-  $('#plate').innerHTML=its.map(o=>`<button class="pc${sh.edit===o.ix?' sel':''}" data-a="edit:${o.ix}">${HS.emoji(o.it.name)} ${esc(o.it.name)}<small>${Math.round(o.it.g)} g</small></button>`).join('');
+  $('#plate').innerHTML=its.length?'<div class="pl-h">On your plate</div>'+its.map(o=>{
+    const f=E.food(o.it.name),k=f?Math.round(E.nut(f,o.it.g).k):0;
+    return `<div class="pr${sh.edit===o.ix?' sel':''}"><span class="pe">${HS.emoji(o.it.name)}</span><button class="pn" data-a="edit:${o.ix}"><b>${esc(o.it.name)}</b><small>${Math.round(o.it.g)} g \u00B7 ${k} kcal</small></button><span class="pst"><button data-a="pstep:${o.ix}:-1" aria-label="Less ${esc(o.it.name)}">\u2212</button><button data-a="pstep:${o.ix}:1" aria-label="More ${esc(o.it.name)}">+</button></span><button class="px" data-a="prem:${o.ix}" aria-label="Remove ${esc(o.it.name)}">\u00D7</button></div>`}).join(''):'';
   const ed=$('#ed');
   if(sh.edit>=0&&d.items[sh.edit]&&d.items[sh.edit].meal===sh.meal){
     const it=d.items[sh.edit];
@@ -6526,7 +7341,7 @@ function rowsFor(sh){
     return{head:'',html:h};
   }
   const tr=Array.from(new Set(HS.OUTSIDE.concat(allFoods().filter(f=>f.sugar||f.out).map(f=>f.name))));
-  return{head:'Treats and outside food. Sugar costs a little aura, on purpose.',html:tr.map(n=>frow(n)).join('')};
+  return{head:'Treats and outside food. Sugar costs a little XP, on purpose.',html:tr.map(n=>frow(n)).join('')};
 }
 function drawRows(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
@@ -6541,27 +7356,49 @@ function drawRows(){
   }
   const r2=rowsFor(sh);
   $('#rows').innerHTML=(r2.head?`<div class="rhd">${r2.head}</div>`:'')+r2.html;
+  drawQuick();
 }
+/* one-tap shortcuts that learn: copy the last time, the mess plate, your saved meals and the foods you usually take at this meal */
+function drawQuick(){
+  const sh=U.sh,el=$('#qrow2');if(!el||!sh||sh.type!=='plate')return;
+  const on=items(),meal=sh.meal,have=new Set(on.map(o=>o.it.name)),chips=[];
+  sh.qlist=[];
+  if(sh.saving){
+    el.innerHTML='<div class="qsave"><input id="svName" type="text" maxlength="30" placeholder="Name this plate, e.g. My usual lunch" aria-label="Name for the saved plate"><button data-a="qsavego">Save</button><button class="x2" data-a="qsavex" aria-label="Cancel">\u00D7</button></div>';
+    return;
+  }
+  const lk=E.lastMealKey(meal),yk=E.keyOffset(-1),ydone=['breakfast','lunch','dinner'].some(m=>E.mealOfDay(yk,m).length);
+  if(!on.length&&lk&&meal!=='snack'){const n=E.mealOfDay(lk,meal).length;chips.push(`<button class="qc" data-a="qcopy"><b>Copy last ${meal}</b><small>${n} food${n===1?'':'s'}${lk===yk?', yesterday':''}</small></button>`)}
+  if(!on.length&&meal!=='snack'&&E.messPlate(meal).length)chips.push(`<button class="qc" data-a="qmess"><b>Today's mess plate</b><small>${E.messPlate(meal).length} dishes</small></button>`);
+  if(!on.length&&meal==='breakfast'&&ydone&&!E.day().items.length)chips.push(`<button class="qc" data-a="qday"><b>Copy yesterday</b><small>all three meals</small></button>`);
+  E.savedMeals().forEach(m=>chips.push(`<button class="qc sv" data-a="qsaved:${m.id}"><b>${esc(m.name)}</b><small>${m.items.length} foods</small></button>`));
+  E.usualFoods(meal,8).filter(u=>!have.has(u.name)).slice(0,5).forEach(u=>{sh.qlist.push(u);chips.push(`<button class="qc us" data-a="qusual:${sh.qlist.length-1}"><b>${esc(u.name)}</b><small>${Math.round(u.g)} g, your usual</small></button>`)});
+  if(on.length>=2)chips.push(`<button class="qc sv2" data-a="qsave"><b>Save this plate</b><small>as a meal</small></button>`);
+  el.innerHTML=chips.length?'<div class="qscroll">'+chips.join('')+'</div>':'';
+}
+function quickDone(msg){U.plateRedraw();F.play('add',{cat:'protein',combo:0});F.vib(10);if(msg)U.sys(msg,'good',true)}
+A.qcopy=function(){const sh=U.sh,k=E.lastMealKey(sh.meal);if(!k)return;const n=E.copyMeal(k,sh.meal);quickDone('Copied '+n+' food'+(n===1?'':'s')+' from last '+sh.meal+'.')};
+A.qmess=function(){const sh=U.sh,n=E.addMessPlate(sh.meal);quickDone("Today's mess plate added: "+n+' dishes. Adjust what was different.')};
+A.qday=function(){const n=E.copyDay(E.keyOffset(-1));U.closeSheet();U.sys('Copied yesterday: '+n+' foods. Adjust what was different.','good',true)};
+A.qsaved=function(id){const sh=U.sh,n=E.addSavedMeal(id,sh.meal);quickDone(n?'Added your saved meal.':'')};
+A.qusual=function(i){const sh=U.sh,u=sh.qlist&&sh.qlist[+i];if(!u)return;E.addFood(u.name,u.g,sh.meal);quickDone('')};
+A.qsave=function(){U.sh.saving=true;drawQuick();const i=$('#svName');if(i)i.focus()};
+A.qsavex=function(){U.sh.saving=false;drawQuick()};
+A.qsavego=function(){const sh=U.sh,i=$('#svName'),m=E.saveMeal(i&&i.value,sh.meal);if(!m){U.sys('Give the plate a name first.','bad');return}sh.saving=false;drawQuick();F.play('quest');U.sys('Saved: '+m.name+'. It is one tap next time.','good',true)};
 const COMBO_MS=4500;
 function afterAdd(name,srcEl,mult){
   const sh=U.sh,f=E.food(name),t=Date.now();
   sh.combo=(t-sh.last<COMBO_MS)?sh.combo+1:0;sh.last=t;sh.lastName=name;
-  F.play('add',{cat:f.cat,combo:sh.combo});F.vib(sh.combo>=3?[10,20,10]:10);
-  const k=Math.round(f.k100*(f.ug)/100*mult),p=Math.round(f.p100*f.ug/100*mult);
-  const land=()=>{drawStage();drawPlate();};
-  if(srcEl&&$('#disc')){
-    F.fly(srcEl,$('#disc'),'<span class="oe">'+HS.emoji(name)+'</span>',{cls:'em',ms:480,arc:70,done:land});
-    if(p>=2)F.fly(srcEl,$('#sP'),'+'+p+'g',{cls:'p',ms:760,arc:90});
-    F.fly(srcEl,$('#sK'),'+'+k,{cls:'k',ms:700,arc:40});
-  }else land();
-  const cb=$('#combo');
-  if(cb){
-    if(sh.combo>=1){cb.textContent='×'+(sh.combo+1)+' COMBO';cb.classList.remove('on');void cb.offsetWidth;cb.classList.add('on');
-      if(sh.combo>=3&&$('#disc'))F.burstAt($('#disc'),14);
-      clearTimeout(sh.comboT);sh.comboT=setTimeout(()=>{cb.classList.remove('on')},COMBO_MS)}
-  }
-  drawRows();
+  F.play('add',{cat:f.cat,combo:sh.combo});F.vib(10);
+  drawStage();drawPlate();drawRows();
 }
+/* a step on a plate row: half a serving more or less */
+A.pstep=function(v){
+  const i=v.lastIndexOf(':'),ix=+v.slice(0,i),dir=+v.slice(i+1),d=E.day(),it=d.items[ix];if(!it)return;
+  const f=E.food(it.name),step=Math.max(5,Math.round(f.ug/2/5)*5),g=Math.max(step,Math.round((it.g+dir*step)/5)*5);
+  it.g=g;E.checkProtein();E.save();F.play('tick',g);F.vib(6);drawStage();drawPlate();
+};
+A.prem=function(v){const ix=+v;E.removeItem(ix);if(U.sh.edit===ix)U.sh.edit=-1;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
 A.add=function(v,b){
   const sh=U.sh;if(!sh)return;
   const f=E.food(v);if(!f)return;
@@ -6570,7 +7407,7 @@ A.add=function(v,b){
 };
 A.finfo=function(v){U.foodSheet(v)};
 E.on('add',a=>{
-  if(a.pen)U.sys('Sugar detected: '+a.food.name+' is '+Math.round(a.kcal)+' kcal, '+a.pct+'% of today. −'+a.pen+' aura.','bad',true);
+  if(a.pen)U.sys('Sugar detected: '+a.food.name+' is '+Math.round(a.kcal)+' kcal, '+a.pct+'% of today. −'+a.pen+' XP.','bad',true);
   else if(a.food.sugar)U.sys('Sugar again: '+Math.round(a.kcal)+' kcal ('+a.pct+'% of today). The daily sugar penalty is already used.','',true);
   else if(a.food.out)U.sys(a.food.name+': '+Math.round(a.kcal)+' kcal, '+a.pct+'% of today.','',true);
 });
@@ -6633,7 +7470,7 @@ function starsOverlay(r){
   const filled='<i class="on" style="--i:0">★</i><i class="'+(r.stars>=2?'on':'')+'" style="--i:1">★</i><i class="'+(r.stars>=3?'on':'')+'" style="--i:2">★</i>';
   U.cele({kind:'stars',ms:2800,
     fx:()=>{for(let i=0;i<r.stars;i++)setTimeout(()=>F.play('star',i),380+i*300);if(r.stars===3)setTimeout(()=>F.burstCenter(60),1000)},
-    html:'<div class="kicker">PLATE RATING</div><div class="stars">'+filled+'</div><p>'+esc(r.stars===3?'Three stars. Protein and a balanced plate.':r.stars===2?'Solid plate. '+(r.notes[0]||''):'Logged. '+(r.notes[0]||''))+'</p><p class="sub">'+r.k+' kcal · '+r.p+' g protein · +'+(r.stars*4)+' aura</p>'});
+    html:'<div class="kicker">PLATE RATING</div><div class="stars">'+filled+'</div><p>'+esc(r.stars===3?'Three stars. Protein and a balanced plate.':r.stars===2?'Solid plate. '+(r.notes[0]||''):'Logged. '+(r.notes[0]||''))+'</p><p class="sub">'+r.k+' kcal · '+r.p+' g protein · +'+(r.stars*4)+' XP</p>'});
 }
 A.mealDone=function(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
@@ -6641,8 +7478,8 @@ A.mealDone=function(){
   if(m==='snack'){U.closeSheet();return}
   if(!d.items.some(i=>i.meal===m)){U.sys('Add something first, or skip the meal.','bad');return}
   const r=E.finishMeal(m);
-  U.justRow=m;F.play('plate');F.vib([20,30,30]);F.burstCenter(34);U.closeSheet();
-  if(r.first)setTimeout(()=>starsOverlay(r),380);
+  U.justRow=m;F.play('plate');F.vib([20,30,30]);U.closeSheet();
+  if(r.first)U.sys(cap(m)+' logged: '+r.k+' kcal \u00B7 '+'\u2605'.repeat(r.stars)+'\u2606'.repeat(3-r.stars),'good',true);
 };
 A.mealSkip=function(){if(!U.sh||U.sh.type!=='plate')return;E.day().skip[U.sh.meal]=true;E.save();U.closeSheet();U.sys('Meal skipped. Your calories will show it.','')};
 document.addEventListener('input',e=>{
@@ -6713,7 +7550,7 @@ function cardioFresh(t){
 const kg=()=>E.trend()||E.S().startW;
 function penaltyLine(){
   const s=E.cfg().strict;
-  return s==='chill'?'Skipping costs 30 aura.':s==='hard'?'Skipping costs 100 aura, 1 STR and fatigue. A second miss in a row hits twice.':'Skipping costs 60 aura and fatigue: aura gains halved and your level locked until you train.';
+  return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 STR and fatigue. A second miss in a row hits twice.':'Skipping costs 60 XP and fatigue: XP gains halved and your level locked until you train.';
 }
 /* Push, Pull, Legs, Rest as a ring you move around: what you did last, what is due now */
 function rotStrip(plan){
@@ -6817,7 +7654,7 @@ A.cardioSave=function(){
   const r=E.completeCardio({walk:t.walk,run:t.run,free:free,kcal:t.useH&&hw?hw.kcal:0,det:det},yest?yk:undefined);
   U.justRow='gym';F.play('quest');F.vib([20,30,30]);U.closeSheet();
   const km=(t.wKm>0?t.wKm:0)+(t.rKm>0?t.rKm:0);
-  U.sys((r.first?'Cardio logged. +60 aura. ':'Cardio updated. ')+(yest?'For yesterday. ':'')+t.walk+' min walking, '+t.run+' min running'+(km>0?', '+(Math.round(km*10)/10)+' km':'')+'.','good',true);F.burstCenter(30);
+  U.sys((r.first?'Cardio logged. +60 XP. ':'Cardio updated. ')+(yest?'For yesterday. ':'')+t.walk+' min walking, '+t.run+' min running'+(km>0?', '+(Math.round(km*10)/10)+' km':'')+'.','good',true);F.burstCenter(30);
 };
 A.didit=function(v){
   const sh=U.sh,d=E.day();
@@ -6827,7 +7664,7 @@ A.didit=function(v){
   const r=E.completeWorkout(v,{quick:true});
   U.justRow='gym';F.play('quest');F.vib([20,30,30]);
   sh.step='pain';renderGym();
-  U.sys(v+' marked as done. +'+r.award+' aura. Next: '+E.ROT[E.S().rot.i]+'.','good',true);
+  U.sys(v+' marked as done. +'+r.award+' XP. Next: '+E.ROT[E.S().rot.i]+'.','good',true);
 };
 A.sess=function(v){if(v==='Rest'&&E.planFor()!=='Rest')return;U.sh.armed=null;   /* a rest day on demand is the rest pass or a pain day, not a relabel */
   E.setSession(v);E.save();U.sh.step='choose';renderGym()};
@@ -6882,13 +7719,13 @@ A.set=function(v,b){
 };
 E.on('set',e=>{
   if(!e.on){F.play('tap');return}
-  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 aura.',2600)}
+  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 XP.',2600)}
   else{F.play('set');F.vib(18)}
   if(e.over)U.sys('Above your '+HS.CAP_KG+' kg cap.','bad',true);
 });
 E.on('sets',e=>{
   if(!e.on){F.play('tap');return}
-  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 aura.',2600)}
+  if(e.pr){F.play('pr');F.vib([30,40,30,40,160]);F.burstCenter(70);U.overlay('','NEW PR','',e.ex.n+'. +25 XP.',2600)}
   else{F.play('set');F.vib([18,30,18])}
   if(e.over)U.sys('Above your '+HS.CAP_KG+' kg cap.','bad',true);
 });
@@ -7044,7 +7881,7 @@ document.addEventListener('input',e=>{
 function stopHold(){const g=U.sh&&U.sh.g;if(g&&g.t){clearInterval(g.t.iv);g.t=null}}
 function guideList(){
   const out=[];
-  E.rehabGroups().groups.filter(g=>!g.bonus&&!g.cover).forEach(g=>g.items.forEach(it=>{
+  E.rehabGroups().groups.filter(g=>!g.bonus&&!g.cover&&(!(U.sh&&U.sh.onlyBlock)||g.id==='block')).forEach(g=>g.items.forEach(it=>{
     if(it.sides==='each'){out.push(Object.assign({group:g.title,side:'L'},it));out.push(Object.assign({group:g.title,side:'R'},it))}
     else out.push(Object.assign({group:g.title},it));
   }));
@@ -7069,8 +7906,8 @@ function renderGuide(){
   const label=px.secs?'Start hold · '+px.secs+' s'+(total>1?' (set '+(g.set+1)+' of '+total+')':''):total>1?'Set '+(g.set+1)+' of '+total+' done':'Done';
   const nextSide=it.side==='L'?'Next: the RIGHT side.':'';
   U.openSheet('Guided rehab',
-    `<div class="gd"><div class="gtop"><div class="xp"><i style="width:${g.i/g.list.length*100}%"></i></div><span>${g.i+1} / ${g.list.length}</span></div>
-      <div class="ggrp">${esc(it.group)}</div>
+    `<div class="gd"><div class="gseg" role="img" aria-label="Move ${g.i+1} of ${g.list.length}">${g.list.map((x,i)=>`<i class="${i<g.i?'d':i===g.i?'n':''}"></i>`).join('')}</div>
+      <div class="ggrp">${esc(it.group)} \u00B7 ${g.i+1} of ${g.list.length}</div>
       <div class="gfig${sideNow==='RIGHT'?' flip':''}">${it.fig?HS.figSvg(it.fig,'big'):''}<div class="holdr" id="holdr" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc k" id="holdArc" cx="60" cy="60" r="52" pathLength="100" style="stroke-dashoffset:0"/></svg><b id="holdT">${px.secs||0}</b></div></div>
       <h3>${esc(it.name)}</h3>${sideTxt?'<div class="gside '+(sideNow==='RIGHT'?'r':'l')+'">'+esc(sideTxt)+'</div>':''}<div class="grx">${esc(it.rx)}${px.note?' · '+esc(px.note):''}</div>
       ${HS.CUES&&HS.CUES[it.fig]?'<div class="gcue">'+esc(HS.CUES[it.fig])+'</div>':''}
@@ -7220,13 +8057,13 @@ A.wSave=function(){
 U.closeDaySheet=function(){
   U.sh={type:'close'};
   const d=E.day();
-  if(d.closed){U.openSheet('Day cleared','<div class="hint">'+d.score+' of 6 pillars. Aura today: '+(d.delta>=0?'+':'−')+Math.abs(d.delta)+'.</div>'+(d.chest?'':'<div class="stack2"><button class="btn vio" data-a="chestOpen">Open today’s chest</button></div>'),'<button class="btn ghost" data-a="close">Close</button>');return}
+  if(d.closed){U.openSheet('Day cleared','<div class="hint">'+d.score+' of 6 pillars. XP today: '+(d.delta>=0?'+':'−')+Math.abs(d.delta)+'.</div>'+(d.chest?'':'<div class="stack2"><button class="btn vio" data-a="chestOpen">Open today’s chest</button></div>'),'<button class="btn ghost" data-a="close">Close</button>');return}
   const open=U.quests().filter(q=>q.st==='todo'&&!q.opt&&['close','weigh','rehab'].indexOf(q.id)<0).map(q=>q.id==='gym'?'Log your workout':'Log or skip '+q.id);
   if(open.length){U.openSheet('Not yet',''+open.map(o=>'<div class="q"><span>'+esc(o)+'</span><span class="no">OPEN</span></div>').join(''),'<button class="btn ghost" data-a="close">Back</button>');return}
   const st=E.dayStatus(),T=st.T,tot=st.tot;
   /* the same six pillars as the streak, one list */
   const rows=st.pillars.map(p=>'<div class="q"><span>'+esc(p.t)+'</span><span class="'+(p.met?'ok':'no')+'">'+(p.met?'✓ ':'')+esc(p.s)+'</span></div>').join('');
-  const cal='<div class="q"><span>Calories '+fmt(T.lo)+' to '+fmt(T.hi)+' <small class="sb2">bonus +80 aura</small></span><span class="'+(st.calOk?'ok':'no')+'">'+(st.calOk?'✓ ':'')+fmt(tot.k)+'</span></div>';
+  const cal='<div class="q"><span>Calories '+fmt(T.lo)+' to '+fmt(T.hi)+' <small class="sb2">bonus +80 XP</small></span><span class="'+(st.calOk?'ok':'no')+'">'+(st.calOk?'✓ ':'')+fmt(tot.k)+'</span></div>';
   U.openSheet('Clear the day','<div class="hint">'+st.score+' of 6 pillars lit</div>'+rows+'<div class="sec">Bonus</div>'+cal+(tot.k<T.lo?'<div class="note">Under '+fmt(T.lo)+' kcal does not count.</div>':''),'<button class="btn" data-a="lock">Clear it</button>');
 };
 A.lock=function(){
@@ -7248,7 +8085,7 @@ const esc=U.esc,fmt=U.fmt,IC=U.IC,$=U.$,A=U.act;
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const FLAME_PATH='M0 0 C-10 -4 -12 -16 -4 -24 C-3 -18 0 -16 1 -20 C2 -28 -2 -32 2 -40 C10 -30 14 -14 8 -4 C6 -1 3 0 0 0 Z';
 const flameSvg='<svg viewBox="-14 -44 28 46" aria-hidden="true"><path d="'+FLAME_PATH+'"/></svg>';
-const cellIcon=st=>st==='lit'?flameSvg:st==='shield'?IC.shield:st==='safe'?IC.heart:'';
+const cellIcon=st=>st==='lit'?flameSvg:st==='safe'?IC.heart:'';
 
 let monthOff=0;   /* 0 = this month, -1 = last month */
 function monthGrid(){
@@ -7275,7 +8112,6 @@ U.streakSheet=function(){
 };
 function renderStreak(){
   const si=E.sparkInfo(),n=si.n,goal=E.sparkGoal(),pil=E.pillarsFor(),met=pil.filter(p=>p.met).length,S=E.S(),sh=S.shield,mg=monthGrid(),nm=nextMile(n),best=Math.max(S.bestStreak||0,n);
-  const used=Object.keys(sh.used).sort().slice(-3).map(k=>U.date(k));
   U.openSheet('Daily streak',
     `<div class="sk2"><div class="sk2f">${U.flame(n)}</div><div class="sk2n"><b>${n}</b><span>day streak</span></div><div class="sk2b"><span>BEST</span><b>${best}</b></div></div>
      ${weekHtml()}
@@ -7287,10 +8123,10 @@ function renderStreak(){
      <div class="sec">${mg.title}</div>
      <div class="mhead"><button class="mnav" data-a="smonth:-1" ${mg.canBack?'':'disabled'} aria-label="Previous month">${IC.chev.replace('<svg','<svg style="transform:scaleX(-1)"')}</button><span>${mg.lit} lit day${mg.lit===1?'':'s'} of ${mg.total}</span><button class="mnav" data-a="smonth:1" ${mg.canFwd?'':'disabled'} aria-label="Next month">${IC.chev}</button></div>
      <div class="mdow">${['M','T','W','T','F','S','S'].map(x=>'<i>'+x+'</i>').join('')}</div><div class="mgrid">${mg.html}</div>
-     <div class="legend lg2"><span><b class="lgl"></b>Lit</span><span><b class="lgs"></b>Shield</span><span><b class="lgh"></b>Protected</span><span><b class="lgm"></b>Missed</span></div>
-     <div class="sec">Streak shields</div>
-     <div class="shieldrow"><span class="shi">${IC.shield}</span><div><b>${sh.n} shield${sh.n===1?'':'s'} held</b><small>${sh.n?'Saves the next day you miss.':'Earn one every 7 days.'}${used.length?' Used on '+used.join(', ')+'.':''}</small></div></div>
-     ${nm?`<div class="sec">Next milestone</div><div class="gl2"><div><b>${nm.step}-day streak</b><small>${nm.left} more day${nm.left===1?'':'s'} for +${fmt(nm.aura)} aura</small><div class="xp"><i style="width:${nm.pct}%"></i></div></div><span class="fl">${U.flame(nm.step)}</span></div>`:''}`,
+     <div class="legend lg2"><span><b class="lgl"></b>Lit</span><span><b class="lgs"></b>Free day</span><span><b class="lgh"></b>Protected</span><span><b class="lgm"></b>Missed</span></div>
+     <div class="sec">Free days</div>
+     <div class="shieldrow"><span class="shi">${IC.heart}</span><div><b>${si.freeLeft} of ${E.SPARK_FREE} free days left</b><small>Miss up to 2 days in any 7 and the streak keeps going. Pain days and rest days are free too.</small></div></div>
+     ${nm?`<div class="sec">Next milestone</div><div class="gl2"><div><b>${nm.step}-day streak</b><small>${nm.left} more day${nm.left===1?'':'s'} for +${fmt(nm.aura)} XP</small><div class="xp"><i style="width:${nm.pct}%"></i></div></div><span class="fl">${U.flame(nm.step)}</span></div>`:''}`,
     '<button class="btn" data-a="goalsOpen">Goals and rewards</button>',{full:true});
 }
 A.streaks=function(){F.play('nav');U.streakSheet()};
@@ -7310,7 +8146,7 @@ function weekHtml(){
 E.on('spark',s=>{
   const hype=U.hype('spark',{n:s.n});
   U.cele({kind:'spark',ms:4200,sound:'streak',vib:[30,40,30,40,120],fx:()=>F.confetti(s.perfect?150:80),
-    html:'<div class="rays"></div><div class="kicker">'+(s.perfect?'PERFECT DAY':'STREAK EXTENDED')+'</div><div class="sparkf">'+U.flame(Math.max(1,s.n))+'</div><div class="big">'+s.n+'</div><p class="dsl">DAY STREAK</p>'+weekHtml()+'<p>'+esc(hype)+'</p><p class="sub">+25 aura · '+s.met+' of 6 pillars lit</p>'});
+    html:'<div class="rays"></div><div class="kicker">'+(s.perfect?'PERFECT DAY':'STREAK EXTENDED')+'</div><div class="sparkf">'+U.flame(Math.max(1,s.n))+'</div><div class="big">'+s.n+'</div><p class="dsl">DAY STREAK</p>'+weekHtml()+'<p>'+esc(hype)+'</p><p class="sub">+25 XP · '+s.met+' of 6 pillars lit</p>'});
   if(U.tab==='home'&&!U.sh)U.render();
 });
 E.on('shield',s=>{
@@ -7391,6 +8227,344 @@ U.healthSheet=function(){
   U.openSheet('Samsung Health',b,'<button class="btn ghost" data-a="close">Close</button>',{full:true});
 };
 A.healthOpen=function(){F.play('nav');U.healthSheet()};
+})();
+
+</script>
+<script>
+/* ui-today.js: the Today screen of version 0.8. A slim top bar, the shadow hunter inside a halo of three rings (Move, Fuel, Recover), today's
+   session and one big button, four quick chips and the energy line. Everything else lives one tap deeper. Loads after ui-home.js and takes over
+   the home view, the next-move button, water and the activity sheet. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,F=HS.fx,U=HS.ui;
+const esc=U.esc,fmt=U.fmt,IC=U.IC,$=U.$,A=U.act;
+const EYE={eyes_ice:'#dff0ff',eyes_azure:'#5ec8ff',eyes_violet:'#b48cff',eyes_crimson:'#ff5a6e',eyes_gold:'#ffd76a'};
+const prev={};
+
+/* ---------------- the shadow hunter: one dark silhouette, rim-lit, eyes in the colour of the gaze you wear ---------------- */
+function shadow(eye,id){
+  return `<svg viewBox="0 0 220 380" class="hx-sil" aria-hidden="true"><defs>
+    <linearGradient id="cl${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1134"/><stop offset="1" stop-color="#05030c"/></linearGradient>
+    <linearGradient id="rm${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2d3ff"/><stop offset=".5" stop-color="var(--glow)"/><stop offset="1" stop-color="#3a2290"/></linearGradient>
+    <radialGradient id="ey${id}"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${eye}"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></radialGradient>
+    <filter id="bl${id}" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+  <path d="M150 150 C190 190 214 290 206 350 C190 330 176 350 160 340 C150 300 150 220 138 160 Z" fill="url(#cl${id})" stroke="url(#rm${id})" stroke-width="1.2"/>
+  <path d="M72 112 C52 150 30 250 22 352 C44 340 60 356 80 346 C96 356 120 356 138 346 C160 356 176 340 182 336 C176 250 156 150 140 112 Q106 96 72 112Z" fill="url(#cl${id})" stroke="url(#rm${id})" stroke-width="1.4"/>
+  <path d="M86 150 C80 220 72 290 70 344 M110 130 C112 220 112 290 110 350 M132 150 C138 220 148 290 152 344" fill="none" stroke="#6a45d6" stroke-opacity=".45"/>
+  <path d="M62 118 Q48 108 40 126 Q54 140 76 136Z" fill="#0d0820" stroke="url(#rm${id})" stroke-width="1.4"/><path d="M150 118 Q168 106 178 126 Q162 140 142 136Z" fill="#0d0820" stroke="url(#rm${id})" stroke-width="1.4"/>
+  <path d="M110 38 C96 38 86 48 86 62 C86 78 96 92 110 98 C124 92 134 78 134 62 C134 48 124 38 110 38Z" fill="#0a0618" stroke="url(#rm${id})" stroke-width="1.4"/>
+  <path d="M88 52 L80 22 L96 40 L110 14 L124 40 L140 22 L132 52" fill="#0a0618" stroke="url(#rm${id})" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M92 66 L106 70 L106 73 L93 70Z M128 66 L114 70 L114 73 L127 70Z" fill="${eye}"/><circle cx="99" cy="69" r="9" fill="url(#ey${id})" opacity=".9"/><circle cx="121" cy="69" r="9" fill="url(#ey${id})" opacity=".9"/>
+  <path d="M110 124 L120 140 L110 156 L100 140Z" fill="none" stroke="#b69bff" stroke-width="1.2"/>
+  <path d="M180 170 L196 352" stroke="var(--glow)" stroke-width="9" stroke-linecap="round" opacity=".35" filter="url(#bl${id})"/><path d="M180 170 L196 352" stroke="#e9dcff" stroke-width="2.4" stroke-linecap="round"/><path d="M172 166 L190 172" stroke="#b69bff" stroke-width="3" stroke-linecap="round"/></svg>`;
+}
+/* a partial ring (78 percent of a circle, open at the bottom) */
+function arc(r,w,pct,c){
+  const C=2*Math.PI*r,span=.78,len=C*span,rot='rotate(131 195 200)';
+  return `<circle cx="195" cy="200" r="${r}" fill="none" stroke="${c}" stroke-opacity=".16" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" transform="${rot}"/>
+    <circle class="hx-arc" cx="195" cy="200" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(len*Math.max(.005,pct)).toFixed(1)} ${C.toFixed(1)}" transform="${rot}" style="filter:drop-shadow(0 0 5px ${c})"/>`;
+}
+function ticks(){
+  let o='';
+  for(let i=0;i<90;i++){const a=i/90*Math.PI*2,r=168,l=i%5?3:7;o+=`<line x1="${(195+Math.cos(a)*r).toFixed(1)}" y1="${(200+Math.sin(a)*r).toFixed(1)}" x2="${(195+Math.cos(a)*(r+l)).toFixed(1)}" y2="${(200+Math.sin(a)*(r+l)).toFixed(1)}" stroke="#b69bff" stroke-opacity="${i%5?.16:.38}"/>`}
+  return o;
+}
+function streakChip(){
+  const si=E.sparkInfo(),n=si.n,goal=E.sparkGoal(),met=E.pillarsMet(),lit=met>=goal||!!E.day().spark;
+  return `<button class="hx-flame ${lit?'lit':n?'warm':'cold'}" data-a="streaks" id="skCard" aria-label="${n} day streak, ${si.freeLeft} free days left this week">${U.flame(lit||n?n:0)}<b>${n}</b></button>`;
+}
+function refreshStreak(){const el=$('#skCard');if(!el)return;const t=document.createElement('div');t.innerHTML=streakChip();el.replaceWith(t.firstElementChild)}
+
+/* ---------------- what today is ---------------- */
+const JNAME={knee:'knee',shoulder:'shoulder',wrist:'wrist',back:'back',recovery:'recovery'};
+function dayLine(){
+  const d=E.day(),plan=E.planFor(),rest=plan==='Rest'&&!d.sess,sess=d.sess||plan,rp=E.rehabProgress(),jn=JNAME[E.jointRegion()];
+  const lifts=(HS.SESSION_PICKS[sess]||[]).length;
+  if(d.workout==='done')return{t:sess,s:rp.ok?'Session and rehab done':'Done. Cooldown next'};
+  if(d.workout==='pain')return{t:sess,s:'Pain day. No penalty'};
+  if(d.workout==='pass')return{t:sess,s:'Rest day taken'};
+  if(d.workout==='lazy')return{t:sess,s:'Marked as skipped'};
+  if(rest)return{t:'Rest',s:d.cardio||E.actMin(d)?'You moved today':'A walk, a swim or a game'};
+  return{t:sess,s:lifts+' lifts, then '+(jn||'')+' rehab'};
+}
+const nextBase=U.nextMove;
+U.nextMove=function(){
+  const mv=nextBase();
+  if(mv.id==='close'||mv.id==='rest')return{id:'done',ic:'moon',title:'Day complete',sub:'Sleep is the last quest',reward:''};
+  return mv;
+};
+function ctaOf(mv){
+  const d=E.day(),sess=d.sess||E.planFor();
+  if(mv.id==='gym')return{l:E.planFor()==='Rest'&&!d.sess?'MOVE':'BEGIN',r:(HS.SESSION_PICKS[sess]||[]).length+' lifts'};
+  if(mv.id==='rehab')return{l:'COOLDOWN',r:E.rehabProgress().total+' moves'};
+  if(mv.id==='done')return{l:'ALL DONE',r:''};
+  return{l:mv.title.replace(/^Log /,'LOG ').toUpperCase(),r:mv.sub.length>22?'':mv.sub};
+}
+
+/* ---------------- the screen ---------------- */
+U.views.home=function(){
+  const S=E.S(),cfg=E.cfg(),L=E.lv(),fat=E.fatigued(),d=E.day(),R=E.rings(),en=E.energyDay(),mv=U.nextMove(),cta=ctaOf(mv),line=dayLine();
+  const eye=EYE[S.equip.eyes]||'#ff5a6e',meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,tot=E.totals(d),T=E.T();
+  const pct=x=>Math.round(x*100),gap=en.net,wt=d.water||0;
+  const chip=(a,ok,big,lab)=>`<button class="hx-c${ok?' ok':''}" data-a="${a}"><b>${big}</b><span>${lab}</span></button>`;
+  const h=`<div class="hx${fat?' fat':''}"><div class="hx-fog"></div><div class="hx-dots"></div>
+    <header class="hx-top rise" style="--i:0"><button class="hx-id" data-a="tab:armory" aria-label="Your hunter"><b>${esc(cfg.name||'PLAYER')}</b><small>LV ${L.L} · ${L.rank} RANK${L.locked?' · LOCKED':''}${fat?' · FATIGUED':''}</small></button>${streakChip()}</header>
+    <div class="hx-xp" role="img" aria-label="Level progress ${pct(L.pct)} percent"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
+    <section class="hx-halo rise" style="--i:1">
+      <svg viewBox="0 0 390 420" class="hx-rings" aria-hidden="true">${ticks()}${arc(150,5,R.move,'#35e0ff')}${arc(138,5,R.fuel,'#ffb23d')}${arc(126,5,R.recover,'#b48cff')}</svg>
+      <button class="hx-hunter" data-a="poke" aria-label="Poke your hunter">${shadow(eye,'h')}</button>
+      <div class="hx-leg" role="img" aria-label="Move ${pct(R.move)}, Fuel ${pct(R.fuel)}, Recover ${pct(R.recover)} percent"><span><i style="background:#35e0ff"></i>MOVE ${pct(R.move)}</span><span><i style="background:#ffb23d"></i>FUEL ${pct(R.fuel)}</span><span><i style="background:#b48cff"></i>RECOVER ${pct(R.recover)}</span></div>
+    </section>
+    <p class="hx-say info" id="bubble"></p>
+    <section class="hx-sheet rise" style="--i:2"><div class="hx-grab"></div>
+      <div class="hx-day"><small>TODAY</small><b>${esc(line.t)}</b><em>${esc(line.s)}</em>${E.canReopen()?'<button class="hx-undo" data-a="reopen">Take it back</button>':''}</div>
+      <button class="hx-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span>${esc(cta.l)}</span><i>${esc(cta.r)}</i></button>
+      ${E.chestReady()?'<button class="hx-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path d="M30 26v12h4V26" class="b"/></svg><span>Today\u2019s chest is ready</span><i>OPEN</i></button>':''}
+      <div class="hx-chips">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealNow(),meals>=2,meals+'/3','Meals')}${chip('node:protein',d.pAward,Math.round(tot.p),'Protein g')}${chip('water',d.waterHit,(wt/1000).toFixed(1),'Water L')}</div>
+      <button class="hx-act" data-a="activity">+ Badminton, swimming or a walk${E.actMin(d)?' · '+E.actMin(d)+' min today':''}</button>
+      <button class="hx-en" data-a="energy" aria-label="Energy: eaten ${fmt(en.eaten)}, burned ${fmt(en.out)}, gap ${fmt(gap)}">
+        <div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'−':'+'}${fmt(Math.abs(gap))}</b></div></button>
+    </section></div>`;
+  $('#screen').innerHTML=h;
+  U.bubble();
+  requestAnimationFrame(()=>{const x=$('#xpFill');if(!x)return;x.style.width=(L.pct*100)+'%';prev.xp=L.pct*100});
+};
+U.bubble=function(txt,tone){
+  const b=$('#bubble');if(!b)return;
+  const l=txt?{t:txt,tone:tone||'info'}:U.bubbleLine();
+  b.className='hx-say '+l.tone;b.textContent=l.t;
+  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+};
+
+/* a skip, a pain day or a rest day tapped by mistake: one tap takes it back, and everything it cost comes back with it */
+A.reopen=function(v){
+  const k=v||E.dkey();
+  if(U.act.ovClose)U.act.ovClose();
+  if(E.reopenDay(k)){F.play('quest');U.sys('Taken back. The day is open again.','good',true);if(U.sh)U.closeSheet();else U.render()}
+};
+
+/* ---------------- water: a tap adds 250 ml, with an undo ---------------- */
+let barT=null;
+U.undoToast=function(msg,fn){
+  let el=$('#undoBar');
+  if(!el){el=document.createElement('div');el.id='undoBar';el.setAttribute('role','status');el.innerHTML='<span></span><button data-a="undoDo">Undo</button>';document.body.appendChild(el)}
+  el.firstChild.textContent=msg;U.undoFn=fn;el.classList.add('on');
+  clearTimeout(barT);barT=setTimeout(()=>{el.classList.remove('on');U.undoFn=null},8000);
+};
+A.undoDo=function(){const fn=U.undoFn;const el=$('#undoBar');if(el)el.classList.remove('on');U.undoFn=null;clearTimeout(barT);if(fn){fn();F.play('pick')}};
+A.water=function(){
+  const hit=E.addWater(250);
+  if(hit){U.sys(U.hype('water')+' Water target done.','good',true);F.burstCenter(40,['#7fe3ff','#ffffff','#3aa8ff'])}
+  F.play('tick',80);F.vib(8);
+  U.undoToast('+250 ml water',()=>{E.addWater(-250);U.render()});
+  U.render();
+};
+A.waterUndo=function(){E.addWater(-250);F.play('tick',60);U.render()};
+
+/* ---------------- energy: eaten, burned, gap ---------------- */
+A.energy=function(){
+  F.play('nav');U.sh={type:'energy'};
+  const d=E.day(),en=E.energyDay(),acts=E.actsOf(d),T=E.T(),gap=en.net;
+  const row=(l,v,s)=>`<div class="fr2"><span>${l}${s?'<small class="sb2">'+s+'</small>':''}</span><b>${v}</b></div>`;
+  U.openSheet('Energy today',
+    `<div class="en3"><div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'−':'+'}${fmt(Math.abs(gap))}</b></div></div>
+     <div class="sec">Where it went</div>
+     ${row('Resting',fmt(en.rest)+' kcal',en.part?'so far today':'')}
+     ${row(en.src==='samsung'?'Active (Samsung Health)':'Active',fmt(en.act)+' kcal')}
+     ${acts.length?acts.map(a=>row((E.ACTS[a.type]||E.ACTS.other).t,(a.min?a.min+' min · ':'')+fmt(a.kcal||0)+' kcal',a.src==='samsung'?'from Samsung':'')).join(''):''}
+     <div class="sec">Your target</div>
+     ${row('Eat today',fmt(T.kcal)+' kcal',T.camp?'camp week':'')}
+     ${row('Left to eat',fmt(Math.max(0,T.kcal-en.eaten))+' kcal')}`,
+    '<button class="btn ghost" data-a="close">Close</button>');
+};
+
+/* ---------------- sports: badminton, swimming and the rest ---------------- */
+const ACTDEF={badminton:45,swim:30,walk:30,run:20,cycle:30,other:30};
+function actEst(t){return E.actKcal(t.min,t.type,t.level)}
+function renderActivity(){
+  const t=U.sh.tmp,d=E.day(),list=E.actsOf(d);
+  U.openSheet('Add activity',
+    `<div class="actt">${Object.keys(E.ACTS).map(k=>`<button class="act${t.type===k?' on':''}" data-a="acttype:${k}" aria-pressed="${t.type===k}">${E.ACTS[k].t}</button>`).join('')}</div>
+     <div class="actmin"><button data-a="actmin:-5" aria-label="5 minutes less">−</button><div><b id="actM">${t.min}</b><span>minutes</span></div><button data-a="actmin:5" aria-label="5 minutes more">+</button></div>
+     <div class="tg">${E.ACT_LEVELS.map(l=>`<button data-a="actlevel:${l[0]}" aria-pressed="${t.level===l[0]}">${l[1]}</button>`).join('')}</div>
+     <div class="actest" id="actE">About ${fmt(actEst(t))} kcal burned</div>
+     ${list.length?'<div class="sec">Today</div>'+list.map(a=>`<div class="actrow"><span>${(E.ACTS[a.type]||E.ACTS.other).t}</span><em>${a.min||0} min · ${fmt(a.kcal||0)} kcal${a.src==='samsung'?' · Samsung':''}</em>${a.src==='manual'?`<button data-a="actdel:${a.i}" aria-label="Remove">×</button>`:''}</div>`).join(''):''}`,
+    '<button class="btn good" data-a="actsave">Save</button>');
+}
+A.activity=function(){F.play('nav');U.sh={type:'activity',tmp:{type:'badminton',min:ACTDEF.badminton,level:'normal'}};renderActivity()};
+A.acttype=function(v){const t=U.sh.tmp;t.type=v;t.min=ACTDEF[v]||30;F.play('tick',100);U.keepScroll(renderActivity)};
+A.actmin=function(v){const t=U.sh.tmp;t.min=Math.max(5,Math.min(480,t.min+ +v));F.play('tick',120);$('#actM').textContent=t.min;$('#actE').textContent='About '+fmt(actEst(t))+' kcal burned'};
+A.actlevel=function(v){U.sh.tmp.level=v;F.play('tick',100);U.keepScroll(renderActivity)};
+A.actdel=function(v){E.removeActivity(+v);F.play('tick',60);U.keepScroll(renderActivity)};
+A.actsave=function(){
+  const t=U.sh.tmp,r=E.logActivity({type:t.type,min:t.min,level:t.level});
+  if(!r)return;
+  F.play('quest');F.vib([12,24,12]);U.closeSheet();
+  U.sys((E.ACTS[r.type]||E.ACTS.other).t+' logged: '+r.min+' min, about '+fmt(r.kcal)+' kcal'+(r.first?'. +30 XP':'')+'.','good',true);
+};
+E.on('activity',()=>{if(U.tab==='home'&&!U.sh)U.render()});
+})();
+
+</script>
+<script>
+/* ui-session.js: today's session. One screen for Push, Pull or Legs: no exercise-by-exercise logging, just the ranked lifts of the day (S, A and B
+   tier, each with a looping animation and a link to the right moment of the video), Start, Finish, and then the rehab cooldown. A skip, a pain day
+   or a rest day tapped by mistake is one tap to take back. Loads after ui-today.js. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,F=HS.fx,U=HS.ui;
+const esc=U.esc,fmt=U.fmt,IC=U.IC,$=U.$,A=U.act;
+const oldGym=U.gymSheet,oldRehab=U.rehabSheet;
+U.oldGymSheet=oldGym;U.oldRehabSheet=oldRehab;   /* the first-generation sheets still do the cardio log and the rehab player */
+const SESS=['Push','Pull','Legs'];
+const JN={knee:'right knee',shoulder:'left shoulder',wrist:'left wrist',back:'lower back',recovery:'recovery'};
+
+const picks=sess=>E.sessionPicks(sess).map(id=>HS.LIFT_BY_ID[id]).filter(Boolean);
+const tier=t=>`<i class="tt t${t}">${t}</i>`;
+const liftRow=(l,extra)=>`<button class="lr" data-a="lift:${l.id}">${tier(l.tier)}<span><b>${esc(l.n)}</b><small>${esc(l.part)}${l.cap?' · your 40 kg limit':''}</small></span>${extra||'<em>›</em>'}</button>`;
+const penalty=()=>{const s=E.cfg().strict;return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 STR and fatigue.':'Skipping costs 60 XP and fatigue.'};
+
+U.gymSheet=function(){
+  const d=E.day(),plan=E.planFor();
+  U.sh={type:'session',view:'main',step:d.workout==='done'?'done':'start',armed:null,open:false,sess:d.sess||plan};
+  render();
+};
+
+function render(){
+  const sh=U.sh;
+  if(sh.view==='lift')return renderLift();
+  if(sh.view==='browse')return renderBrowse();
+  const d=E.day(),plan=E.planFor(),rest=plan==='Rest'&&!d.sess&&d.workout!=='done',sess=sh.sess,jr=E.jointRegion(),rp=E.rehabProgress(),list=picks(sess);
+  /* a skip, a pain day or a rest day already marked */
+  if(d.workout==='lazy'||d.workout==='pain'||d.workout==='pass'){
+    const what=d.workout==='lazy'?'skipped':d.workout==='pain'?'a pain day':'a rest day';
+    U.openSheet(sess,`<div class="ss-state"><h1>${esc(sess)}</h1><p>Marked as ${what}.</p>
+      ${d.workout==='lazy'?`<p class="ss-sub">${esc(penalty())} Taking it back gives all of it back.</p>`:d.workout==='pain'?'<p class="ss-sub">No penalty. The session is still due next.</p>':'<p class="ss-sub">No penalty. The session is still due next.</p>'}</div>`,
+      '<button class="btn" data-a="reopen">Take it back</button><button class="btn ghost" data-a="close">Close</button>');
+    return;
+  }
+  /* done: the cooldown is next */
+  if(d.workout==='done'||sh.step==='offer'){
+    U.openSheet(sess+' done',`<div class="ss-state"><h1>${esc(d.sess||sess)}</h1><p>Session done.</p>
+      <div class="ss-path">${nodeHtml('✓','Lifts','Done',true)}${nodeHtml(rp.ok?'✓':'2','Cooldown',rp.ok?'Done. Rehab lit your day':JN[jr]+' rehab, about '+Math.max(8,Math.round(rp.total*2.4))+' min',rp.ok)}${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}</div></div>`,
+      rp.ok?'<button class="btn ghost" data-a="close">Close</button>':'<button class="btn" data-a="cooldown:full">Start cooldown</button><button class="btn ghost" data-a="cooldown:quick">Just the daily block</button>');
+    return;
+  }
+  /* a rest day */
+  if(rest){
+    U.openSheet('Rest day',`<div class="ss-state"><h1>Rest</h1><p>Rest from lifting. Move if you feel like it.</p></div>
+      <div class="ss-acts"><button class="btn" data-a="activity">Add badminton, swimming or a walk</button>
+      <button class="btn ghost" data-a="cardioStart2">Log a run or a treadmill walk</button>
+      <button class="btn ghost" data-a="cooldown:full">Rehab: ${esc(JN[jr])}${rp.ok?' (done)':''}</button></div>
+      <div class="sec">Feeling strong and want to lift anyway?</div>${segHtml(sess)}`,
+      '<button class="btn ghost" data-a="close">Close</button>');
+    return;
+  }
+  /* before the lifts */
+  if(sh.step==='lift'){
+    U.openSheet(sess+' in progress',`<div class="ss-lifts">${list.map(l=>liftRow(l)).join('')}</div>
+      <p class="ss-note">Lift in the order that suits you. Tap a lift to see how it is done.</p>`,
+      '<button class="btn good" data-a="finishLifts">Finish lifts</button>');
+    return;
+  }
+  const done=d.workout==='done';
+  U.openSheet(sess,`<div class="ss-hero"><h1>${esc(sess)}</h1><p>then ${esc(JN[jr])} rehab</p></div>
+    <div class="ss-path">
+      <div class="ss-node on"><i>1</i><div><b>Lift</b><p>${list.length} lifts, best-ranked first</p>
+        <button class="ss-tiers" data-a="sstoggle" aria-expanded="${!!sh.open}">${list.map(l=>tier(l.tier)).join('')}<u>${sh.open?'hide':'see the lifts'}</u></button>
+        ${sh.open?`<div class="ss-lifts">${list.map(l=>liftRow(l)).join('')}<button class="ss-more" data-a="browse">All ranked lifts</button></div>`:''}
+      </div></div>
+      ${nodeHtml('2','Rehab cooldown',JN[jr]+': reset, stability and joint work',false,'Opens when you finish lifting')}
+      ${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}
+    </div>
+    <div class="ss-alt"><span>Different session today?</span>${segHtml(sess)}</div>
+    <div class="ss-out"><span>Not training today?</span>
+      <button data-a="gym2:pain">Pain day</button>${E.passLeft()?'<button data-a="gym2:pass">Rest day</button>':''}<button class="${sh.armed==='lazy'?'arm':''}" data-a="gym2:lazy">${sh.armed==='lazy'?'Tap again to skip':'Skip'}</button></div>
+    ${sh.armed==='lazy'?`<p class="ss-pen">${esc(penalty())}</p>`:''}
+    <div class="ss-did"><button data-a="didit2:${sess}" class="${sh.armed==='did'?'arm':''}">${sh.armed==='did'?'Tap again: '+esc(sess)+' was done':'Already trained today? Mark it done'}</button></div>`,
+    '<button class="btn" data-a="startLifts">Start '+esc(sess)+'</button>');
+}
+function nodeHtml(i,t,s,on,note){return `<div class="ss-node${on?' ok':''}"><i>${i}</i><div><b>${esc(t)}</b><p>${esc(s)}</p>${note?`<em>${esc(note)}</em>`:''}</div></div>`}
+function segHtml(sess){return `<div class="ss-seg">${SESS.map(t=>`<button data-a="sess2:${t}" aria-pressed="${t===sess}">${t}</button>`).join('')}</div>`}
+
+/* ---------------- one lift: animation, where it is in the video, swap ---------------- */
+function renderLift(){
+  const sh=U.sh,l=HS.LIFT_BY_ID[sh.lid];if(!l){sh.view='main';return render()}
+  const url=HS.liftUrl(l),hasT=l.t>0;
+  U.openSheet(l.n,`<div class="ss-lift"><div class="ss-fig gfig">${HS.figSvg(l.fig,'big')}</div>
+    <div class="ss-lt">${tier(l.tier)}<span>${esc(l.part)}${l.cap?' · your 40 kg limit':''}</span></div>
+    ${url?`<a class="ss-watch" href="${esc(url)}" target="_blank" rel="noopener"><span class="pl">▶</span><b>Watch it explained</b><small>Jeff Nippard${hasT?', from '+HS.liftTime(l):''}</small></a>`:''}
+    </div>`,
+    (sh.swap?`<button class="btn" data-a="useLift">Use this lift</button>`:`<button class="btn ghost" data-a="swapLift">Swap for another ${esc(l.part.toLowerCase())} lift</button>`)+'<button class="btn ghost" data-a="ssback">Back</button>');
+}
+A.lift=function(id){F.play('tap');const sh=U.sh;sh.prev=sh.view;sh.lid=id;sh.view='lift';render()};
+A.ssback=function(){
+  const sh=U.sh;if(!sh)return;
+  if(sh.view==='lift'&&sh.prev==='browse'){sh.view='browse';return render()}
+  sh.view='main';sh.swap=null;render();
+};
+A.sstoggle=function(){U.sh.open=!U.sh.open;F.play('tick',80);U.keepScroll(render)};
+A.sess2=function(v){
+  const sh=U.sh;if(SESS.indexOf(v)<0)return;sh.armed=null;
+  E.setSession(v);E.save();sh.sess=v;F.play('pick');render();
+};
+A.startLifts=function(){U.sh.step='lift';F.play('pick');F.vib(10);render()};
+/* a finished session carries the usual calorie estimate: the last session's minutes, nothing to type */
+function stampBurn(){const d=E.day(),m=E.lastMins();if(!d.mins)d.mins={lift:m.lift,walk:0,run:0};if(!(d.burn>0))d.burn=E.burnEst(E.trend()||E.S().startW,d.mins.lift||60,0,0);E.save()}
+A.finishLifts=function(){
+  const sess=U.sh.sess,r=E.completeWorkout(sess,{full:true});stampBurn();
+  U.justRow='gym';F.play('quest');F.vib([20,30,30]);
+  U.sh.step='offer';render();
+  U.sys(sess+' done. +'+r.award+' XP. Next: '+E.ROT[E.S().rot.i]+'.','good',true);
+};
+A.didit2=function(v){
+  const sh=U.sh,d=E.day();
+  if(d.workout==='done'||SESS.indexOf(v)<0)return;
+  if(sh.armed!=='did'){sh.armed='did';F.play('tick',90);U.keepScroll(render);return}
+  sh.armed=null;
+  const r=E.completeWorkout(v,{full:true});stampBurn();
+  U.justRow='gym';F.play('quest');F.vib([20,30,30]);sh.step='offer';render();
+  U.sys(v+' marked as done. +'+r.award+' XP.','good',true);
+};
+/* pain day, rest day, skip: each can be taken back with one tap, here and on the Today screen */
+A.gym2=function(v){
+  const sh=U.sh;
+  if(v==='lazy'&&sh.armed!=='lazy'){sh.armed='lazy';F.play('tick',90);U.keepScroll(render);return}
+  sh.armed=null;
+  const label=v==='pain'?'Pain day logged. No penalty.':v==='pass'?'Rest day taken. No penalty.':'Skipped.';
+  if(v==='pain')E.painDay();else if(v==='pass'){if(!E.restPass())return}else E.skipWorkout();
+  U.justRow='gym';F.play(v==='lazy'?'sharp':'pick');
+  U.closeSheet();
+  U.undoToast(label,()=>{E.reopenDay();U.render()});
+};
+A.cardioStart2=function(){oldGym();A.cardioStart()};
+A.cooldown=function(v){
+  oldRehab('today');
+  U.sh.onlyBlock=v==='quick';
+  A.rguide();
+};
+U.rehabSheet=function(tab){if(tab)return oldRehab(tab);A.cooldown('full')};
+
+/* ---------------- all ranked lifts, by muscle and by part ---------------- */
+function renderBrowse(){
+  const sh=U.sh,sw=sh.swap,mus=sw?(HS.LIFT_BY_ID[sw.from]||{}).m:sh.mus||'chest',cur=mus||'chest';
+  const chips=sw?'':`<div class="ss-mus">${HS.MUSCLES.map(m=>`<button data-a="bmus:${m.id}" aria-pressed="${m.id===cur}">${m.t}</button>`).join('')}</div>`;
+  const groups=HS.liftsOf(cur).map(g=>`<div class="sec">${esc(g.part)}</div>${['S','A','B'].map(t=>{const l=g.list.filter(x=>x.tier===t);return l.length?`<div class="ss-tg"><span class="ss-th">${t} tier</span>${l.map(x=>liftRow(x,x.chk?'<em class="ss-q" title="Placement varies between sources">?</em>':'')).join('')}</div>`:''}).join('')}`).join('');
+  U.openSheet(sw?'Swap a lift':'Ranked lifts',chips+groups,'<button class="btn ghost" data-a="ssback">Back</button>',{full:true});
+}
+A.browse=function(){const sh=U.sh;sh.view='browse';sh.swap=null;sh.mus=sh.mus||'chest';render()};
+A.bmus=function(v){U.sh.mus=v;F.play('tick',100);render();$('#shBody').scrollTop=0};
+A.swapLift=function(){
+  const sh=U.sh,l=HS.LIFT_BY_ID[sh.lid],list=E.sessionPicks(sh.sess),i=list.indexOf(l.id);
+  sh.swap={from:l.id,sess:sh.sess,i:i};sh.prev='lift';sh.view='browse';render();
+};
+A.useLift=function(){
+  const sh=U.sh,sw=sh.swap;if(!sw)return;
+  if(E.setPick(sw.sess,sw.i<0?E.sessionPicks(sw.sess).length:sw.i,sh.lid)){F.play('quest');sh.view='main';sh.swap=null;sh.open=true;render()}
+  else U.sys('That lift is already in today’s session.','bad');
+};
 })();
 
 </script>
