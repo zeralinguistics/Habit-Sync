@@ -80,7 +80,7 @@ function quickMessBtn(mv){
   const d=E.day();if(d.items.some(i=>i.meal===mv.id))return '';
   const p=E.messPlate(mv.id);if(!p.length)return '';
   const k=Math.round(p.reduce((a,x)=>a+E.nut(E.food(x.name),x.g).k,0));
-  return `<button class="hx-qm" data-a="quickMess:${mv.id}"><b>Today's mess plate</b><span>${p.length} dishes · ${fmt(k)} kcal · one tap</span></button>`;
+  return `<button class="hx-qm" data-a="quickMess:${mv.id}"><b>Today's mess plate</b><span>${p.length} dishes · ${fmt(k)} kcal</span></button>`;
 }
 function ctaOf(mv){
   const d=E.day(),sess=d.sess||E.planFor();
@@ -113,7 +113,7 @@ U.views.home=function(){
       ${E.chestReady()?'<button class="hx-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path d="M30 26v12h4V26" class="b"/></svg><span>'+(E.chestScore()>=5?'Epic chest ready':'Rare chest ready \u00b7 '+(5-E.chestScore())+' more for Epic')+'</span><i>OPEN</i></button>':''}
       <button class="hx-act" data-a="activity">+ Badminton, swimming or a walk${E.actMin(d)?' · '+E.actMin(d)+' min today':''}</button>
       <button class="hx-en" data-a="energy" aria-label="Energy: eaten ${fmt(en.eaten)}, burned ${fmt(en.out)}, gap ${fmt(gap)}">
-        <div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'−':'+'}${fmt(Math.abs(gap))}</b></div></button>
+        <div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'':'+'}${fmt(Math.abs(gap))}</b></div></button>
     </section></div>`;
   $('#screen').innerHTML=h;
   U.bubble();

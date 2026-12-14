@@ -27,7 +27,7 @@ const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
   lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{}});
 /* bring any saved state up to the current schema without losing anything */
-const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null});
+const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
 const ROT=E.ROT=['Push','Pull','Legs','Rest'];
 const LEGACY=['Push','Pull','Legs','Push','Pull','Legs','Rest'];   /* the old seven-day cycle, still used to read days before the rotation began */
@@ -68,6 +68,7 @@ function migrate(p){
     const z=DAY0();
     /* XP for protein and water is paid once a day; a pillar can go dark again when food or water is taken back (0.9) */
     if(x.pPaid===undefined)x.pPaid=!!x.pAward;
+    if(x.aPaid===undefined)x.aPaid=!!((x.acts&&x.acts.length)||(x.hSports&&x.hSports.length));
     if(x.wPaid===undefined)x.wPaid=!!x.waterHit;
     if(Array.isArray(x.items)){x.items=x.items.filter(it=>it&&typeof it==='object'&&typeof it.name==='string');x.items.forEach(it=>{if(HS.ALIAS&&HS.ALIAS[it.name])it.name=HS.ALIAS[it.name];const g=+it.g;it.g=g>0?g:0})}   /* a broken amount reads as 0 g, never NaN; the item is kept */
     Object.keys(z).forEach(f=>{if(x[f]===undefined||(x[f]===null&&z[f]!==null)||(z[f]!==null&&typeof z[f]==='object'&&kindOf(x[f])!==kindOf(z[f])))x[f]=z[f]});

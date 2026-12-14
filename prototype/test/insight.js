@@ -226,5 +226,22 @@ ok(typeof damaged.insight==='object'&&!Array.isArray(damaged.insight)&&Array.isA
  s10.camp=null;ok(E.report().advice.title!=='Camp week','no camp, no camp advice');
  ok(typeof E.isLogged==='function'&&!E.isLogged({done:{lunch:1},items:[]}),'a day with one meal is not a logged day');}
 
+/* round 5: an activity pays its XP once a day; a change of the streak goal never pays a milestone twice */
+{const s11=E.migrate({});E._set(s11);const a0=E.S().aura;
+ for(let i=0;i<3;i++){E.logActivity({type:'walk',min:30});E.removeActivity(0)}
+ E.logActivity({type:'walk',min:30});
+ ok(E.S().aura-a0===30&&E.day().aPaid===true,'logging, removing and logging an activity again pays 30 XP once (got +'+(E.S().aura-a0)+')');
+ const old=E.migrate({days:{'2026-12-01':{items:[],acts:[{type:'walk',min:20}]}}});
+ ok(old.days['2026-12-01'].aPaid===true,'an old day with an activity counts as paid');}
+{const s12=E.migrate({});E._set(s12);const today=E.dkey();s12.start=E.addDays(today,-20);s12.cfg.sparkGoal=3;
+ for(let i=0;i<=20;i++){const k=E.addDays(s12.start,i),d=E.day(k);d.weighed=true;d.done={breakfast:true,lunch:true};d.pAward=true;d.pPaid=true;
+   if(i>=11){d.reh={done:true};d.water=3000;d.waterHit=true}}
+ E.save();E.checkGoals();const a1=E.S().aura,st1=E.sparkInfo();
+ E.keepClaims(()=>{s12.cfg.sparkGoal=5});E.checkGoals();const st2=E.sparkInfo();
+ ok(st2.start!==st1.start,'the stricter goal moves where the run starts ('+st1.start+' to '+st2.start+')');
+ ok(E.S().aura===a1,'changing the streak goal pays no milestone twice (aura '+a1+' to '+E.S().aura+')');
+ E.keepClaims(()=>{s12.cfg.sparkGoal=3});E.checkGoals();
+ ok(E.S().aura===a1,'changing it back pays nothing either');}
+
 console.log(n-fails+' passed, '+fails+' failed');
 process.exit(fails?1:0);

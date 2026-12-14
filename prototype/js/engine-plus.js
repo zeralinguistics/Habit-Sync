@@ -383,6 +383,17 @@ E.eta=function(){
   return{rate:rate,real:real,weeks:weeks,date:addDays(dkey(),Math.round(weeks*7))};
 };
 
+/* A change to the streak rules (the daily goal, the water target) can move where a run starts. Milestones already paid in the run
+   stay paid in the run as it now reads, so a settings change never pays the same milestone twice. */
+const STK_KINDS=['spark','protein','weigh','log','water','rehab','workout','clear'];
+E.keepClaims=function(fn){
+  const s=S(),before={};STK_KINDS.forEach(k=>{before[k]=E.streakInfo(k)});
+  fn();
+  STK_KINDS.forEach(k=>{const a=before[k],b=E.streakInfo(k);if(!a.start||!b.start||a.start===b.start)return;
+    HS.STREAK_STEPS.forEach(step=>{if(b.n>=step&&s.claimed['s:'+k+':'+step+':'+a.start])s.claimed['s:'+k+':'+step+':'+b.start]=s.claimed['s:'+k+':'+step+':'+b.start]||1})});
+  E.save();
+};
+
 /* ======================== weekly report ======================== */
 E.report=function(){
   const s=S(),T=E.T(),ks=[];for(let i=6;i>=0;i--)ks.push(keyOffset(-i));

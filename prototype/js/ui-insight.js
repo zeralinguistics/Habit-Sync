@@ -63,7 +63,7 @@ function renderEnergy(){
   const d=E.day(),en=E.energyDay(),acts=E.actsOf(d),T=E.T(),gap=en.net,m=E.tdee(),g=E.gapPlan(m);
   const row=(l,v,s)=>`<div class="fr2"><span>${l}${s?'<small class="sb2">'+s+'</small>':''}</span><b>${v}</b></div>`;
   U.openSheet('Energy',
-    `<div class="en3"><div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'−':'+'}${fmt(Math.abs(gap))}</b></div></div>
+    `<div class="en3"><div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'':'+'}${fmt(Math.abs(gap))}</b></div></div>
      <div class="ix-today">${row('Resting',fmt(en.rest)+' kcal',en.part?'so far today':'')}
      ${row(en.src==='samsung'?'Active (Samsung Health)':'Active',fmt(en.act)+' kcal')}
      ${acts.length?acts.map(a=>row((E.ACTS[a.type]||E.ACTS.other).t,(a.min?a.min+' min · ':'')+fmt(a.kcal||0)+' kcal',a.src==='samsung'?'from Samsung':'')).join(''):''}

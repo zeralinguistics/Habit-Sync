@@ -1603,7 +1603,7 @@ const pin = (iso) => {
     await r1.evaluate(() => { const b = document.querySelector('[data-a="qsavedel:mtest"]'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 0 && document.querySelector('#undoBar.on') !== null), 'a second tap removes it and offers Undo');
     await r1.waitForTimeout(400);
-    const UB = await r1.evaluate(() => { const b = document.querySelector('#undoBar button'), r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { hit: at === b, at: at ? (at.id || at.className || at.tagName) : null, y: Math.round(r.top) }; });
+    const UB = await r1.evaluate(() => { HS.ui.clearCele(); const b = document.querySelector('#undoBar button'), r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { hit: at === b, at: at ? (at.id || at.className || at.tagName) : null, y: Math.round(r.top) }; });
     ok(UB.hit, 'the Undo button is on top while the meal sheet is open ' + JSON.stringify(UB));
     await r1.evaluate(() => HS.ui.act.undoDo()); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 1 && HS.E.savedMeals()[0].id === 'mtest'), 'Undo brings the saved meal back');
@@ -1662,6 +1662,24 @@ const pin = (iso) => {
     const FL = await r1.evaluate(() => { const E = HS.E, d = E.day(), out = []; const look = () => { HS.ui.render(); const f = document.querySelector('.hx-flame'); out.push(f.classList.contains('lit') === (E.pillarsMet() >= E.sparkGoal())); };
       E.addWater(Math.max(0, (E.cfg().water || 3000) - (d.water || 0))); look(); E.addWater(-250); look(); E.addWater(250); look(); return out; });
     ok(FL.every(Boolean), 'the streak flame is lit exactly when enough pillars are, before and after water is taken back ' + JSON.stringify(FL));
+    /* round 5: removing a food can be undone; the largest streak milestone is named; no double minus; the chart names never touch; the mess pill fits */
+    await r1.evaluate(() => { const E = HS.E, d = E.day(); d.items = d.items.filter(i => i.meal !== 'lunch'); E.save(); HS.ui.closeSheet(); E.addFood('Chapati', 80, 'lunch'); HS.ui.plateSheet('lunch'); }); await r1.waitForTimeout(400);
+    const RM0 = await r1.evaluate(() => HS.E.day().items.filter(i => i.meal === 'lunch').length);
+    await r1.evaluate(() => { const b = document.querySelector('.pl .pr .px'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(300);
+    const RM1 = await r1.evaluate(() => ({ n: HS.E.day().items.filter(i => i.meal === 'lunch').length, bar: !!document.querySelector('#undoBar.on') }));
+    ok(RM1.n === RM0 - 1 && RM1.bar, 'removing a food from the plate offers Undo ' + JSON.stringify(RM1));
+    await r1.evaluate(() => HS.ui.act.undoDo()); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(n => { const it = HS.E.day().items.filter(i => i.meal === 'lunch'); return it.length === n && it.some(i => i.name === 'Chapati' && Math.round(i.g) === 80); }, RM0), 'Undo puts the food back at the same amount');
+    await r1.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); ['3', '7', '14'].forEach(n => HS.E.emit('streak', { kind: 'spark', step: +n, aura: 10 })); }); await r1.waitForTimeout(150);
+    ok(await r1.evaluate(() => /14 days/.test(document.querySelector('#sysT').textContent)), 'when several streak milestones land together the biggest one is named: ' + await r1.evaluate(() => document.querySelector('#sysT').textContent));
+    await r1.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(); }); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(() => { const g = document.querySelector('.hx-en .g'); return !g || !/DEFICIT\s*[\u2212-]/.test(g.textContent); }), 'the deficit is shown without a minus sign');
+    await r1.setViewportSize({ width: 320, height: 568 }); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(() => { const e = document.querySelector('.hx-qm span'); return !e || e.scrollWidth <= e.clientWidth + 1; }), 'the mess plate pill is not cut off at 320 px');
+    await r1.evaluate(() => { HS.ui.tab = 'path'; HS.ui.render(); }); await r1.waitForTimeout(500);
+    const JY = await r1.evaluate(() => [...document.querySelectorAll('#jchart .jl')].map(t => ({ y: +t.getAttribute('y'), k: t.classList.contains('boss') || t.classList.contains('nx') })).sort((a, b) => a.y - b.y));
+    ok(JY.every((o, i) => i === 0 || (o.k && JY[i - 1].k) || o.y - JY[i - 1].y >= 10), 'the plain gate numbers on the Journey chart never touch a boss, the next gate or each other ' + JSON.stringify(JY));
+    await r1.setViewportSize({ width: 390, height: 844 }); await r1.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(); }); await r1.waitForTimeout(200);
     ok(r1.errs.length === 0, 'no console errors in the round 1 checks ' + JSON.stringify(r1.errs));
     await r1.context().close();
   }

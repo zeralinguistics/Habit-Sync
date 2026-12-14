@@ -46,12 +46,15 @@ function chartSvg(){
   let g='';
   /* far apart enough to read: over a long campaign only every few gates are named, the boss gates and the next gate always are */
   const vis=lad.filter(gt=>gt.kg>=vmin&&gt.kg<=vmax),every=Math.max(1,Math.ceil(vis.length/Math.max(4,Math.floor(ph/13))));
+  const keepY=vis.filter(gt=>gt.boss||(ng.next&&ng.next.kg===gt.kg)).map(gt=>Y(gt.kg));let lastY=-99;
   vis.forEach((gt,ix)=>{
     const got=S.gates.indexOf(gt.kg)>=0,nx=ng.next&&ng.next.kg===gt.kg,y=Y(gt.kg).toFixed(1);
     if(!(gt.boss||nx||ix%every===0))return;
-    g+=`<line class="jg${got?' got':''}${nx?' nx':''}${gt.boss?' boss':''}" x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}"/><text class="jl${got?' got':''}${nx?' nx':''}${gt.boss?' boss':''}" x="${pl-5}" y="${(+y+3.5).toFixed(1)}" text-anchor="end">${gt.kg%1?gt.kg.toFixed(1):gt.kg}</text>`;
+    /* a plain gate whose name would touch a boss, the next gate or the label above it keeps its line and loses its name */
+    const named=gt.boss||nx||(!keepY.some(y0=>Math.abs(y0-y)<11)&&Math.abs(y-lastY)>=11);if(named)lastY=+y;
+    g+=`<line class="jg${got?' got':''}${nx?' nx':''}${gt.boss?' boss':''}" x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}"/>${named?`<text class="jl${got?' got':''}${nx?' nx':''}${gt.boss?' boss':''}" x="${pl-5}" y="${(+y+3.5).toFixed(1)}" text-anchor="end">${gt.kg%1?gt.kg.toFixed(1):gt.kg}</text>`:''}`;
     if(got)g+=`<text class="jck" x="${W-pr-2}" y="${(+y-3).toFixed(1)}" text-anchor="end">${gt.boss?'★':'✓'}</text>`;
-    if(nx)g+=`<text class="jnx" x="${W-pr-2}" y="${(+y-4).toFixed(1)}" text-anchor="end">NEXT GATE</text>`;
+    if(nx)g+=`<text class="jnx" x="${pl+4}" y="${(+y-4).toFixed(1)}" text-anchor="start">NEXT GATE</text>`;
   });
   if(!g){for(let kg=Math.ceil(vmin);kg<=vmax;kg++)g+=`<line class="jg" x1="${pl}" y1="${Y(kg).toFixed(1)}" x2="${W-pr}" y2="${Y(kg).toFixed(1)}"/><text class="jl" x="${pl-5}" y="${(Y(kg)+3.5).toFixed(1)}" text-anchor="end">${kg}</text>`}
   /* time axis */

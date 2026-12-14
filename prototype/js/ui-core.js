@@ -278,7 +278,7 @@ E.on('streak',s=>{
   stkQ.push(s);if(stkQ.length>1)return;
   setTimeout(()=>{
     const q=stkQ;stkQ=[];
-    const vis=q.filter(x=>x.kind!=='clear'),first=vis.find(x=>x.kind==='spark')||vis[0],tot=q.reduce((a,x)=>a+(+x.aura||0),0);
+    const vis=q.filter(x=>x.kind!=='clear'),top=a=>a.reduce((m,x)=>x.step>m.step?x:m),sp=vis.filter(x=>x.kind==='spark'),first=sp.length?top(sp):vis.length?top(vis):null,tot=q.reduce((a,x)=>a+(+x.aura||0),0);
     if(!first){U.sys('Streak milestone! +'+tot+' XP.','good',true);return}
     const nm=HS.STREAK_NAMES[first.kind]||'Streak',more=vis.length-1;
     U.sys(nm+': '+first.step+' days! '+U.hype('streak',{n:first.step})+' +'+tot+' XP'+(more>0?' \u00B7 '+more+' more milestone'+(more===1?'':'s'):'')+'.','good',true);F.burstCenter(70);

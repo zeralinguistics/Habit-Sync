@@ -261,3 +261,6 @@
 #undoBar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:700px){.hx-halo{height:min(170px,48vw)}.hx-go{margin-top:8px}.hx-chips{margin-top:8px}}
 @media (max-height:600px){.hx-halo{height:136px}.hx-day b{font-size:28px}.hx-go{padding:12px 18px;margin-top:8px}.hx-chips{margin-top:8px}.hx-c{padding:7px 4px 6px}.hx-c b{font-size:18px}.hx-sheet{margin-top:4px;padding-top:8px}}
+
+/* round 5: the Health "All" link is a full-size tap target without changing the layout */
+.hl-all{position:relative}.hl-all::after{content:'';position:absolute;inset:-12px -8px}

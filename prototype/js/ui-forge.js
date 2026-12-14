@@ -101,7 +101,7 @@ U.settingSheet=function(sec){U.sh={type:'set',sec:sec,day:null};renderSetting(se
 A.set_=function(v){F.play('nav');U.settingSheet(v)};
 A.menuday=function(v){U.sh.day=+v;F.play('tick',140);U.keepScroll(()=>renderSetting('menu'))};
 A.healthOpen2=function(){U.healthSheet()};
-A.sgoalset=function(v){E.cfg().sparkGoal=+v;E.save();F.play('pick');refreshSet()};
+A.sgoalset=function(v){E.keepClaims(()=>{E.cfg().sparkGoal=+v});F.play('pick');refreshSet()};
 A.backupset=function(v){E.cfg().backup=v;E.save();F.play('pick');refreshSet()};
 A.backupLabel=function(){U.customSheet({name:'Yogabar protein powder',g:33,asBackup:true})};
 A.widgetPush=async function(){const ok=await HS.widget.push(true);U.sys(ok?'Widgets refreshed.':'Could not reach the widgets. Add one to your home screen first.',ok?'good':'');};
@@ -267,7 +267,7 @@ document.addEventListener('change',e=>{
     const S=E.S(),c=E.cfg(),k=t.dataset.cfg,root=!!t.dataset.root,old=root?S[k]:c[k],v=parseFloat(t.value);
     const lim=LIM[k]&&LIM[k]();
     if(isNaN(v)||(lim&&(v<lim[0]||v>lim[1]))){t.value=old;if(lim)U.sys('Keep it between '+lim[0]+' and '+lim[1]+'.','bad');return}
-    if(root)S[k]=v;else c[k]=v;E.save();
+    E.keepClaims(()=>{if(root)S[k]=v;else c[k]=v});
   }
 });
 /* sensible ranges for the numbers in Settings */

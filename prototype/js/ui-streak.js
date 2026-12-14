@@ -56,7 +56,7 @@ function renderStreak(){
 A.streaks=function(){F.play('nav');U.streakSheet()};
 /* water logged by mistake can be taken back after the Undo bar has gone */
 A.pwaterless=function(){E.addWater(-250);F.play('tick',60);F.vib(6);U.keepScroll(renderStreak)};
-A.sgoal=function(v){E.cfg().sparkGoal=+v;E.save();F.play('pick');U.keepScroll(renderStreak)};
+A.sgoal=function(v){E.keepClaims(()=>{E.cfg().sparkGoal=+v});F.play('pick');U.keepScroll(renderStreak)};
 A.smonth=function(v){monthOff=Math.min(0,monthOff+ +v);F.play('tick',120);U.keepScroll(renderStreak)};
 /* a pillar row opens the task behind it */
 A.pil=function(v){

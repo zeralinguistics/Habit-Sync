@@ -202,7 +202,20 @@ A.pstep=function(v){
   const g=dir<0?Math.max(step,Math.round((it.g-step)/5)*5):Math.round((it.g+step)/5)*5;
   it.g=g;E.recheckDay(d);E.save();F.play('tick',g);F.vib(6);drawStage();drawPlate();drawRows();
 };
-A.prem=function(v){const ix=+v;E.removeItem(ix);if(U.sh.edit===ix)U.sh.edit=-1;else if(U.sh.edit>ix)U.sh.edit--;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
+/* removing a food can be taken back for a few seconds: the same item, at the same place, with the same meal state and sugar cost */
+function removeWithUndo(ix){
+  const d=E.day(),it=d.items[ix];if(!it)return;
+  const copy=JSON.parse(JSON.stringify(it)),wasDone=!!(d.done&&d.done[it.meal]),pen=d.sugarPen||0,dk=E.dkey();
+  E.removeItem(ix);const back=pen-(d.sugarPen||0);
+  U.undoToast('Removed '+it.name,()=>{
+    if(E.dkey()!==dk)return;const d2=E.day();
+    d2.items.splice(Math.min(ix,d2.items.length),0,copy);
+    if(back>0){d2.sugarPen=(d2.sugarPen||0)+back;E.S().aura-=back;d2.delta-=back}
+    E.recheckDay(d2,copy.meal);if(wasDone)d2.done[copy.meal]=true;E.save();E.checkSpark&&E.checkSpark();
+    if(U.sh&&U.sh.type==='plate')U.plateRedraw();else U.render();
+  });
+}
+A.prem=function(v){const ix=+v;removeWithUndo(ix);if(U.sh.edit===ix)U.sh.edit=-1;else if(U.sh.edit>ix)U.sh.edit--;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
 A.add=function(v,b){
   const sh=U.sh;if(!sh)return;
   const f=E.food(v);if(!f)return;
@@ -256,7 +269,7 @@ A.gx=function(v){
   const f=E.food(it.name),ru=$('#ruler');if(!f||!ru)return;sh.rulerUser=true;
   ru.scrollTo({left:Math.round(f.ug*(+v))*PX,behavior:'smooth'});
 };
-A.gdel=function(){const sh=U.sh;E.removeItem(sh.edit);sh.edit=-1;F.play('remove');F.vib(14);drawPlate();drawStage();drawRows()};
+A.gdel=function(){const sh=U.sh;removeWithUndo(sh.edit);sh.edit=-1;F.play('remove');F.vib(14);drawPlate();drawStage();drawRows()};
 A.usual=function(v,b){
   const sh=U.sh;if(!sh)return;
   const i=v.lastIndexOf('|'),name=v.slice(0,i),g=parseFloat(v.slice(i+1));

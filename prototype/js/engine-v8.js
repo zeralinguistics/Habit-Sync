@@ -89,9 +89,9 @@ E.logActivity=function(o,k){
   if(!min)return null;
   const level=['easy','normal','hard'].indexOf(o.level)>=0?o.level:'normal';
   const d=E.day(k);d.acts=d.acts||[];
-  const kcal=o.kcal>0?Math.round(o.kcal):E.actKcal(min,type,level,k),first=!d.acts.length&&!(d.hSports&&d.hSports.length);
+  const kcal=o.kcal>0?Math.round(o.kcal):E.actKcal(min,type,level,k),first=!d.aPaid&&!d.acts.length&&!(d.hSports&&d.hSports.length);
   d.acts.push({type:type,min:min,level:level,kcal:kcal,t:Date.now()});
-  if(first){E.addAura(30);E.stat('AGI',1)}
+  if(first){d.aPaid=true;E.addAura(30);E.stat('AGI',1)}
   E.save();E.checkSpark&&E.checkSpark();E.emit('activity',{type:type,min:min,kcal:kcal,first:first,k:k||dkey()});
   return{type:type,min:min,kcal:kcal,first:first};
 };
