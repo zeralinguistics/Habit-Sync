@@ -1561,7 +1561,7 @@ const pin = (iso) => {
   {
     const r1 = await mk();
     await r1.goto(url); await r1.waitForTimeout(800);
-    await r1.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await r1.waitForTimeout(600);
+    await r1.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await r1.waitForTimeout(600);
     await r1.evaluate(() => { HS.ui.clearCele(); document.querySelector('#ov').className = ''; });
     const QM = await r1.evaluate(() => ({ mv: HS.ui.nextMove().id, btn: !!document.querySelector('[data-a="quickMess:lunch"]') }));
     ok(QM.mv === 'lunch' && QM.btn, 'at lunchtime Today offers the mess plate in one tap ' + JSON.stringify(QM));
@@ -1579,9 +1579,21 @@ const pin = (iso) => {
     await r1.evaluate(() => HS.ui.closeSheet()); await r1.waitForTimeout(300);
     const PR = await r1.evaluate(() => { const E = HS.E, d = E.day(); E.addFood('Chicken breast, cooked', 1000, 'lunch'); const lit = d.pAward; E.removeItem(d.items.length - 1); return { lit: lit, after: d.pAward }; });
     ok(PR.lit && !PR.after, 'taking the food back turns the protein pillar off again ' + JSON.stringify(PR));
-    const DN = await r1.evaluate(() => { const E = HS.E, d = E.day(); ['breakfast', 'lunch'].forEach(m => { d.done[m] = true; }); const a = HS.ui.nextMove(); d.done.dinner = true; d.workout = 'done'; d.reh = { done: true }; d.water = 9000; d.waterHit = true; d.pAward = true; d.weighed = true; const b = HS.ui.nextMove(); return { a: a.id, b: b.id }; });
+    const DN = await r1.evaluate(() => { const E = HS.E, d = E.day(); ['breakfast', 'lunch'].forEach(m => { d.done[m] = true; }); const a = HS.ui.nextMove(); d.done.dinner = true; d.workout = 'done'; d.reh = { items: {}, day: 0, knee: 0, back: 0, sharp: false, done: true, n: 5, checked: true }; d.water = 9000; d.waterHit = true; d.pAward = true; d.weighed = true; const b = HS.ui.nextMove(); return { a: a.id, b: b.id }; });
     ok(DN.a !== 'done' && DN.b !== 'close', 'Today never says the day is complete while a meal is open, and never leads to the retired Clear the day sheet ' + JSON.stringify(DN));
     if (DN.b === 'done') { await r1.evaluate(() => { HS.ui.render(); HS.ui.act.move(); }); await r1.waitForTimeout(500); ok(await r1.evaluate(() => HS.ui.sh && HS.ui.sh.type !== 'close' && !/Clear it/.test(document.querySelector('#sheet').textContent)), 'ALL DONE opens the streak, not Clear the day'); }
+    /* round 2: the Meals chip, saved meals that can be removed, no duplicate Copy last */
+    const MC = await r1.evaluate(() => { const E = HS.E, d = E.day(); d.done.lunch = false; d.done.breakfast = false; d.skip = {}; const a = HS.ui.mealOpen(); d.done.lunch = true; const b = HS.ui.mealOpen(); return { a: a, b: b }; });
+    ok(MC.a === 'lunch' && MC.b === 'breakfast', 'the Meals chip opens the meal of the hour, then the earliest meal still open ' + JSON.stringify(MC));
+    await r1.evaluate(() => { const E = HS.E; E.S().meals = [{ id: 'mtest', name: 'Test plate', meal: 'lunch', items: [{ name: 'Chicken breast, cooked', g: 100 }] }]; E.save(); HS.ui.plateSheet('lunch'); HS.ui.act.ptab('mine'); }); await r1.waitForTimeout(500);
+    ok(await r1.evaluate(() => !!document.querySelector('[data-a="qsavedel:mtest"]') && !document.querySelector('#rows [data-a="repeat"]')), 'Mine lists saved meals with Remove and no second Same as last time');
+    await r1.click('[data-a="qsavedel:mtest"]'); await r1.waitForTimeout(200);
+    ok(await r1.evaluate(() => HS.E.savedMeals().length === 1), 'one tap on Remove does not remove the saved meal');
+    await r1.click('[data-a="qsavedel:mtest"]'); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(() => HS.E.savedMeals().length === 0 && document.querySelector('#undoBar.on') !== null), 'a second tap removes it and offers Undo');
+    await r1.click('#undoBar [data-a="undoDo"]'); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(() => HS.E.savedMeals().length === 1 && HS.E.savedMeals()[0].id === 'mtest'), 'Undo brings the saved meal back');
+    await r1.evaluate(() => HS.ui.closeSheet()); await r1.waitForTimeout(300);
     ok(r1.errs.length === 0, 'no console errors in the round 1 checks ' + JSON.stringify(r1.errs));
     await r1.context().close();
   }

@@ -20,7 +20,6 @@ U.plateSheet=function(meal,tab){
   U.sh={type:'plate',meal:meal,edit:-1,combo:0,last:0,lastName:null,rulerUser:false,tab:tab||(meal==='snack'?'snack':'menu'),q:''};
   U.openSheet(meal==='snack'?'Snack':cap(meal),
     `<div class="pl">
-      <div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}">${cap(m)}</button>`).join('')}</div>
       <div class="psum"><div class="ps1"><b id="sK">0</b><span>kcal</span><em id="sKL"></em></div><div class="ps2"><b id="sP">0</b><span>g protein</span><em id="sPL"></em></div></div>
       <div class="pbars" aria-hidden="true"><i><u id="pbK"></u></i><i class="p"><u id="pbP"></u></i></div>
       <div class="mstrip" id="mstrip"></div>
@@ -30,6 +29,9 @@ U.plateSheet=function(meal,tab){
       <div class="ptabs" id="ptabs" role="tablist"></div>
       <div class="rows" id="rows"></div></div>`,
     `<button class="btn" data-a="mealDone">Done</button><button class="link" data-a="mealSkip" id="mSkip">Skip this meal</button>`,{full:true,col:true});
+  /* the meal switcher sits in the header in place of the title, so it costs the plate no height */
+  $('#sheet .shh h2').insertAdjacentHTML('afterend',`<div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}">${cap(m)}</button>`).join('')}</div>`);
+  $('#sheet').classList.add('pm');
   $('#mSkip').hidden=meal==='snack'||items().length>0||!!E.day().done[meal];
   drawRows();drawPlate();drawStage(true);
 };
@@ -123,14 +125,25 @@ function rowsFor(sh){
   if(sh.tab==='snack')return{head:'Snacks, fruit and quick protein',html:SNACKS.filter(n=>E.food(n)).map(n=>frow(n)).join('')};
   if(sh.tab==='mine'){
     const empty=!items().length,last=empty?E.lastMeal(meal):null,us=E.usuals(meal),cu=Object.values(E.S().custom).filter(f=>f&&f.name);
-    const rep=last?`<button class="repeat" data-a="repeat"><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></span><span class="rm"><b>Same as last time</b><small>${esc(last.items.map(x=>x.name).slice(0,3).join(', '))}${last.items.length>3?' +'+(last.items.length-3):''} · ${fmt(last.kcal)} kcal · ${U.date(last.k)}</small></span><span class="rg">ONE TAP</span></button>`:'';
-    let h=rep+(us.length?'<div class="rt pick">Your usuals</div>'+us.map(utile).join(''):'')+(cu.length?'<div class="rt">Your own foods</div>'+cu.map(f=>frow(f.name)).join(''):'');
+    const rep=last&&meal==='snack'?`<button class="repeat" data-a="repeat"><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></span><span class="rm"><b>Same as last time</b><small>${esc(last.items.map(x=>x.name).slice(0,3).join(', '))}${last.items.length>3?' +'+(last.items.length-3):''} · ${fmt(last.kcal)} kcal · ${U.date(last.k)}</small></span><span class="rg">ONE TAP</span></button>`:'';
+    let h=rep+(us.length?'<div class="rt pick">Your usuals</div>'+us.map(utile).join(''):'')+savedList(meal)+(cu.length?'<div class="rt">Your own foods</div>'+cu.map(f=>frow(f.name)).join(''):'');
     h+='<button class="addlab" data-a="customOpen"><span>+</span><b>Add a food from its label</b><small>Protein bar, powder, anything packed</small></button>';
     return{head:'',html:h};
   }
   const tr=Array.from(new Set(HS.OUTSIDE.concat(allFoods().filter(f=>f.sugar||f.out).map(f=>f.name))));
   return{head:'Treats and outside food. Sugar costs a little XP, on purpose.',html:tr.map(n=>frow(n)).join('')};
 }
+/* saved meals can be removed: a second tap, then an undo */
+function savedList(meal){
+  const l=E.savedMeals().filter(m=>!m.meal||m.meal===meal);if(!l.length)return '';
+  return '<div class="rt">Saved meals</div>'+l.map(m=>`<div class="svrow"><span><b>${esc(m.name)}</b><small>${m.items.length} food${m.items.length===1?'':'s'}</small></span><button class="svdel" data-a="qsavedel:${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button></div>`).join('');
+}
+A.qsavedel=function(id,el){
+  if(el&&!el.classList.contains('arm')){el.classList.add('arm');el.textContent='Tap again';setTimeout(()=>{if(el.isConnected){el.classList.remove('arm');el.textContent='Remove'}},3000);return}
+  const l=E.savedMeals(),i=l.findIndex(m=>m.id===id);if(i<0)return;const m=l[i];
+  E.deleteSavedMeal(id);U.plateRedraw();
+  U.undoToast('Removed '+m.name,()=>{const l2=E.savedMeals();if(!l2.some(x=>x.id===m.id))l2.splice(Math.min(i,l2.length),0,m);E.save();if(U.sh&&U.sh.type==='plate')U.plateRedraw()});
+};
 function drawRows(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
   const tabs=TABS.filter(t=>!(sh.meal==='snack'&&t[0]==='menu'));

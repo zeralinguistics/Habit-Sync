@@ -16,6 +16,8 @@ U.DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 U.WIN={breakfast:[480,570],lunch:[780,870],dinner:[1200,1290]};
 U.MEALS=['breakfast','lunch','dinner'];
 U.mealNow=function(){const t=E.nowMin();return t>=360&&t<660?'breakfast':t>=660&&t<960?'lunch':t>=1140&&t<1620?'dinner':'snack'};
+/* the meal the Meals chip opens: the meal of the hour while it is open, else the earliest main meal whose time has come and is still open */
+U.mealOpen=function(){const t=E.nowMin(),d=E.day(),st={breakfast:0,lunch:660,dinner:1140};const op=x=>!(d.done&&d.done[x])&&!(d.skip&&d.skip[x]),now=U.mealNow();if(now!=='snack'&&op(now))return now;return U.MEALS.find(x=>t>=st[x]&&op(x))||now};
 const $=U.$,esc=U.esc,fmt=U.fmt;
 
 const sv=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
@@ -140,6 +142,7 @@ function popHist(){
 }
 U.openSheet=function(title,body,foot,opts){
   opts=opts||{};
+  const pm=document.querySelector('#sheet .shh .pmeal');if(pm)pm.remove();
   $('#shT').textContent=title;const b=$('#shBody');b.innerHTML=body;b.className=opts.col?'col':'';
   $('#shFoot').innerHTML=foot||'';$('#shFoot').hidden=!foot;
   $('#sheet').className=(opts.full?'full ':'')+'on';
