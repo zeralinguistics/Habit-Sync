@@ -1,0 +1,86 @@
+/* v9.css: version 0.9. The windows that read your own data (Energy, Health), the Hunter page, the Journey cards and the weekly report.
+   Same calm look as v8.css: the accent follows the realm through --glow, ring colours stay Move cyan, Fuel amber, Recover violet. */
+
+/* ---------- Energy ---------- */
+.ix-today{margin-top:2px}
+.ix-box{margin:16px 0 4px;padding:16px 16px 14px;border-radius:20px;background:linear-gradient(#1b1530,#140f26);border:1px solid rgba(182,155,255,.18);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.ix-h{display:flex;justify-content:space-between;align-items:center}
+.ix-h small{font:700 10px var(--display);letter-spacing:.3em;color:var(--mute)}
+.ix-cw{font:700 11px var(--body);padding:3px 11px;border-radius:999px;border:1px solid rgba(182,155,255,.35);color:#d8c8ff}
+.ix-cw.Solid{color:#7be0a8;border-color:rgba(123,224,168,.45)}.ix-cw.Rough{color:#ffd58a;border-color:rgba(255,213,138,.4)}
+.ix-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:6px}
+.ix-big b{font:700 44px/1 var(--display);font-variant-numeric:tabular-nums}.ix-big span{color:var(--mute);font-size:14px}
+.ix-rg{margin-top:4px;color:var(--mute);font-size:13px}
+.ix-cmp{display:grid;gap:9px;margin-top:14px}
+.ix-cmp>div{display:grid;grid-template-columns:96px 1fr 50px;gap:8px;align-items:center;font-size:13px;color:#cfc4ee}
+.ix-cmp i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.ix-cmp u{display:block;height:100%;border-radius:3px;background:#6a58b8}
+.ix-cmp .me u{background:var(--glow);box-shadow:0 0 8px var(--glow)}.ix-cmp .me{color:#fff}
+.ix-cmp b{text-align:right;font-variant-numeric:tabular-nums}
+.ix-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:12px;overflow:hidden}.ix-bar i{display:block;height:100%;background:var(--glow);border-radius:3px}
+.ix-p{margin:10px 0 0;color:var(--mute);font-size:13px;line-height:1.5}
+.ix-lead{margin:0 0 12px}
+.fr2 b.gd{color:#7be0a8}.fr2 b.wn{color:#ffd58a}
+.ix-wks{display:grid;gap:2px}
+.ix-wk{display:grid;grid-template-columns:100px 1fr 56px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+.ix-wk>span:first-child{color:#cfc4ee;line-height:1.2}.ix-wk em{display:block;font-style:normal;font-size:11px;color:var(--mute)}
+.ix-wb{position:relative;height:16px;border-radius:8px;background:rgba(255,255,255,.06)}
+.ix-wb u{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#9a6a1c,#ffb23d)}
+.ix-wb s{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--glow);box-shadow:0 0 6px var(--glow)}
+.ix-wb b{position:absolute;left:8px;top:0;line-height:16px;font:700 11px var(--body);color:#1a1022;font-variant-numeric:tabular-nums}
+.ix-dk{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}.ix-dk.dn{color:#7be0a8}.ix-dk.up{color:#ffd58a}
+.ix-line{padding:12px 14px;border-radius:14px;background:#1b1530;border:1px solid rgba(182,155,255,.14);font-size:14px;color:#cfc4ee}
+.ix-line.good{color:#7be0a8;border-color:rgba(123,224,168,.3)}
+.ix-qs{display:grid;gap:2px;margin-top:6px}
+.ix-why{margin-top:8px;padding:12px 14px;border-radius:14px;background:rgba(var(--acr),.1);border:1px solid rgba(var(--acr),.28)}
+.ix-why p{margin:0 0 8px;font-size:13px;line-height:1.5;color:#d8ccf5}.ix-why p:last-child{margin:0}
+
+/* ---------- the dock holds five tabs ---------- */
+.dock{grid-template-columns:repeat(5,1fr)}
+.dind{width:calc((100% - 8px)/5)}
+.dock button{font-size:10px;letter-spacing:.07em}
+
+/* ---------- Health: one screen, nothing to scroll ---------- */
+.screen.hlx{padding-bottom:calc(var(--sab) + 82px);overflow:hidden}
+.hl{height:100%;display:flex;flex-direction:column;gap:8px;padding-top:calc(8px + var(--sat))}
+.hl-top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-right:46px}
+.hl-top h1{margin:0;font:700 15px var(--display);letter-spacing:.32em;color:#e8defc}
+.hl-top small{display:block;margin-top:1px;font:600 11px var(--body);color:#8b83ad}
+.hl-seg{display:flex;padding:3px;border-radius:999px;background:#150f26;border:1px solid rgba(182,155,255,.22)}
+.hl-seg button{border:0;background:none;color:#8b83ad;font:700 10px var(--display);letter-spacing:.14em;padding:7px 11px;border-radius:999px}
+.hl-seg button[aria-pressed="true"]{background:rgba(var(--acr),.4);color:#fff}
+.hl-rings{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.hl-r{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;border-radius:16px;border:1px solid transparent;background:none;color:#a99bd6}
+.hl-r svg{width:clamp(44px,13.5vw,56px);height:auto;display:block}
+.hl-r span{font:700 10.5px var(--body);letter-spacing:.02em}
+.hl-r.on{background:#1b1530;border-color:rgba(182,155,255,.35);color:#fff}
+.hl-grid{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:5px 10px;align-content:stretch}
+.hl-n{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;padding:0 2px;background:none;border:0;border-radius:10px;color:#cfc4ee;text-align:left;transition:opacity .2s}
+.hl-n.dim{opacity:.32}
+.hl-n.sel{background:rgba(var(--acr),.16);box-shadow:inset 0 0 0 1px rgba(var(--acr),.55);padding:0 8px}
+.hl-nh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12.5px;line-height:1}
+.hl-nh b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-nh b i{font:700 8.5px var(--body);font-style:normal;letter-spacing:.06em;color:#8b83ad;margin-left:5px;text-transform:uppercase}
+.hl-nh em{font:700 12px var(--body);font-style:normal;color:var(--c);font-variant-numeric:tabular-nums}
+.hl-bar{position:relative;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.hl-bar u{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.hl-bar s{position:absolute;right:0;top:0;bottom:0;width:2px;background:#fff;opacity:.55}
+.hl-d{flex:none;padding:11px 14px 12px;border-radius:18px;background:linear-gradient(#1b1530,#150f26);border:1px solid rgba(182,155,255,.2);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.hl-d.empty{color:#a99bd6;font-size:13px;text-align:center;padding:22px 14px}
+.hl-dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hl-dh b{font:700 16px var(--body);color:#fff}
+.hl-dh span{font:700 15px var(--display);color:var(--c);font-variant-numeric:tabular-nums}
+.hl-dh em{font:700 11px var(--body);font-style:normal;margin-right:8px;opacity:.9}
+.hl-ds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.hl-ds small{display:block;font:600 10px var(--body);color:#8b83ad;letter-spacing:.04em}
+.hl-ds b{display:block;margin-top:1px;font:700 13px var(--body);color:#e6dcff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hl-src{margin-top:8px;padding-top:8px;border-top:1px solid rgba(182,155,255,.12);font-size:12px;line-height:1.45;color:#a99bd6}
+.hl-src b{color:#cdbcff;margin-right:4px}.hl-src i{font-style:normal;color:#e6dcff}
+.hl-sp{flex:none;display:flex;gap:6px;align-items:stretch}
+.hl-sp button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 6px;border-radius:999px;border:1px solid rgba(182,155,255,.22);background:#150f26;color:#a99bd6;font:600 11px var(--body);white-space:nowrap;overflow:hidden}
+.hl-sp button i{font-style:normal;font-weight:800;color:#8b83ad}
+.hl-sp button[aria-pressed="true"]{color:#fff;border-color:rgba(123,224,168,.5);background:rgba(123,224,168,.1)}.hl-sp button[aria-pressed="true"] i{color:#7be0a8}
+.hl-sp .hl-more{flex:0 0 auto;padding:9px 14px}
+@media (max-height:700px){.hl-sp{display:none}.hl-r svg{width:clamp(40px,12vw,48px)}}
+@media (max-height:640px){.hl{gap:6px;padding-top:calc(4px + var(--sat))}.hl-r{padding:3px 0 2px}.hl-r svg{width:38px}.hl-nh{font-size:12px}.hl-n{gap:3px}.hl-bar{height:5px}.hl-grid{gap:2px 10px}.hl-d{padding:8px 12px 9px}.hl-ds{margin-top:5px}.hl-src{font-size:11px;margin-top:5px;padding-top:5px}}
+@media (max-height:600px){.hl-src{display:none}}

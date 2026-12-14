@@ -11,6 +11,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Food table and real-burn checks
+        run: |
+          node prototype/test/calories.js
+          node prototype/test/insight.js
       - name: Install Playwright
         run: |
           npm init -y >/dev/null

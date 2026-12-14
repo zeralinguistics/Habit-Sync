@@ -1449,6 +1449,75 @@ const pin = (iso) => {
     ok(v8.errs.length === 0, 'no console errors in the 0.8 checks ' + JSON.stringify(v8.errs));
   }
 
+  /* ---------- version 0.9: the Health tab (micronutrients on one screen) and the Energy window ---------- */
+  {
+    const v9 = await mk();
+    await v9.goto(url); await v9.waitForTimeout(800);
+    await v9.evaluate(`(${seedSrc})(60)`);
+    await v9.evaluate(() => {
+      const S = HS.E.S();
+      Object.keys(S.days).forEach(k => { const d = S.days[k]; if (d.items.length) { d.items = [{ name: 'Boiled egg', meal: 'breakfast', g: 150 }, { name: 'Plain rice', meal: 'lunch', g: 500 }, { name: 'Chapati', meal: 'dinner', g: 200 }]; d.done = { breakfast: true, lunch: true, dinner: true }; } });
+      HS.E.save(); HS.ui.clearCele(); HS.ui.closeSheet(); HS.ui.tab = 'home'; HS.ui.render(true);
+    }); await v9.waitForTimeout(900);
+    await v9.evaluate(() => { HS.ui.clearCele(); document.querySelector('#ov').className = ''; });
+
+    /* easy to reach: its own tab in the dock */
+    const DK = await v9.evaluate(() => [...document.querySelectorAll('#dock button')].map(b => b.textContent.trim()));
+    ok(DK.length === 5 && DK[3] === 'Health', 'the dock has five tabs and Health is one of them (' + DK.join(', ') + ')');
+    await v9.click('#dock [data-a="tab:health"]'); await v9.waitForTimeout(700);
+    const HL = await v9.evaluate(() => {
+      const sc = document.querySelector('#screen'), dock = document.querySelector('#dock').getBoundingClientRect(), det = document.querySelector('.hl-d').getBoundingClientRect();
+      return { rings: document.querySelectorAll('.hl-r').length, cells: document.querySelectorAll('.hl-n').length, over: sc.scrollHeight - sc.clientHeight, clear: det.bottom <= dock.top + 1, sel: document.querySelectorAll('.hl-n.sel').length, sw: document.documentElement.scrollWidth <= innerWidth };
+    });
+    ok(HL.rings === 5 && HL.cells === 17, 'Health shows five area rings and all seventeen nutrients at once (' + HL.rings + ' rings, ' + HL.cells + ' bars)');
+    ok(HL.over <= 1 && HL.clear && HL.sw && HL.sel === 1, 'Health fits the screen: nothing to scroll, the detail card sits clear of the dock (' + JSON.stringify(HL) + ')');
+    await v9.setViewportSize({ width: 320, height: 560 }); await v9.waitForTimeout(400);
+    ok(await v9.evaluate(() => { const sc = document.querySelector('#screen'), dock = document.querySelector('#dock').getBoundingClientRect(), det = document.querySelector('.hl-d').getBoundingClientRect(); return sc.scrollHeight - sc.clientHeight <= 1 && det.bottom <= dock.top + 1 && document.documentElement.scrollWidth <= innerWidth; }), 'Health still fits on a small phone (320 x 560) with nothing to scroll');
+    await v9.setViewportSize({ width: 390, height: 844 }); await v9.waitForTimeout(300);
+
+    /* tap an area: its nutrients stay lit, the rest dim and the lowest of them is shown in detail */
+    await v9.click('.hl-r[data-a="harea:bones"]'); await v9.waitForTimeout(300);
+    const AR = await v9.evaluate(() => ({ dim: document.querySelectorAll('.hl-n.dim').length, on: document.querySelector('.hl-r.on') && document.querySelector('.hl-r.on').dataset.a, title: document.querySelector('.hl-dh b').textContent, bones: ['ca', 'vd', 'mg', 'vk'].map(k => HS.RDA.find(r => r.k === k).t) }));
+    ok(AR.dim === 13 && AR.on === 'harea:bones' && AR.bones.indexOf(AR.title) >= 0, 'tapping Bones lights its four nutrients and dims the other thirteen (' + AR.dim + ' dim, detail: ' + AR.title + ')');
+    await v9.click('.hl-r[data-a="harea:bones"]'); await v9.waitForTimeout(200);
+    ok(await v9.evaluate(() => document.querySelectorAll('.hl-n.dim').length === 0), 'tapping the area again clears the filter');
+    await v9.click('.hl-n[data-a="hnut:fe"]'); await v9.waitForTimeout(300);
+    ok(await v9.evaluate(() => /Iron/.test(document.querySelector('.hl-dh b').textContent) && /Target/.test(document.querySelector('.hl-ds').textContent)), 'tapping a nutrient opens its detail: average, today, what is left and the target');
+    await v9.click('[data-a="hmode:today"]'); await v9.waitForTimeout(300);
+    ok(await v9.evaluate(() => /today so far/.test(document.querySelector('.hl-top small').textContent) && document.querySelector('.hl-seg [aria-pressed="true"]').dataset.a === 'hmode:today'), 'the Today switch shows today so far');
+    await v9.click('[data-a="hmode:week"]'); await v9.waitForTimeout(200);
+    const sp0 = await v9.evaluate(() => HS.E.suppTaken('d3k2'));
+    await v9.click('.hl-sp [data-a="hsupp:d3k2"]'); await v9.waitForTimeout(300);
+    ok(await v9.evaluate(() => HS.E.suppTaken('d3k2')) !== sp0 && await v9.evaluate(() => document.querySelector('.hl-sp [data-a="hsupp:d3k2"]').getAttribute('aria-pressed') === String(HS.E.suppTaken('d3k2'))), 'a supplement can be ticked right on the Health screen');
+    ok(await v9.evaluate(() => !/estimate|draft|accura|IFCT|physio|approximate|disclaimer/i.test(document.querySelector('#screen').textContent)), 'the Health screen has no caveat words');
+    await v9.click('.hl-sp [data-a="nutri"]'); await v9.waitForTimeout(500);
+    ok(await v9.evaluate(() => document.querySelector('#sheet').classList.contains('on') && /Nutrition today/.test(document.querySelector('#shT').textContent)), 'the "All" button still opens the full nutrition list');
+    await v9.evaluate(() => HS.ui.closeSheet()); await v9.waitForTimeout(300);
+    await v9.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); HS.ui.act.health(); }); await v9.waitForTimeout(400);
+    ok(await v9.evaluate(() => HS.ui.tab === 'health' && !!document.querySelector('.hl')), 'the Health action opens the tab from anywhere');
+
+    /* the Energy window: what you really burn */
+    await v9.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await v9.waitForTimeout(500);
+    const kcal0 = await v9.evaluate(() => HS.E.cfg().kcal);
+    await v9.click('.hx-en'); await v9.waitForTimeout(600);
+    const EN = await v9.evaluate(() => { const t = document.querySelector('#sheet').textContent, m = HS.E.tdee(); return { burn: /YOUR REAL BURN/.test(t), weeks: /Week by week/.test(t), flat: /When the scale stands still/.test(t), rows: document.querySelectorAll('.ix-wk').length, ready: m.ready, est: m.est, floor: Math.round(HS.E.bmr(m.trend) * 1.15), conf: m.conf }; });
+    ok(EN.burn && EN.weeks && EN.flat && EN.rows >= 4 && EN.ready, 'the Energy window shows your real burn, the weeks and the flat-scale reading (' + EN.rows + ' weeks, ' + EN.conf + ')');
+    ok(EN.est >= EN.floor - 5 && EN.est <= 4000, 'the real burn is believable: ' + EN.est + ' kcal, above resting energy ' + EN.floor);
+    ok(await v9.evaluate(() => HS.E.cfg().kcal) === kcal0, 'reading your burn never changes the daily target');
+    ok(await v9.evaluate(() => !/estimate|draft|accura|IFCT|physio|approximate|disclaimer|eat it back/i.test(document.querySelector('#sheet').textContent)), 'the Energy window has no caveat words');
+    await v9.evaluate(() => HS.ui.closeSheet()); await v9.waitForTimeout(300);
+
+    /* a flat scale asks what is going on, and the answers are kept */
+    await v9.evaluate(() => { const S = HS.E.S(); Object.keys(S.weights).forEach((k, i) => { S.weights[k] = 80 + Math.sin(i * 1.7) * .2; }); S.cfg.camp = false; HS.E.save(); HS.ui.render(true); }); await v9.waitForTimeout(400);
+    await v9.click('.hx-en'); await v9.waitForTimeout(600);
+    const FL = await v9.evaluate(() => ({ chips: document.querySelectorAll('.ix-qs .chk').length, flat: HS.E.plateau().flat, text: document.querySelector('#sheet').textContent }));
+    ok(FL.flat && FL.chips === 5 && /flat for two weeks/.test(FL.text), 'a flat scale shows the five questions (' + FL.chips + ')');
+    await v9.click('.ix-qs [data-a="plq:sleep"]'); await v9.waitForTimeout(400);
+    ok(await v9.evaluate(() => !!HS.E.S().insight.q && !!HS.E.S().insight.q.sleep && /Short sleep and stress hold water/.test(document.querySelector('#sheet').textContent) && document.querySelector('[data-a="plq:sleep"]').getAttribute('aria-pressed') === 'true'), 'a ticked question is kept and adds its plain explanation');
+    ok(await v9.evaluate(() => !/\b(fat|lazy|ugly|weak)\b/i.test(document.querySelector('#sheet').textContent) && !/in \d+ (days|weeks)/.test(document.querySelector('#sheet').textContent)), 'no body words and no promised timeline in the plateau text');
+    ok(v9.errs.length === 0, 'no console errors in the 0.9 checks ' + JSON.stringify(v9.errs));
+  }
+
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   await b.close();
   process.exit(failed ? 1 : 0);

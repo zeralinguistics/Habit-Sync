@@ -161,11 +161,12 @@ U.act.close=U.closeSheet;
 U.keepScroll=function(fn){const y=$('#shBody').scrollTop;fn();$('#shBody').scrollTop=y};
 
 /* ---------------- navigation and rendering ---------------- */
-const TABS=['home','armory','path','forge'];
+const TABS=['home','armory','path','health','forge'];
 U.render=function(anim){
   F.applyTheme();
   /* a plain re-render (after logging something) must not replay the whole entrance; only tab switches and boot do */
   $('#screen').classList.toggle('quiet',!anim);
+  $('#screen').classList.toggle('hlx',U.tab==='health');   /* the Health screen fills the space above the dock and never scrolls */
   const v=U.views[U.tab];if(v)v();
   const idx=TABS.indexOf(U.tab),S=E.S();
   document.querySelectorAll('#dock button').forEach((b,i)=>{b.setAttribute('aria-selected',i===idx)});
