@@ -137,16 +137,15 @@ A.help=function(){
   const S=E.S(),c=S.cfg,pl=E.plan();
   const sec=(t,b)=>`<div class="sec">${t}</div><div class="hp2">${b}</div>`;
   U.openSheet('How it works',
-    sec('XP and levels','Everything you do earns <b>XP</b>: a weigh-in, a finished plate, a workout, rehab, water, sleep, a cleared day. XP builds your level. Level 2 needs 200 XP and every level after that needs a little more. A new <b>rank</b> (E, D, C, B, A, S) arrives every six levels: D at level 6 (5,000 XP), then C, B, A, and S at level 30. Steady play reaches A around the end of the campaign. Early levels come fast so you feel progress. Later ones are earned.')+
-    sec('Quests and clearing the day','Each day has quests: weigh-in with last night\u2019s sleep, three meals, a workout (or rest), rehab, protein. One score runs through the whole app, the <b>six pillars</b>: <b>check-in</b>, <b>fuel</b> (two meals logged), <b>protein</b>, <b>move</b> (train, or on a rest day a walk, rehab or 6,000 steps), <b>rehab</b> and <b>water</b>. The same pillars light your streak flame and fill the tally when you clear the day. Three or more is a good day. Clearing pays a bonus when your calories land inside the window and opens a chest: common, rare for 3 or 4 pillars, epic for 5 or 6.')+
+    sec('XP and levels','Everything you do earns <b>XP</b>: a weigh-in, a finished plate, a workout, rehab, water, sleep, a lit day. XP builds your level. Level 2 needs 200 XP and every level after that needs a little more. A new <b>rank</b> (E, D, C, B, A, S) arrives every six levels: D at level 6 (5,000 XP), then C, B, A, and S at level 30. Steady play reaches A around the end of the campaign. Early levels come fast so you feel progress. Later ones are earned.')+
+    sec('The six pillars','Each day has six pillars: <b>check-in</b> (weigh-in with last night\u2019s sleep), <b>fuel</b> (two meals logged), <b>protein</b>, <b>move</b> (train, or on a rest day a walk, rehab or 6,000 steps), <b>rehab</b> and <b>water</b>. Light your daily goal (3, 4 or 5 of them) and the day is lit. The day settles by itself at '+(c.dayStart==null?3:c.dayStart)+' am. Three lit pillars open the day\u2019s chest.')+
     sec('Real penalties','Skipping a session with no pain costs XP and gives you <b>fatigue</b>: XP gains are halved and your level is locked until you train. Missing a planned session without opening the app is punished when you come back. <b>Pain days are never punished</b>, and you get <b>one rest pass a week</b>. Strictness (Chill, Standard, Hard) is in Settings, under Rules and teasing.')+
     sec('Plates and stars','Every finished plate gets up to three stars: one for logging it, one for 25 g of protein or more, one for balance (a veg side, no sugar, not more than half your day\u2019s calories). Stars pay XP. Sugar and outside food cost a little XP, on purpose.')+
-    sec('Bonus quests','Under the daily quests sit three small extras: one ticks itself from your data (like logging all three meals), two you tick yourself (a short walk, ten slow breaths). They are optional and skipping them costs nothing. Finish all three and the day\u2019s chest goes up a tier. Thirty bonus quests earn a title.')+
-    sec('Streaks and goals','Five weekly goals are picked fresh every Monday. Streaks pay milestone rewards at 3, 7, 14, 30 and 60 days. Training streaks skip rest days and pain days. The clear streak forgives one off day, because never missing <i>twice</i> is the rule that works.')+
+    sec('Streaks','A lit day adds to your streak. You can miss two days in any seven and the streak keeps going; the third ends it. Pain days and your rest day are protected. Streaks pay milestone rewards at 3, 7, 14, 30 and 60 days.')+
     sec('Gates, bosses and realms','You are going from '+S.startW+' kg to '+c.goalW+' kg in '+pl.gates.length+' gates of '+c.gateStep+' kg of <i>trend</i>. Every fourth kilo is a <b>boss gate</b>: it opens a new realm that changes the colours, backdrop and weather of the whole app, unlocks gear, lowers your daily calories a little, and starts a <b>camp week</b> at maintenance so you recover before the next push.')+
     sec('Gear','Gear is never bought. It unlocks when you do the work, and the closest unlock is always shown on the Hunter tab. Wear whatever you have earned.')+
     sec('Rehab','Rehab comes from your physio\u2019s list, spread over the training cycle. The guided session shows one move at a time with a moving outline and a hold timer. Your pain check-in sets a traffic light: green carries on, amber holds the strength work back, red keeps it gentle and tells you to message your physio.')+
-    sec('Your data','Everything is stored on this phone only. Save a backup file now and then from Backup and data in Settings. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart==null?3:c.dayStart)+' am, so clearing it after midnight still counts for yesterday.'),
+    sec('Your data','Everything is stored on this phone only. Save a backup file now and then from Backup and data in Settings. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart==null?3:c.dayStart)+' am, so a meal logged after midnight still counts for yesterday.'),
     '<button class="btn" data-a="close">Got it</button>');
 };
 
@@ -246,6 +245,7 @@ A.undo=function(b,el){
 A.reset=function(v,b){
   if(!armed(b,'Reset everything','Tap again to erase everything'))return;
   E.reset();U.tab='home';F.applyTheme();U.render(true);U.sys('Everything cleared. You can undo this in Backup and data.','');
+  setTimeout(()=>{if(!E.S().welcomed&&!U.sh)U.welcome()},400);   /* a fresh start begins with the welcome, as on a new phone */
 };
 document.addEventListener('input',e=>{
   const t=e.target;

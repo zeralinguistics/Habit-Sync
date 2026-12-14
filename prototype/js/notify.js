@@ -4,7 +4,7 @@
 'use strict';
 const HS=window.HS=window.HS||{};
 const E=HS.E,N=HS.notify={};
-N.DEFAULT={weigh:'08:00',lunch:'13:00',dinner:'20:00',rehab:'18:30',spark:'21:00',clear:'21:30',water:'16:00'};
+N.MSG=null;N.DEFAULT={weigh:'08:00',lunch:'13:00',dinner:'20:00',rehab:'18:30',spark:'21:00',clear:'21:30',water:'16:00'};
 const LN=()=>HS.native&&HS.native.plugin('LocalNotifications');
 N.available=()=>!!(HS.native&&HS.native.native()&&LN());
 const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water'];   /* new slots go at the end: a slot's place is part of its reminder id */
@@ -15,8 +15,8 @@ const MSG={
   lunch:{nice:['Lunch window is open. Build the plate, protein first.','Log lunch while it is fresh. Takes ten seconds.','Fuel up. Three stars means protein and a veg side.'],
     playful:['Lunch will not log itself. Tap, tap, plate.','Your protein target is hungry. Feed it.','Skipped meals get logged too. The System sees everything.'],
     savage:['Lunch is open. Your protein target will not fill on vibes.','Log it or admit you ate air.','The mess has food. You have a phone. Connect the two.']},
-  dinner:{nice:['Dinner window is open. Log it, then wind the day down.','Close the protein gap tonight: eggs, soya or chicken.','Log dinner now and the day is almost cleared.'],
-    playful:['Dinner time. Plates do not log themselves.','Final meal of the day. Make it count, then clear the day.','The protein bar is a little short. Dinner can fix that.'],
+  dinner:{nice:['Dinner window is open. Log it, then wind the day down.','Close the protein gap tonight: eggs, soya or chicken.','Log dinner now and today is almost lit.'],
+    playful:['Dinner time. Plates do not log themselves.','Final meal of the day. Make it count.','The protein bar is a little short. Dinner can fix that.'],
     savage:['Dinner is the last chance to hit your protein. Do not waste it.','Another day, another plate you pretend to remember. Log it.','Eat, then log. In that order. Both.']},
   rehab:{nice:['Ten minutes of rehab now means a healthier knee later.','Rehab time. Gentle and steady wins.','Your back and knee asked for their daily session.'],
     playful:['Rehab: boring work, legendary results. Start the guided session.','Your knee wrote you a polite reminder. Start rehab.','Healing is a quest too. Cleared one move at a time.'],
@@ -31,6 +31,7 @@ const MSG={
     playful:['Your bottle called. It misses you.','Water pillar, still waiting. One tap per glass.','Hydration quest: drink, tap, done.'],
     savage:['The water target will not drink itself.','Your bottle is full and your log is empty. Fix one of them.','Drink a glass. Then tap. That is the whole quest.']}
 };
+N.MSG=MSG;
 const SPARK_GEN={nice:['Your streak is waiting for tonight. A couple of pillars and today is lit.','Light today before it ends: a meal logged, water, a weigh-in.'],playful:['Your flame is flickering. Light it before the day ends.','The streak is looking at the clock. So should you.'],savage:['Streaks end quietly, at night, when nobody is watching. Be watching.','Light the day. The flame does not care about your excuses.']};
 const pick=(arr,seed)=>arr[seed%arr.length];
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};

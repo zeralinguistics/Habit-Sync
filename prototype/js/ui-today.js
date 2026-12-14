@@ -48,7 +48,7 @@ const JNAME={knee:'knee',shoulder:'shoulder',wrist:'wrist',back:'back',recovery:
 function dayLine(){
   const d=E.day(),plan=E.planFor(),rest=plan==='Rest'&&!d.sess,sess=d.sess||plan,rp=E.rehabProgress(),jn=JNAME[E.jointRegion()];
   const lifts=(HS.SESSION_PICKS[sess]||[]).length;
-  if(d.workout==='done')return{t:sess,s:rp.ok?'Session and rehab done':'Done. Cooldown next'};
+  if(d.workout==='done')return{t:sess,s:d.reh&&d.reh.done?'Session and rehab done':'Done. Cooldown next'};
   if(d.workout==='pain')return{t:sess,s:'Pain day. No penalty'};
   if(d.workout==='pass')return{t:sess,s:'Rest day taken'};
   if(d.workout==='lazy')return{t:sess,s:'Marked as skipped'};
@@ -108,9 +108,9 @@ U.views.home=function(){
     <section class="hx-sheet rise" style="--i:2"><div class="hx-grab"></div>
       <div class="hx-day"><small>TODAY</small><b>${esc(line.t)}</b><em>${esc(line.s)}</em>${E.canReopen()?'<button class="hx-undo" data-a="reopen">Take it back</button>':''}</div>
       <button class="hx-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span>${esc(cta.l)}</span><i>${esc(cta.r)}</i></button>
+      <div class="hx-chips">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealOpen(),meals>=2,meals+'/3','Meals')}${chip('node:protein',d.pAward,Math.round(tot.p),'Protein g')}${chip('water',d.waterHit,(wt/1000).toFixed(1),'Water L')}</div>
       ${quickMessBtn(mv)}
       ${E.chestReady()?'<button class="hx-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path d="M30 26v12h4V26" class="b"/></svg><span>Today\u2019s chest is ready</span><i>OPEN</i></button>':''}
-      <div class="hx-chips">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealOpen(),meals>=2,meals+'/3','Meals')}${chip('node:protein',d.pAward,Math.round(tot.p),'Protein g')}${chip('water',d.waterHit,(wt/1000).toFixed(1),'Water L')}</div>
       <button class="hx-act" data-a="activity">+ Badminton, swimming or a walk${E.actMin(d)?' · '+E.actMin(d)+' min today':''}</button>
       <button class="hx-en" data-a="energy" aria-label="Energy: eaten ${fmt(en.eaten)}, burned ${fmt(en.out)}, gap ${fmt(gap)}">
         <div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'−':'+'}${fmt(Math.abs(gap))}</b></div></button>
@@ -133,6 +133,8 @@ A.reopen=function(v){
   if(E.reopenDay(k)){F.play('quest');U.sys('Taken back. The day is open again.','good',true);if(U.sh)U.closeSheet();else U.render()}
 };
 
+/* the sound button floats over the screen, so it steps aside once the screen is scrolled */
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.id==='screen')document.body.classList.toggle('scrolled',t.scrollTop>24)},true);
 /* ---------------- water: a tap adds 250 ml, with an undo ---------------- */
 let barT=null;
 U.undoToast=function(msg,fn){
@@ -146,7 +148,7 @@ A.water=function(){
   const hit=E.addWater(250);
   if(hit){U.sys(U.hype('water')+' Water target done.','good',true);F.burstCenter(40,['#7fe3ff','#ffffff','#3aa8ff'])}
   F.play('tick',80);F.vib(8);
-  U.undoToast('+250 ml water',()=>{E.addWater(-250);U.render()});
+  U.undoToast('+250 ml water \u00B7 '+((E.day().water||0)/1000).toFixed(2)+' L today',()=>{E.addWater(-250);U.render()});
   U.render();
 };
 A.waterUndo=function(){E.addWater(-250);F.play('tick',60);U.render()};

@@ -30,7 +30,7 @@ U.plateSheet=function(meal,tab){
       <div class="rows" id="rows"></div></div></div>`,
     `<button class="btn" data-a="mealDone">Done</button><button class="link" data-a="mealSkip" id="mSkip">Skip this meal</button>`,{full:true,col:true});
   /* the meal switcher sits in the header in place of the title, so it costs the plate no height */
-  $('#sheet .shh h2').insertAdjacentHTML('afterend',`<div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}">${cap(m)}${E.day().done[m]?' \u2713':E.day().skip[m]?' \u2013':''}</button>`).join('')}</div>`);
+  $('#sheet .shh h2').insertAdjacentHTML('afterend',`<div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}" aria-label="${cap(m)}">${m==='breakfast'?'<span class="pm-l">Breakfast</span><span class="pm-s">B\u2019fast</span>':cap(m)}${E.day().done[m]?' \u2713':E.day().skip[m]?' \u2013':''}</button>`).join('')}</div>`);
   $('#sheet').classList.add('pm');
   $('#mSkip').hidden=meal==='snack'||items().length>0||!!E.day().done[meal];
   drawRows();drawPlate();drawStage(true);
@@ -249,7 +249,7 @@ A.mAdd=function(){
 };
 A.customOpen=function(){const q=(U.sh&&U.sh.q||'').split(/,|\+|\band\b/i).pop(),r=E.parsePart(q);U.customSheet({name:r&&r.name?cap(r.name):''})};
 A.ptab=function(v){const sh=U.sh;if(!sh||sh.type!=='plate')return;sh.tab=v;sh.q='';$('#mIn').value='';F.play('tick',140);drawRows()};
-A.edit=function(v){const sh=U.sh;if(!sh||sh.type!=='plate')return;sh.edit=(sh.edit===+v)?-1:+v;F.play('pick');drawPlate();drawStage();const ed=$('#ed');if(sh.edit>=0&&ed&&ed.scrollIntoView)ed.scrollIntoView({block:'nearest'})};
+A.edit=function(v){const sh=U.sh;if(!sh||sh.type!=='plate')return;sh.edit=(sh.edit===+v)?-1:+v;F.play('pick');drawPlate();drawStage();const ed=$('#ed .edq')||$('#ed');if(sh.edit>=0&&ed&&ed.scrollIntoView)ed.scrollIntoView({block:'nearest'})};   /* the editor's buttons come into view */
 A.edClose=function(){U.sh.edit=-1;drawPlate();drawStage()};
 A.gx=function(v){
   const sh=U.sh,it=E.day().items[sh.edit];if(!it)return;
@@ -734,7 +734,8 @@ function guideNext(){
   const sh=U.sh,g=sh.g;stopHold();
   g.i++;g.set=0;
   if(g.i>=g.list.length){
-    sh.tab='today';sh.g=null;F.play('quest');F.vib([30,40,60]);F.burstCenter(60);
+    sh.tab='today';sh.g=null;F.vib([30,40,60]);
+    if(!U.settleRehab(sh)){F.play('quest');F.burstCenter(60)}
     renderRehab();
     U.sys('Session complete. Log how it felt, then finish.','good',true);
     setTimeout(()=>{const c=$('#checkin');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},300);
@@ -776,14 +777,22 @@ A.rehabFinish=function(){
   if(!pr.done){U.sys('Tick at least one move, or close this window.','bad');return}
   r.n=pr.done;
   if(pr.ok&&!r.done){
-    r.done=true;E.addAura(U.rehabAura(pr.done));E.stat('SNS',2);E.save();E.emit('rehab',{n:pr.done});
-    U.justRow='rehab';F.play('quest');U.closeSheet();
-    U.sys(U.hype('rehab')+' '+pr.done+' of '+pr.total+' moves.','good',true);F.burstCenter(40);
+    U.settleRehab(sh);U.closeSheet();
   }else if(pr.ok){
     E.save();U.closeSheet();U.sys('Rehab updated: '+pr.done+' of '+pr.total+' moves.','good',true);
   }else{
     E.save();U.closeSheet();U.sys('Saved '+pr.done+' of '+pr.total+'. Finish at least '+Math.ceil(pr.total*.8)+' to clear the rehab quest.','');
   }
+};
+/* the rehab day counts as soon as enough moves are done: at the end of the guided session, on Finish, or when the sheet is closed */
+U.settleRehab=function(sh){
+  if(!sh||sh.type!=='rehab')return false;
+  const pr=E.rehabProgress();if(!pr.ok)return false;
+  const r=rehRec();if(r.done)return false;
+  r.n=pr.done;r.done=true;E.addAura(U.rehabAura(pr.done));E.stat('SNS',2);E.save();E.emit('rehab',{n:pr.done});
+  U.justRow='rehab';F.play('quest');
+  U.sys(U.hype('rehab')+' '+pr.done+' of '+pr.total+' moves.','good',true);F.burstCenter(40);
+  return true;
 };
 function weekPlanHtml(){
   const w=E.rehabWeek(),td=E.dkey();
@@ -845,12 +854,12 @@ function renderWeigh(){
   const sh=U.sh,d=E.day();
   U.openSheet('Morning check-in',
     `<div class="wnum"><button data-a="wd" aria-label="Down 0.1">−</button><input id="wIn" type="number" step="0.1" inputmode="decimal" value="${wVal.toFixed(1)}" aria-label="Weight in kg"><button data-a="wu" aria-label="Up 0.1">+</button></div>
-    ${d.hWeight&&!d.weighed?`<button class="chipbtn" data-a="useHW"><b>Samsung Health has ${d.hWeight.toFixed(1)} kg</b><span>Use this reading</span></button>`:''}
+    ${d.hWeight&&!d.weighed?`<button class="chipbtn" data-a="useHWt"><b>Samsung Health has ${d.hWeight.toFixed(1)} kg</b><span>Use this reading</span></button>`:''}
     <div class="sec">Last night’s sleep</div>
     <div class="stp"><span>Hours slept<small id="slpn">${sleepNote(sh.sleep)}</small></span><div class="c"><button class="sbtn" data-a="slp:-0.5" aria-label="Less sleep">−</button><i class="slpv" id="slpv">${sh.sleep.toFixed(1)}</i><button class="sbtn" data-a="slp:0.5" aria-label="More sleep">+</button></div></div>`,
     '<button class="btn" data-a="wSave">Save</button>');
 }
-A.useHW=function(){const d=E.day();if(!d.hWeight)return;const i=$('#wIn');i.value=d.hWeight.toFixed(1);wVal=d.hWeight;F.play('pick');F.vib(8)};
+A.useHWt=function(){const d=E.day();if(!d.hWeight)return;const i=$('#wIn');if(!i)return;i.value=d.hWeight.toFixed(1);wVal=d.hWeight;F.play('pick');F.vib(8)};
 A.slp=function(v){const sh=U.sh;sh.sleep=Math.max(0,Math.min(14,Math.round((sh.sleep+parseFloat(v))*2)/2));sh.touched=true;F.play('tick',sh.sleep*30);F.vib(5);$('#slpv').textContent=sh.sleep.toFixed(1);$('#slpn').textContent=sleepNote(sh.sleep)};
 A.wd=A.wu=function(v,b){
   const i=$('#wIn');let x=parseFloat(i.value)||wVal;
@@ -864,9 +873,10 @@ A.wSave=function(){
   const gap=prevK.length?Math.max(1,E.daysBetween(prevK[prevK.length-1],E.dkey())):1,limit=Math.min(10,3+Math.max(0,gap-3)*.3);
   if(Math.abs(x-last)>limit&&sh.confirmed!==x){sh.confirmed=x;F.play('shake');U.sys('That is '+Math.abs(x-last).toFixed(1)+' kg '+(x<last?'below':'above')+' your last reading ('+last.toFixed(1)+'). Tap Save again if it is right.','bad');return}
   const r=E.logWeight(x);
-  if(sh.touched)E.logSleep(sh.sleep);
+  const sl=sh.touched||E.day().sleep==null;   /* the hours on screen are saved, touched or not */
+  if(sl)E.logSleep(sh.sleep);
   U.justRow='weigh';F.vib([20,30,30]);U.closeSheet();
-  if(!r.cleared)U.sys('Logged '+x.toFixed(1)+' kg. Trend '+r.trend.toFixed(1)+' kg.'+(sh.touched&&sh.sleep>=7?' '+U.hype('sleep'):''),'',true);
+  if(!r.cleared)U.sys('Logged '+x.toFixed(1)+' kg. Trend '+r.trend.toFixed(1)+' kg.'+(sl&&sh.sleep>=7?' '+U.hype('sleep'):''),'',true);
 };
 U.closeDaySheet=function(){
   U.sh={type:'close'};

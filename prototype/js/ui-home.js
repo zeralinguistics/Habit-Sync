@@ -122,7 +122,7 @@ function bubbleLine(){
   if(d.closed)return{t:U.say('hype','clear'),tone:'good'};
   if(nu&&nu.p.pct>=.6)return{t:'Close: '+nu.p.text+' ('+nu.p.have+'/'+nu.p.need+') unlocks '+nu.it.name+'.',tone:'info'};
   const hr=Math.floor(E.nowMin()/60)%24,nm=E.cfg().name||'Hunter';
-  const g=hr<5?'Up this late, '+nm+'? Sleep is a quest too.':hr<12?'Morning, '+nm+'. Scale first, then food.':hr<17?'Afternoon, '+nm+'. Keep the quests moving.':hr<21?'Evening, '+nm+'. Finish strong.':'Night, '+nm+'. Clear the day and rest.';
+  const g=hr<5?'Up this late, '+nm+'? Sleep is a quest too.':hr<12?'Morning, '+nm+'. Scale first, then food.':hr<17?'Afternoon, '+nm+'. Keep the quests moving.':hr<21?'Evening, '+nm+'. Finish strong.':'Night, '+nm+'. Sleep is the last quest.';
   return{t:g,tone:'info'};
 }
 U.bubbleLine=bubbleLine;

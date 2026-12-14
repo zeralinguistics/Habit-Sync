@@ -158,9 +158,9 @@ U.closeSheetQuiet=function(){U.hideSheet();popHist()};
 window.addEventListener('popstate',()=>{
   if(skipPop>0){skipPop--;if(!skipPop&&pushWait){pushWait=false;doPush()}return}
   if(backT){clearTimeout(backT);backT=null;return}
-  if(histOpen){histOpen=false;if(U.settlePlate)U.settlePlate(U.sh);U.hideSheet();U.render()}
+  if(histOpen){histOpen=false;if(U.settlePlate)U.settlePlate(U.sh);if(U.settleRehab)U.settleRehab(U.sh);U.hideSheet();U.render()}
 });
-U.act.close=function(){if(U.settlePlate)U.settlePlate(U.sh);U.closeSheet()};
+U.act.close=function(){if(U.settlePlate)U.settlePlate(U.sh);if(U.settleRehab)U.settleRehab(U.sh);U.closeSheet()};
 U.keepScroll=function(fn){const y=$('#shBody').scrollTop;fn();$('#shBody').scrollTop=y};
 
 /* ---------------- navigation and rendering ---------------- */

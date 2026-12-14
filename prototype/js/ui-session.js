@@ -37,9 +37,10 @@ function render(){
   }
   /* done: the cooldown is next */
   if(d.workout==='done'||sh.step==='offer'){
+    const rd=!!(d.reh&&d.reh.done);
     U.openSheet(sess+' done',`<div class="ss-state"><h1>${esc(d.sess||sess)}</h1><p>Session done.</p>
-      <div class="ss-path">${nodeHtml('✓','Lifts','Done',true)}${nodeHtml(rp.ok?'✓':'2','Cooldown',rp.ok?'Done. Rehab lit your day':JN[jr]+' rehab, about '+Math.max(8,Math.round(rp.total*2.4))+' min',rp.ok)}${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}</div></div>`,
-      rp.ok?'<button class="btn ghost" data-a="close">Close</button>':'<button class="btn" data-a="cooldown:full">Start cooldown</button><button class="btn ghost" data-a="cooldown:quick">Just the daily block</button>');
+      <div class="ss-path">${nodeHtml('✓','Lifts','Done',true)}${nodeHtml(rd?'✓':'2','Cooldown',rd?'Done. Rehab lit your day':JN[jr]+' rehab, about '+Math.max(8,Math.round(rp.total*2.4))+' min',rp.ok)}${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}</div></div>`,
+      rd?'<button class="btn ghost" data-a="close">Close</button>':'<button class="btn" data-a="cooldown:full">Start cooldown</button><button class="btn ghost" data-a="cooldown:quick">Just the daily block</button>');
     return;
   }
   /* a rest day */

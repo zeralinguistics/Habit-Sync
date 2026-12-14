@@ -41,6 +41,7 @@ function renderStreak(){
      <div class="hint" style="margin-top:6px">${met>=goal?'Today is lit. See you tomorrow.':met+' of '+goal+' pillars lit today'}</div>
      <div class="sec">Today’s pillars</div>
      <div class="pils">${pil.map(p=>`<button class="pil${p.met?' on':''}" data-a="pil:${p.id}" aria-label="${esc(p.t+', '+(p.met?'done':p.s))}"><span class="pili">${p.met?IC.check:IC[p.ic]}</span><b>${p.t}</b><small>${esc(p.s)}</small></button>`).join('')}</div>
+     ${(E.day().water||0)>0?'<button class="link wless" data-a="pwaterless">Take 250 ml of water back</button>':''}
      <div class="sec">Your daily goal</div>
      <div class="seg2 full">${E.SPARK_GOALS.map(g=>`<button data-a="sgoal:${g}" aria-pressed="${goal===g}">${({3:'Easy',4:'Steady',5:'Hard'})[g]} · ${g}</button>`).join('')}</div>
      <div class="sec">${mg.title}</div>
@@ -53,6 +54,8 @@ function renderStreak(){
     '<button class="btn" data-a="goalsOpen">Goals and rewards</button>',{full:true});
 }
 A.streaks=function(){F.play('nav');U.streakSheet()};
+/* water logged by mistake can be taken back after the Undo bar has gone */
+A.pwaterless=function(){E.addWater(-250);F.play('tick',60);F.vib(6);U.keepScroll(renderStreak)};
 A.sgoal=function(v){E.cfg().sparkGoal=+v;E.save();F.play('pick');U.keepScroll(renderStreak)};
 A.smonth=function(v){monthOff=Math.min(0,monthOff+ +v);F.play('tick',120);U.keepScroll(renderStreak)};
 /* a pillar row opens the task behind it */

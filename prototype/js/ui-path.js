@@ -256,7 +256,7 @@ A.energyFromReport=function(){U.closeSheetQuiet();A.energy()};
 A.report=function(){F.play('nav');U.reportSheet()};
 A.shareWeek=function(){
   const S=E.S(),r=E.report(),L=E.lv(),tr=E.trend(),n=S.cfg.name||'Hunter';
-  const t=n+' \u00B7 Level '+L.L+' (rank '+L.rank+') \u00B7 '+tr.toFixed(1)+' kg ('+(tr<=S.startW?'\u2212':'+')+Math.abs(S.startW-tr).toFixed(1)+' since the start)\nThis week: '+r.workouts+' workouts, '+r.rehab+' rehab days, protein hit '+r.protein+' days, water '+r.water+' days.\nClear streak: '+E.streak('clear')+' days. Gates cleared: '+S.gates.length+' of '+E.ladder().length+'.';
+  const t=n+' \u00B7 Level '+L.L+' (rank '+L.rank+') \u00B7 '+tr.toFixed(1)+' kg ('+(tr<=S.startW?'\u2212':'+')+Math.abs(S.startW-tr).toFixed(1)+' since the start)\nThis week: '+r.workouts+' workouts, '+r.rehab+' rehab days, protein hit '+r.protein+' days, water '+r.water+' days.\nDaily streak: '+E.sparkInfo().n+' days. Gates cleared: '+S.gates.length+' of '+E.ladder().length+'.';
   if(navigator.share){navigator.share({title:'My week on Habit Sync',text:t}).catch(()=>{});return}
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');
 };

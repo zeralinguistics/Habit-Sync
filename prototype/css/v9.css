@@ -248,3 +248,12 @@
 /* round 2: the plate, the editor, search and the food list scroll together, so a full plate never pushes them off the sheet */
 .pl .pscroll{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
 .pl .pscroll .rows{flex:none;overflow:visible;min-height:auto}
+/* the parts of the scrolling plate keep their own height (the tabs were squeezed flat on small phones) */
+.pl .pscroll>*{flex:none}
+.pm-s{display:none}
+@media (max-width:360px){.pm-l{display:none}.pm-s{display:inline}}
+/* the mess plate shortcut stays on one line; the details give way first */
+.hx-qm{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.hx-qm b{flex:none}.hx-qm span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wless{display:block;margin:8px auto 0;font-size:13px}
+.scrolled .strip{opacity:0;pointer-events:none}.scrolled .strip button{pointer-events:none}.strip{transition:opacity .2s}

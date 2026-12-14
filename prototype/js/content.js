@@ -128,7 +128,7 @@ HS.VOICE={
    "[SYSTEM] Training complete. Your muscles are filing a thank-you note.",
    "Another brick in the monarch's castle. Keep stacking.",
    "You showed up. Most people only plan to.",
-   "Strength stat rising. The mirror can catch up later.",
+   "Strength stat rising. Rep by rep.",
    "Sweat logged. The System approves.",
    "That was a dungeon clear. Loot: strength, discipline and a better night's sleep.",
    "S-rank behaviour. Training on a day you did not feel like it counts double.",

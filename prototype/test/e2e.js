@@ -323,7 +323,7 @@ const pin = (iso) => {
   await clr(pg);
 
   /* ---------- the voice never mentions the body ---------- */
-  const bad = await pg.evaluate(() => { const all = []; const walk = o => { if (Array.isArray(o)) o.forEach(x => typeof x === 'string' ? all.push(x) : walk(x)); else if (o && typeof o === 'object') Object.values(o).forEach(walk); }; walk(HS.VOICE); return all.filter(t => /\b(fat|ugly|obese|chubby|belly|gut|flab|pig|lard|overweight|skinny|weak|lazy)\b/i.test(t)); });
+  const bad = await pg.evaluate(() => { const all = []; const walk = o => { if (Array.isArray(o)) o.forEach(x => typeof x === 'string' ? all.push(x) : walk(x)); else if (o && typeof o === 'object') Object.values(o).forEach(walk); }; walk(HS.VOICE); if (HS.notify && HS.notify.MSG) walk(HS.notify.MSG); return all.filter(t => /\b(mirror|fat|ugly|obese|chubby|belly|gut|flab|pig|lard|overweight|skinny|weak|lazy)\b/i.test(t)); });
   ok(bad.length === 0, 'none of the ' + await pg.evaluate(() => { let n = 0; const w = o => { if (Array.isArray(o)) o.forEach(x => typeof x === 'string' ? n++ : w(x)); else if (o && typeof o === 'object') Object.values(o).forEach(w); }; w(HS.VOICE); return n; }) + ' voice lines mention the body or call you names ' + JSON.stringify(bad));
 
   /* ---------- streaks, goals and unlock rules on seeded history ---------- */
@@ -1622,9 +1622,32 @@ const pin = (iso) => {
     ok(await r1.evaluate(() => document.querySelector('#undoBar').getBoundingClientRect().height < 56), 'the Undo bar stays one line on a 320 px phone');
     await r1.evaluate(() => { HS.ui.act.undoDo(); const E = HS.E; E.addMessPlate('breakfast'); E.addFood('Chapati', 80, 'breakfast'); E.addFood('Boiled egg', 100, 'breakfast'); HS.ui.plateSheet('breakfast'); }); await r1.waitForTimeout(500);
     await r1.evaluate(() => { const d = HS.E.day(), ix = d.items.findIndex(i => i.meal === 'breakfast'); HS.ui.act.edit(ix); }); await r1.waitForTimeout(400);
-    const FP = await r1.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), foot = r('#shFoot').top; const sc = document.querySelector('.pscroll'); const del = document.querySelector('.edq .del'); const a = del ? del.getBoundingClientRect().bottom <= foot + 1 : true; sc.scrollTop = sc.scrollHeight; return { a: a, input: r('#mIn').top < foot, rows: r('#rows').height > 0, over: sc.scrollHeight > sc.clientHeight - 1 }; });
+    const FP = await r1.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), foot = r('#shFoot').top; const sc = document.querySelector('.pscroll'); const del = document.querySelector('.edq .del'); const a = del ? del.getBoundingClientRect().bottom <= foot + 1 && del.getBoundingClientRect().top >= sc.getBoundingClientRect().top - 1 : true; sc.scrollTop = sc.scrollHeight; return { a: a, input: r('#mIn').top < foot, rows: r('#rows').height > 0, over: sc.scrollHeight > sc.clientHeight - 1 }; });
     ok(FP.a && FP.rows, 'a full plate with the gram editor open still reaches the editor, search and the food list at 320x568 ' + JSON.stringify(FP));
     await r1.evaluate(() => HS.ui.closeSheet()); await r1.setViewportSize({ width: 390, height: 844 }); await r1.waitForTimeout(300);
+    /* round 3: rehab counts when the sheet is closed; the two Samsung buttons are separate; sleep on screen is saved; chips above the dock; water can be taken back later; reset starts with the welcome; help has no retired features */
+    await r1.evaluate(() => { const E = HS.E, d = E.day(); d.reh = { items: {}, day: 0, knee: 0, back: 0, sharp: false, done: false, n: 0, checked: false, sd: {} }; E.rehabKeys().filter(k => k[0] === 'b').forEach(k => { d.reh.items[k] = true; }); E.save(); HS.ui.rehabSheet('today'); }); await r1.waitForTimeout(400);
+    const RA0 = await r1.evaluate(() => HS.E.S().aura);
+    await r1.click('#sheet .shh [data-a="close"]'); await r1.waitForTimeout(400);
+    const RH = await r1.evaluate(() => ({ done: !!(HS.E.day().reh && HS.E.day().reh.done), aura: HS.E.S().aura }));
+    ok(RH.done && RH.aura > RA0, 'finishing the rehab moves and closing the sheet counts the rehab day ' + JSON.stringify(RH));
+    await r1.evaluate(() => { HS.ui.rehabSheet('today'); }); await r1.waitForTimeout(300); await r1.click('#sheet .shh [data-a="close"]'); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(a => HS.E.S().aura === a, RH.aura), 'closing it again pays nothing more');
+    ok(await r1.evaluate(() => typeof HS.ui.act.useHW === 'function' && typeof HS.ui.act.useHWt === 'function' && HS.ui.act.useHW !== HS.ui.act.useHWt), 'the cardio and weigh-in Samsung buttons have their own actions');
+    await r1.evaluate(() => { const d = HS.E.day(); d.weighed = false; delete d.sleep; HS.E.save(); HS.ui.weighSheet(); }); await r1.waitForTimeout(400);
+    const SV = await r1.evaluate(() => parseFloat(document.querySelector('#slpv').textContent));
+    await r1.click('[data-a="wSave"]'); await r1.waitForTimeout(400);
+    ok(await r1.evaluate(v => HS.E.day().sleep === v, SV), 'saving the check-in keeps the sleep shown on screen, touched or not (' + SV + ' h)');
+    await r1.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); const d = HS.E.day(); d.water = 500; HS.E.save(); HS.ui.streakSheet(); }); await r1.waitForTimeout(400);
+    await r1.click('[data-a="pwaterless"]'); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(() => HS.E.day().water === 250), 'the streak sheet takes 250 ml of water back after the Undo bar has gone');
+    await r1.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.help(); }); await r1.waitForTimeout(400);
+    ok(await r1.evaluate(() => { const t = document.querySelector('#sheet').textContent; return /six pillars/.test(t) && !/Bonus quests|weekly goals|forgives one/.test(t); }), 'How it works describes the six pillars and no retired features');
+    await r1.evaluate(() => HS.ui.closeSheet()); await r1.setViewportSize({ width: 360, height: 640 });
+    await r1.evaluate(() => { HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(); document.querySelector('#screen').scrollTop = 0; }); await r1.waitForTimeout(500);
+    const CH = await r1.evaluate(() => ({ chips: document.querySelector('.hx-chips').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
+    ok(CH.chips <= CH.dock + 1, 'on a 360x640 phone the four chips sit above the dock without scrolling ' + JSON.stringify(CH));
+    await r1.setViewportSize({ width: 390, height: 844 }); await r1.waitForTimeout(200);
     ok(r1.errs.length === 0, 'no console errors in the round 1 checks ' + JSON.stringify(r1.errs));
     await r1.context().close();
   }
