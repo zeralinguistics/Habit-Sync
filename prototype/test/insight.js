@@ -166,7 +166,11 @@ ok(Math.abs(lv('STR')-lv('VIT'))<=2,'STR 97 and VIT 300 land within two levels o
  ok(wd.every(x=>'MTWTFSS'.indexOf(x.dow)>=0),'each day has its letter');
  const wp=E.weekPillars();
  ok(wp.tot.check===1&&wp.tot.fuel===1&&wp.tot.protein===1&&wp.tot.water===1,'pillar totals count the days: '+JSON.stringify(wp.tot));
- ok(wp.lit===2,'lit counts lit and protected days: '+wp.lit);}
+ ok(wp.lit===1&&wp.kept===2,'lit counts lit days, kept adds protected ones: '+wp.lit+', '+wp.kept);
+ ok(wd.slice(0,4).every(x=>x.state==='free'||x.state==='miss')&&wd[6].state==='open','empty days read free or missed, the same as the streak, and today is open: '+wd.map(x=>x.state).join());
+ const sp=E.sparkStates().map;ok(wd.every(x=>x.state===sp[x.k]),'every ring matches the streak verdict for its day');}
+{const s5=E.migrate({});s5.start=E.dkey();E._set(s5);
+ const wd=E.weekDays();ok(wd.slice(0,6).every(x=>x.state==='before')&&wd[6].state==='open'&&E.weekPillars().lit===0,'on the first day the six days before the start read as before, not as misses');}
 
 /* ---- what fed each stat today ---- */
 {const s4=E.migrate({});E._set(s4);
@@ -176,6 +180,13 @@ ok(Math.abs(lv('STR')-lv('VIT'))<=2,'STR 97 and VIT 300 land within two levels o
  f=E.statToday();
  ok(f.STR.fed&&f.VIT.fed&&f.SNS.fed&&!f.AGI.fed,'a session, a meal and a weigh-in feed STR, VIT and SNS');
  ok(Object.keys(E.STAT_HOW).every(k=>E.STAT_HOW[k].length<=26),'each stat says what feeds it in a few words');}
+{const s6=E.migrate({});E._set(s6);const d=E.day();d.waterHit=true;d.stepsAward=true;d.workout='pain';
+ const f=E.statToday();
+ ok(f.VIT.fed&&/water/.test(f.VIT.next),'water alone feeds Vitality and the hint says so: '+f.VIT.next);
+ ok(f.AGI.fed,'any steps feed Agility, as they raise it');
+ ok(f.SNS.fed&&/pain/.test(f.SNS.next),'a pain day feeds Sense, as it raises it: '+f.SNS.next);}
+{const s7=E.migrate({});E._set(s7);const d=E.day();d.sleepAward=true;
+ const f=E.statToday();ok(f.SNS.fed&&/sleep/.test(f.SNS.next),'sleep alone feeds Sense and the hint says so: '+f.SNS.next);}
 
 /* ---- a save from before this version loads ---- */
 const old=E.migrate({v:5,cfg:{name:'X'},weights:{},days:{}});

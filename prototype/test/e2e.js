@@ -175,6 +175,13 @@ const pin = (iso) => {
   await pg.screenshot({ path: out + 'a9-chest.png' }); await clr(pg);
 
   /* ---------- the Hunter tab and the gear ---------- */
+  {
+    const fr = await mk(); await fr.goto(url); await fr.waitForTimeout(700);
+    await fr.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.clearCele(); HS.ui.tab = 'armory'; HS.ui.render(true); }); await fr.waitForTimeout(600);
+    const FH = await fr.evaluate(() => ({ lv: !!document.querySelector('.hn-lh'), stats: document.querySelectorAll('.hn-st').length, txt: document.querySelector('#screen').textContent }));
+    ok(FH.lv && FH.stats === 4 && /Rank D at level 6/.test(FH.txt) && fr.errs.length === 0, 'a fresh install shows the Hunter tab without errors ' + JSON.stringify(fr.errs));
+    await fr.context().close();
+  }
   await pg.evaluate(() => HS.ui.act.tab('armory')); await pg.waitForTimeout(800);
   await pg.screenshot({ path: out + 'b1-hunter.png' });
   const HN = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { badge: !!document.querySelector('.hn-rk svg'), lv: /Level \d+/.test(document.querySelector('.hn-lh').textContent),
@@ -222,10 +229,19 @@ const pin = (iso) => {
   const JX = await pg.evaluate(() => ({ chart: !!document.querySelector('.jchartc svg'), plan: !!document.querySelector('.jplan'), road: !!document.querySelector('#road'), hero: !!document.querySelector('.jx-hero #trendNum'),
     rings: document.querySelectorAll('.jx-week .jx-days svg').length, duo: document.querySelectorAll('.jx-duo [data-a]').length, rows: document.querySelectorAll('#screen .mn-row').length }));
   ok(JX.chart && JX.plan && JX.road && JX.hero && JX.rings === 7 && JX.duo === 2 && JX.rows >= 5, 'the journey keeps the weight chart and gates, and adds this week (seven day rings), Real burn and Health, and one plain list ' + JSON.stringify(JX));
+  ok(await pg.evaluate(() => { const sp = HS.E.sparkStates().map; return [...document.querySelectorAll('.jx-week .jx-d')].every((el, i) => { const k = HS.E.weekDays()[i]; return el.classList.contains(k.state) && (sp[k.k] ? sp[k.k] === k.state : true); }); }), 'the week rings show the same verdict as the streak for each day');
+  ok(await pg.evaluate(() => !/learning|Rough|Solid/.test(document.querySelector('.jx-duo').textContent)), 'Real burn shows the number without a confidence word');
+  await pg.click('[data-a="healthOpen"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => HS.ui.sh && HS.ui.sh.type === 'health' && HS.ui.tab === 'path' && !!document.querySelector('#stepsIn')), 'Samsung Health on the Journey opens the Samsung Health sheet, not the Health tab');
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
   await pg.click('.jx-week'); await pg.waitForTimeout(600);
   const RP = await pg.evaluate(() => ({ t: document.querySelector('#shT').textContent, rings: document.querySelectorAll('#shBody .rp-days svg').length, pl: document.querySelectorAll('#shBody .rp-row').length, txt: document.querySelector('#shBody').textContent }));
   ok(RP.t === 'Your week' && RP.rings === 7 && RP.pl === 6 && /of 7 days lit/.test(RP.txt), 'the weekly report shows seven day rings and the six pillars ' + JSON.stringify({ t: RP.t, rings: RP.rings, pl: RP.pl }));
   await pg.screenshot({ path: out + 'b4-report.png' });
+  ok(await pg.evaluate(() => document.querySelectorAll('#shFoot .rp-foot .btn').length === 2), 'the report keeps Share and Got it on one row');
+  await pg.click('[data-a="energyFromReport"]'); await pg.waitForTimeout(600);
+  ok(await pg.evaluate(() => HS.ui.sh && HS.ui.sh.type === 'energy'), 'Energy in the report opens the Energy sheet');
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
   await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
   await pg.evaluate(() => HS.ui.healthSheet()); await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => !!document.querySelector('#stepsIn') && /Samsung Health|Steps/i.test(document.querySelector('#shT').textContent + document.querySelector('#shBody').textContent)), 'Samsung Health sheet still opens (the Health tab no longer hides it)');

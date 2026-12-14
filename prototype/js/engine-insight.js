@@ -183,10 +183,11 @@ E.rankInfo=function(){
 E.PILLAR_IDS=['check','fuel','protein','move','rehab','water'];
 /* the last seven days, oldest first, today last: how many pillars each one lit and whether it lit the streak */
 E.weekDays=function(){
-  const goal=E.sparkGoal(),today=dkey(),out=[];
+  const today=dkey(),out=[],map=E.sparkStates().map,start=S().start;
   for(let i=6;i>=0;i--){
-    const k=E.keyOffset(-i),d=S().days[k]||{},p=E.pillarsFor(k),met=p.filter(x=>x.met).length,dt=new Date(k+'T12:00:00');
-    const state=d.workout==='pain'||d.workout==='pass'?'safe':met>=goal?'lit':k===today?'open':met?'part':'none';
+    const k=E.keyOffset(-i),p=E.pillarsFor(k),met=p.filter(x=>x.met).length,dt=new Date(k+'T12:00:00');
+    /* the same verdict as the streak itself: lit, safe (pain day, rest pass, old shield), free, miss, open (today) or before the start */
+    const state=map[k]||(k<start?'before':'miss');
     out.push({k:k,dow:'MTWTFSS'[(dt.getDay()+6)%7],today:k===today,met:met,pillars:p,state:state});
   }
   return out;
@@ -195,17 +196,18 @@ E.weekDays=function(){
 E.weekPillars=function(){
   const days=E.weekDays(),tot={};
   E.PILLAR_IDS.forEach(id=>{tot[id]=days.filter(d=>d.pillars.some(p=>p.id===id&&p.met)).length});
-  return{days:days,tot:tot,lit:days.filter(d=>d.state==='lit'||d.state==='safe').length};
+  return{days:days,tot:tot,lit:days.filter(d=>d.state==='lit').length,kept:days.filter(d=>d.state==='lit'||d.state==='safe').length};
 };
 /* what each stat grew from today, and the one thing that would feed it next */
 E.statToday=function(){
-  const d=E.day(),plan=E.planFor(),rest=plan==='Rest'&&!d.sess,meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,steps=+d.hSteps||+d.steps||0;
-  const moved=E.actMin(d)>=20||!!d.cardio||steps>=6000;
+  const d=E.day(),plan=E.planFor(),rest=plan==='Rest'&&!d.sess,meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length;
+  /* lit by the same things that raise each stat (steps, any activity or cardio for Agility; a pain day also gives Sense) */
+  const moved=!!d.stepsAward||!!d.cardio||E.actsOf(d).length>0,reh=!!(d.reh&&d.reh.done);
   return{
     STR:{fed:d.workout==='done',next:d.workout==='done'?'Fed today by your session':rest?'Grows on training days':'Finish today’s '+(d.sess||plan)+' session'},
-    VIT:{fed:meals>=1||!!d.pAward||!!d.waterHit,next:d.pAward?'Fed today: protein target hit':meals?'Fed today by your meals':'Log a meal, hit protein or water'},
+    VIT:{fed:meals>=1||!!d.pAward||!!d.waterHit,next:d.pAward?'Fed today: protein target hit':meals?'Fed today by your meals':d.waterHit?'Fed today: water target hit':'Log a meal, hit protein or water'},
     AGI:{fed:moved,next:moved?'Fed today: you moved':'A walk, a swim, a game or your steps'},
-    SNS:{fed:!!d.sleepAward||!!d.weighed||!!(d.reh&&d.reh.done),next:d.reh&&d.reh.done?'Fed today by your rehab':d.weighed?'Fed today by your weigh-in':'Weigh in, log sleep or do rehab'}
+    SNS:{fed:!!d.sleepAward||!!d.weighed||reh||d.workout==='pain',next:reh?'Fed today by your rehab':d.weighed?'Fed today by your weigh-in':d.sleepAward?'Fed today by your sleep':d.workout==='pain'?'Fed today: you listened to the pain':'Weigh in, log sleep or do rehab'}
   };
 };
 })();

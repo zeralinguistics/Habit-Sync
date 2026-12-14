@@ -205,7 +205,7 @@ A.chestOpen=function(){
 /* ---------------- bonus quests: three small optional extras (now a sheet) ---------------- */
 function bonusRow(b,i){
   const sub=b.auto?'AUTO · '+(b.done?'done':(b.prog||b.s)):b.s;
-  return `<button class="qrow brow ${b.done?'done':'todo'}${U.justBonus===b.id?' just':''}" style="--i:${i}" data-a="bonus:${b.id}" aria-pressed="${b.done}" aria-label="${esc(b.t+', '+(b.done?'done':'not done')+', plus '+b.a+' aura'+(b.auto?', ticks itself':''))}">
+  return `<button class="qrow brow ${b.done?'done':'todo'}${U.justBonus===b.id?' just':''}" style="--i:${i}" data-a="bonus:${b.id}" aria-pressed="${b.done}" aria-label="${esc(b.t+', '+(b.done?'done':'not done')+', plus '+b.a+' XP'+(b.auto?', ticks itself':''))}">
     <span class="qic">${b.done?IC.check:b.auto?IC.bolt:IC.ring}</span>
     <span class="qm"><span class="qt">${esc(b.t)}</span><span class="qs">${esc(sub)}</span></span><span class="qr">+${b.a}</span></button>`;
 }

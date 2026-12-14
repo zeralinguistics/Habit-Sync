@@ -146,7 +146,7 @@ U.views.path=function(){
   <button class="jx-week rise${E.reviewDue()?' due':''}" style="--i:3" data-a="report"><div class="jx-wh"><span class="jk">THIS WEEK${E.reviewDue()?' <em class="nw">NEW</em>':''}</span><span class="jx-rl">Report<i class="chev">${IC.chev}</i></span></div>
     <div class="jx-days">${wk.map(dayRing).join('')}</div>
     <div class="jx-nums"><div><b>${rep.workouts}</b><span>workouts</span></div><div><b>${kgWk}</b><span>kg trend</span></div><div><b>${rep.kcalAvg!=null?fmt(rep.kcalAvg):'—'}</b><span>kcal a day</span></div></div></button>
-  <div class="jx-duo rise" style="--i:4"><button data-a="energy"><span class="jk">REAL BURN</span><b>${fmt(m.est)}</b><small>${m.ready?'kcal a day · '+esc(m.conf):'kcal a day · learning'}</small></button>
+  <div class="jx-duo rise" style="--i:4"><button data-a="energy"><span class="jk">REAL BURN</span><b>${fmt(m.est)}</b><small>kcal a day</small></button>
     <button data-a="health"><span class="jk">HEALTH</span><b>${hScore!=null?hScore+'%':'—'}</b><small>${hLow&&hScore!=null?'Lowest: '+esc(hLow.t):'Log meals to fill it'}</small></button></div>
   <div class="mn-list rise" style="--i:5">
     ${mrow('streaks','Daily streak',E.streak('spark')+' days')}
@@ -163,7 +163,6 @@ U.views.path=function(){
 
 /* ---------------- the doors ---------------- */
 /* the stats now live on the Hunter tab, on one scale */
-A.statsOpen=function(){A.tab('armory')};
 A.recoveryOpen=function(){
   const pd=E.painDays(7),greens=pd.filter(x=>E.light(x.r)==='green').length;U.sh={type:'recovery'};F.play('nav');
   U.openSheet('Recovery',`<div class="pbarch" role="img" aria-label="Seven day pain chart">${pd.map(x=>`<div title="${x.k}"><i class="kn" style="height:${x.r?Math.max(3,x.r.knee*10):3}%;opacity:${x.r?1:.25}"></i><i class="bk" style="height:${x.r?Math.max(3,x.r.back*10):3}%;opacity:${x.r?1:.25}"></i></div>`).join('')}</div>
@@ -250,7 +249,7 @@ U.reportSheet=function(){
     <div class="rp-pl">${E.PILLAR_IDS.map(id=>`<div class="rp-row"><span>${PILLAR_NAMES[id]}</span><span class="rp-dots">${days.map(x=>{const p=x.pillars.find(q=>q.id===id);return `<i class="${p&&p.met?'on':''}${x.today?' now':''}"></i>`}).join('')}</span><b>${wp.tot[id]}</b></div>`).join('')}</div>
     <div class="jx-nums rp-nums"><div><b>${kg}</b><span>kg trend</span></div><div><b>${r.kcalAvg!=null?fmt(r.kcalAvg):'—'}</b><span>kcal a day</span></div><div><b>${r.sleepAvg!=null?r.sleepAvg+' h':'—'}</b><span>sleep</span></div></div>
     <div class="rp-more"><span>${r.workouts} workout${r.workouts===1?'':'s'}${r.skipped?' · '+r.skipped+' skipped':''}${r.cardio?' · '+r.cardio+' cardio':''} · ${r.weighIns} weigh-in${r.weighIns===1?'':'s'}</span><button class="rp-en" data-a="energyFromReport">Energy<i class="chev">${IC.chev}</i></button></div>`,
-    '<button class="btn good" data-a="shareWeek">Share this week</button><button class="btn ghost" data-a="close">Got it</button>');
+    '<div class="rp-foot"><button class="btn good" data-a="shareWeek">Share</button><button class="btn ghost" data-a="close">Got it</button></div>');
   E.reviewSeen();
 };
 A.energyFromReport=function(){U.closeSheetQuiet();A.energy()};

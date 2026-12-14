@@ -4,7 +4,7 @@
 'use strict';
 const HS=window.HS=window.HS||{};
 const E=HS.E,F=HS.fx,U=HS.ui;
-const esc=U.esc,fmt=U.fmt,$=U.$,A=U.act;
+const esc=U.esc,fmt=U.fmt,IC=U.IC,$=U.$,A=U.act;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dm=k=>{const p=k.split('-').map(Number);return p[2]+' '+MON[p[1]-1]};
 const wlabel=(a,b)=>{const x=a.split('-').map(Number),y=b.split('-').map(Number);return x[1]===y[1]?x[2]+'–'+y[2]+' '+MON[y[1]-1]:dm(a)+' – '+dm(b)};
@@ -106,7 +106,7 @@ function detail(n){
   let src='';
   if(r.kind==='min'){const fx=E.fixFoods(r.k,3);src=fx.length?'<b>Best sources</b> '+fx.map(f=>esc(f.name)+' <i>'+amt(f.x,r.u)+'</i>').join(' · '):''}
   else{const top=(E.nutrients(E.day()).top[r.k]||[]).slice(0,3);src=top.length?'<b>Most of it today</b> '+top.map(t=>esc(t[0])+' <i>'+amt(t[1],r.u)+'</i>').join(' · '):'<b>Nothing logged with it today</b>'}
-  return `<div class="hl-d" style="--c:${STATE[st]}"><div class="hl-dh"><b>${esc(HS.RDA.find(x=>x.k===r.k).t)}</b><span><em>${word}</em>${Math.round(((wk?r.pw:r.pt)||0)*100)}%${r.kind==='max'?' of limit':''}</span></div>
+  return `<div class="hl-d" style="--c:${STATE[st]}"><div class="hl-dh"><b>${esc(HS.RDA.find(x=>x.k===r.k).t)}</b><button class="hl-all" data-a="nutri">All<i class="chev">${IC.chev}</i></button><span><em>${word}</em>${Math.round(((wk?r.pw:r.pt)||0)*100)}%${r.kind==='max'?' of limit':''}</span></div>
     <div class="hl-ds"><div><small>7-day avg</small><b>${amt(r.week,r.u)}</b></div><div><small>Today</small><b>${amt(r.today,r.u)}</b></div><div><small>${r.kind==='max'?'Room left':'Left today'}</small><b>${left>0?amt(left,r.u):'none'}</b></div><div><small>${r.kind==='max'?'Limit':'Target'}</small><b>${amt(r.target,r.u)}</b></div></div>
     ${src?`<div class="hl-src">${src}</div>`:''}</div>`;
 }

@@ -21,7 +21,7 @@ U.views.armory=function(){
   const st=E.statsNorm(),fed=E.statToday(),top=Math.max.apply(null,st.map(x=>x.lv));
   const nu=E.nextUnlock(),owned=HS.ITEMS.filter(i=>S.owned[i.id]).length,realm=E.realm(),fresh=S.newItems.length;
   const lvLine=L.locked?'Level locked · train to unlock it':fmt(Math.max(0,L.need-L.have))+' XP to level '+(L.L+1);
-  const rankLine=R.next?(R.levelsLeft<=0?'Rank '+R.next+' is next':'Rank '+R.next+' at level '+R.nextLevel):'Top rank';
+  const rankLine=R.next?'Rank '+R.next+' at level '+R.nextLevel:'Top rank';
   $('#screen').innerHTML=`<section class="hn${fat?' fat':''}">
     <header class="hn-top rise" style="--i:0"><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
       <div class="hn-rk" role="img" aria-label="Rank ${R.rank}">${badge(R.rank)}</div></header>
@@ -34,7 +34,7 @@ U.views.armory=function(){
         <small><i class="hn-dot"></i>${esc(x.how)}</small></button>`).join('')}</div>
     ${nu?`<button class="hn-next rise" style="--i:4" data-a="gear:${nu.it.slot}"><span class="hn-np">${itemThumb(nu.it,eq)}</span>
       <span class="hn-nm"><small>NEXT UNLOCK</small><b>${esc(nu.it.name)}</b><span class="hn-bar"><i style="width:${Math.round(nu.p.pct*100)}%"></i></span><em>${esc(nu.p.text)} · ${nu.p.have} / ${nu.p.need}</em></span></button>`:''}
-    <div class="hn-doors rise" style="--i:5"><button data-a="gear"><b>Gear</b><span>${owned} / ${HS.ITEMS.length}</span>${fresh?'<i class="hn-new"></i>':''}<i class="chev">${IC.chev}</i></button>
+    <div class="hn-doors rise" style="--i:5"><button data-a="gear"><b>Gear${fresh?'<i class="hn-new"></i>':''}</b><span>${owned} / ${HS.ITEMS.length}</span><i class="chev">${IC.chev}</i></button>
       <button data-a="realms"><b>Realm</b><span>${esc(realm.name)}</span><i class="chev">${IC.chev}</i></button></div>
   </section>`;
 };
