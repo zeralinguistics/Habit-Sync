@@ -146,6 +146,35 @@ Old = the rough estimate the app used before this update, converted to per 100 g
 | Semiya kheer | 150 g katori | 190 | 4.7 | 29.7 | 5.9 | 1.2 | 147 | 126 | -14% | 3.3 | 3.1 | B |
 | Fruit custard | 150 g katori | 139 | 4.1 | 23.4 | 3.3 | 0.8 | 107 | 92 | -13% | 2.7 | 2.7 | B |
 | Balushahi | 70 g pc | 348 | 3.1 | 48.1 | 16.4 | 0.8 | 400 | 497 | +24% | 4.3 | 4.5 | B |
+| Bread pakoda | 100 g pc | 297 | 6.2 | 30.2 | 16.7 | 3.6 |  | 297 |  |  | 6.2 | B |
+| Missi/Methi roti | 60 g pc | 147 | 5.4 | 22.8 | 3.5 | 5.2 |  | 245 |  |  | 9.1 | B |
+| Green moong khichdi | 250 g plate | 280 | 8.2 | 42.7 | 8.1 | 3.5 |  | 112 |  |  | 3.3 | B |
+| Set dosa | 100 g 2 pc | 139 | 3.6 | 23.2 | 3.3 | 1.6 |  | 139 |  |  | 3.6 | B |
+| Pessarattu | 90 g pc | 130 | 6.1 | 14.9 | 4.9 | 4.7 |  | 144 |  |  | 6.8 | B |
+| Misal | 150 g katori | 181 | 5.6 | 14.6 | 11.1 | 5.4 |  | 120 |  |  | 3.7 | B |
+| Coriander chutney | 30 g 2 tbsp | 14 | 0.5 | 0.5 | 1.1 | 0.8 |  | 45 |  |  | 1.6 | B |
+| Coriander mint & khajur chutney | 30 g 2 tbsp | 24 | 0.5 | 5.1 | 0.1 | 1.0 |  | 80 |  |  | 1.7 | B |
+| Imli amchur chutney | 30 g 2 tbsp | 29 | 0.3 | 6.7 | 0.0 | 0.4 |  | 96 |  |  | 0.9 | B |
+| Tomato chutney | 30 g 2 tbsp | 30 | 0.3 | 1.5 | 2.5 | 0.6 |  | 100 |  |  | 1.0 | B |
+| Vada curry | 150 g katori | 181 | 4.3 | 10.4 | 13.6 | 4.3 |  | 121 |  |  | 2.9 | B |
+| Puri | 30 g pc | 99 | 2.0 | 11.9 | 4.8 | 2.1 |  | 331 |  |  | 6.6 | B |
+| Baingan bharta | 100 g katori | 80 | 1.4 | 4.1 | 6.4 | 3.3 |  | 80 |  |  | 1.4 | B |
+| Carrot matar | 100 g katori | 80 | 2.2 | 5.6 | 5.3 | 3.5 |  | 80 |  |  | 2.2 | B |
+| Cabbage muttar masala | 100 g katori | 80 | 2.2 | 4.7 | 5.7 | 3.0 |  | 80 |  |  | 2.2 | B |
+| Kootu curry | 150 g katori | 128 | 4.5 | 9.2 | 8.1 | 4.2 |  | 86 |  |  | 3.0 | B |
+| Pindi chole | 150 g katori | 181 | 7.6 | 16.7 | 9.0 | 10.8 |  | 121 |  |  | 5.0 | B |
+| Coconut rice | 250 g plate | 412 | 7.4 | 59.4 | 15.7 | 4.1 |  | 165 |  |  | 3.0 | B |
+| Masala peanut dry | 100 g katori | 229 | 8.8 | 7.8 | 18.1 | 4.6 |  | 229 |  |  | 8.8 | B |
+| Shev bhaji | 150 g katori | 195 | 3.9 | 9.1 | 15.9 | 4.3 |  | 130 |  |  | 2.6 | B |
+| Bhindi fry | 100 g katori | 83 | 1.7 | 3.4 | 6.8 | 3.5 |  | 83 |  |  | 1.7 | B |
+| Raw banana fry | 100 g katori | 123 | 1.1 | 14.1 | 6.8 | 3.3 |  | 123 |  |  | 1.1 | B |
+| Gobhi dry | 100 g katori | 71 | 1.8 | 2.3 | 6.0 | 3.3 |  | 71 |  |  | 1.8 | B |
+| Cluster beans | 100 g katori | 103 | 3.0 | 4.6 | 8.0 | 4.6 |  | 103 |  |  | 3.0 | B |
+| Peas pulao | 250 g plate | 391 | 8.6 | 63.6 | 10.8 | 5.1 |  | 156 |  |  | 3.4 | B |
+| Bisi bele bath | 250 g plate | 341 | 9.2 | 42.1 | 14.7 | 6.5 |  | 136 |  |  | 3.7 | B |
+| Vangi bath | 250 g plate | 416 | 8.5 | 59.1 | 15.7 | 6.5 |  | 166 |  |  | 3.4 | B |
+| Spicy boondi | 25 g handful | 122 | 3.4 | 7.3 | 8.8 | 2.4 |  | 489 |  |  | 13.5 | B |
+| Chettinad chicken | 180 g katori | 289 | 15.0 | 4.6 | 23.5 | 3.4 |  | 160 |  |  | 8.3 | B |
 | Soya chunks, dry | 60 g serving | 207 | 31.2 | 12.0 | 0.5 | 7.8 | 325 | 345 | +6% | 53.3 | 52.0 | C |
 | Soya chunks, boiled | 150 g serving | 197 | 29.6 | 11.4 | 0.5 | 7.4 |  | 131 |  |  | 19.8 | C |
 | Chicken breast, cooked | 100 g serving | 157 | 30.8 | 0.0 | 3.6 | 0.0 |  | 157 |  |  | 30.8 | C |

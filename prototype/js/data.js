@@ -60,27 +60,66 @@ HS.NUT_ROWS.forEach(r=>{
 /* names the app used before this update, so saved days still find their food */
 HS.ALIAS={'Soya chunks (60 g)':'Soya chunks, dry','Boiled chicken (100 g)':'Chicken breast, raw'};
 
-/* IIM Kozhikode students mess, October 2026 (one weekly rotation, Mon to Sun), typed from the printed menu */
-const FRUIT=['Banana','Papaya','Watermelon','Mixed fruits','Banana','Watermelon','Papaya'];
-const CEREAL=['Chocos','Corn flakes','Chocos','Corn flakes','Chocos','Corn flakes','Chocos'];
-const MENU=[
- {b:['Idli','Medu vada','Coconut chutney','Sambar'],l:['Ash gourd dal','Broad beans aloo','Punjabi chole','Lemon rice','Rasam','Buttermilk','Golden corn gobhi dry','Egg pepper roast'],d:['Basanti pulao','Masala dal','Fryums','Gulab jamun','Kadai chicken','Kadai paneer']},
- {b:['Methi paratha','Pongal','Aloo matar sabji','Coconut chutney'],l:['Palak dal','Alu gobhi dry','Kadhi pakoda','Curry leaves rice','Sambar','Jeera buttermilk','Rajma masala','Fish curry'],d:['Veg manchurian','Snake gourd chenna dal dry','Schezuan fried rice','Moong dal thadka','Boondi raitha','Fryums','Ice-cream']},
- {b:['Masala dosa','Veg poha','Sambar','Coriander mint chutney'],l:['Dal tadka','Guthi vangai','Veg kofta curry','Tomato rice','Rasam','Buttermilk','Soya curry','Egg tikka masala','Halwa (dal/carrot)'],d:['Kadala curry','Lowki tomatar','Veg biryani','Chana dal','Curd','Fryums','Palak paneer','Pahdi chicken']},
- {b:['Kallappam','Dal pakwana','Upma','Coriander mint chutney','Vegetable stew'],l:['Bengal gram dal fry','Dum aloo banaras','Rajma raseela','Ghee rice (pulao)','Sambar','Buttermilk','Besan gatte','Fish curry (Nellore)'],d:['Mutter masala','Mix veg poriyal','Jeera rice','Tomato pappu','Jeera buttermilk','Fryums','Semiya kheer','Shahi paneer','Chicken kolhapuri']},
- {b:['Aloo paratha','Veg wheat upma','Curd','Coriander mint chutney'],l:['Dal makkani','Corn palak','Dondakai dum fry','Corn pulao','Rasam','Buttermilk','Bhindi kurkure','Egg curry'],d:['Mirchi ka salan','Hyd paneer dum biryani','Hyd chicken dum biryani','Onion cucumber raitha','Fruit custard']},
- {b:['Uttapam','Semeya','Coriander mint chutney','Coconut chutney'],l:['Yellow dal','Kadai veg dry','Paneer lababdar','Tamarind rice','Sambar','Masala buttermilk','Sweet boondi'],d:['Aloo methi dry','Chole masala','Bhagara rice','Dal tadka','Curd','Fryums','Peanut masala','Egg kolhapuri']},
- {b:['Pav','Ragi dosa','Bhaaji','Red chutney'],l:['Arhar dal','Honey chilli potato','Soya capsicum','Tawa pulao','Rasam','Jeera buttermilk','Lobia masala','Kerala fish curry'],d:['White peas kuruma','Aalu bhindi','Veg pulao','Dal maharani','Buttermilk','Fryums','Balushahi','Paneer tikka masala','Chicken tikka masala']}
-];
+/* IIM Kozhikode students mess, December 2026: one weekly rotation, Monday to Sunday, repeated every week of the month, typed from the printed menu.
+   Every row below is one line of the printed board, one entry per day. '' = nothing that day, 'a|b' = two dishes in one cell.
+   Every name is the name of a food row in nutri-data.js (a test fails on a dish without a row). */
+HS.MENU_MONTH='December 2026';
+const R={
+  b:[   /* breakfast: the four dish rows, then the egg and the cereal of the day */
+    ['Idli','Vada pav|Bread pakoda','Masala dosa','Dal pakwana','Aloo paratha','Missi/Methi roti','Pav'],
+    ['Medu vada','Green moong khichdi','Veg poha','Set dosa','Veg wheat upma','Pessarattu','Ragi dosa'],
+    ['Coconut chutney','Coriander mint & khajur chutney','Sambar','Imli amchur chutney','Curd','Tomato chutney','Misal'],
+    ['Sambar','Pickle','Coriander chutney','Vada curry','Coriander mint chutney','Aloo matar sabji','Red chutney'],
+    ['Boiled egg','Boiled egg','Boiled egg','Boiled egg','Boiled egg','Boiled egg','Omelette'],
+    ['Chocos','Corn flakes','Chocos','Corn flakes','Chocos','Corn flakes','Chocos'],
+    /* fixed every day: boiled pulses; then the fruit of the day; then bread, butter and jam; then milk, tea and coffee */
+    ['Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses','Boiled pulses'],
+    ['Mixed fruits','Papaya','Guava','Mixed fruits','Watermelon','Banana','Papaya'],   /* Monday is "chef's choice of fruit": the mixed-fruit bowl stands in */
+    ['Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam','Bread, butter, jam'],
+    ['Milk','Milk','Milk','Milk','Milk','Milk','Milk'],
+    ['Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)','Tea (sugar)'],
+    ['Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)','Tea (no sugar)'],
+    ['Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)','Coffee (sugar)'],
+    ['Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)','Coffee (no sugar)']
+  ],
+  l:[   /* lunch: the fixed items first (salad, bread, white rice, pappad), then the printed rows: dal, veg dry, gravy, variety rice, sambar or rasam, curd or buttermilk, sweet, special veg, fish or egg */
+    ['Veg salad','Veg salad','Veg salad','Veg salad','Veg salad','Veg salad','Veg salad'],
+    ['Chapati','Chapati','Chapati','Chapati','Chapati','Puri','Chapati'],
+    ['Plain rice','Plain rice','Plain rice','Plain rice','Plain rice','Plain rice','Plain rice'],
+    ['Pappad','Pappad','Pappad','Pappad','Pappad','Pappad','Pappad'],
+    ['Ash gourd dal','Palak dal','Dal tadka','Bengal gram dal fry','Dal makkani','Yellow dal','Arhar dal'],
+    ['Baingan bharta','Carrot matar','Cabbage muttar masala','Dum aloo banaras','Corn palak','Kadai veg dry','Honey chilli potato'],
+    ['Punjabi chole','Kadhi pakoda','Veg kofta curry','Rajma raseela','Kootu curry','Pindi chole','Soya capsicum'],
+    ['Lemon rice','Curry leaves rice','Tomato rice','Coconut rice','Corn pulao','Tamarind rice','Tawa pulao'],
+    ['Rasam','Sambar','Rasam','Sambar','Rasam','Sambar','Rasam'],
+    ['Sweet lassi','Curd','Buttermilk','Jeera buttermilk','Curd','Sweet lassi','Jeera buttermilk'],   /* the printed "Lassi" is the sweet one */
+    ['','','Halwa (dal/carrot)','','','Sweet boondi',''],
+    ['Golden corn gobhi dry','Rajma masala','Soya curry','Bhindi kurkure','Besan gatte','','Masala peanut dry'],
+    ['Fish curry','Egg pepper roast','Kerala fish curry','Egg curry','Fish curry (Nellore)','','Egg bhurji']
+  ],
+  d:[   /* dinner: salad, bread and pickle first, then the printed rows: veg gravy, veg dry, rice, dal, curd or buttermilk, pappad or fryums, dessert, veg, non-veg */
+    ['Veg salad','Veg salad','Veg salad','Veg salad','Onion salad','Veg salad','Veg salad'],
+    ['Chapati|Phulka','Chapati|Phulka','Chapati|Phulka','Chapati|Phulka','','Chapati|Phulka','Chapati|Phulka'],
+    ['Pickle','Pickle','Pickle','Pickle','Pickle','Pickle','Pickle'],
+    ['','Shev bhaji','Kadala curry','Mutter masala','','Lowki tomatar','White peas kuruma'],
+    ['Bhindi fry','Raw banana fry','Gobhi dry','Mix veg poriyal','Mirchi ka salan','Paneer lababdar','Cluster beans'],
+    ['Peas pulao','Bisi bele bath|Plain rice','Vangi bath','Jeera rice','Hyd paneer dum biryani','Bhagara rice','Veg pulao'],
+    ['Masala dal','Chana dal','','Tomato pappu','Hyd chicken dum biryani','Dal tadka','Dal maharani'],
+    ['Jeera buttermilk','Boondi raitha','Curd','Buttermilk','Onion cucumber raitha','Curd','Buttermilk'],
+    ['Fryums','Spicy boondi','Fryums','Fryums','','Fryums','Fryums'],
+    ['Ice-cream','Gulab jamun','','Fruit custard','Semiya kheer','','Balushahi'],
+    ['Palak paneer','','Kadai paneer','Shahi paneer','','Peanut masala','Paneer tikka masala'],
+    ['Chettinad chicken','','Kadai chicken','Chicken kolhapuri','','Egg kolhapuri','Chicken tikka masala']
+  ]
+};
+/* the week as the code reads it: MENU[day 0 = Monday].b / .l / .d is that meal's dishes in printed order */
+const MENU=[0,1,2,3,4,5,6].map(di=>{const o={};['b','l','d'].forEach(m=>{o[m]=[].concat.apply([],R[m].map(row=>(row[di]||'').split('|'))).filter(n=>n&&n!=='-')});return o});
+HS.MENU=MENU;
 /* Mess menu entries that have no database row are skipped, so a missing item never breaks the log. */
 HS.menuFor=function(meal,di){
   if(meal==='snack')return [];
-  const m=MENU[di];let out;
-  const salad=meal==='lunch'?(di===0?'Green salad':'Veg salad'):(di===4?'Onion salad':'Veg salad');
-  if(meal==='breakfast')out=m.b.concat([di===6?'Omelette':'Boiled egg',CEREAL[di],'Boiled pulses',FRUIT[di],'Bread, butter, jam','Milk','Tea (sugar)','Tea (no sugar)','Coffee (sugar)','Coffee (no sugar)']);
-  else if(meal==='lunch')out=[salad,'Chapati','Plain rice','Pappad'].concat(m.l);
-  else out=[salad].concat(di===4?[]:['Chapati','Phulka'],['Plain rice','Pickle'],m.d);
-  return out.filter(n=>{if(DB[n])return true;(HS.MENU_MISSING=HS.MENU_MISSING||{})[n]=1;return false});   /* a printed dish without a row is recorded here, and a test fails on it */
+  const m=MENU[di],out=m[meal==='breakfast'?'b':meal==='lunch'?'l':'d'];
+  return out.filter((n,i)=>{if(out.indexOf(n)!==i)return false;if(DB[n])return true;(HS.MENU_MISSING=HS.MENU_MISSING||{})[n]=1;return false});   /* a printed dish without a row is recorded here, and a test fails on it */
 };
 /* the whole day's menu in one list, for the "Today's menu" sheet */
 HS.menuDay=function(di){return{breakfast:HS.menuFor('breakfast',di),lunch:HS.menuFor('lunch',di),dinner:HS.menuFor('dinner',di)}};

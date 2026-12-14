@@ -82,7 +82,7 @@ def build_lib(rows):
         A(a, c)
     # ---- pulses
     for a, c in [('toor', 'B021'), ('chanadal', 'B001'), ('chana', 'B002'), ('urad', 'B003'), ('uradw', 'B004'), ('moong', 'B010'), ('moongw', 'B011'),
-                 ('masoor', 'B013'), ('rajma', 'B019'), ('lobia', 'B006'), ('peasdry', 'B017'), ('soyabean', 'B025')]:
+                 ('masoor', 'B013'), ('rajma', 'B019'), ('lobia', 'B006'), ('peasdry', 'B017'), ('soyabean', 'B025'), ('moth', 'B016')]:
         A(a, c)
     # ---- vegetables, fruit, seasoning
     for a, c in [('ashgourd', 'D001'), ('bhindi', 'D056'), ('cauli', 'D036'), ('potato', 'F006'), ('tomato', 'D075'), ('onion', 'G017'), ('spinach', 'C033'),
@@ -94,7 +94,8 @@ def build_lib(rows):
                  ('tamarind', 'E064'), ('lemon', 'E033'), ('jaggery', 'I001'), ('coconutwater', 'K002'),
                  ('banana', 'E012'), ('papaya', 'E049'), ('watermelon', 'E065'), ('pineapple', 'E053'), ('apple', 'E001'), ('orange', 'E047'), ('grapes', 'E026'),
                  ('guava', 'E028'), ('pomegranate', 'E055'), ('sapota', 'E060'), ('muskmelon', 'E045'), ('dates', 'E017'), ('raisins', 'E057'),
-                 ('beetroot', 'F001'), ('sweetpotato', 'F013'), ('tapioca', 'F015'), ('mushroom', 'J001')]:
+                 ('beetroot', 'F001'), ('sweetpotato', 'F013'), ('tapioca', 'F015'), ('mushroom', 'J001'),
+                 ('clusterbean', 'D039'), ('plantain', 'D063')]:   # cluster beans (gavar) and green plantain (raw banana) for the December 2026 menu
         A(a, c)
     # ---- dairy, eggs, meat, fish, fats
     A('milk_cow', 'L002'); A('khoa', 'L004')

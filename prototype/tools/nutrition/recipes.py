@@ -184,6 +184,42 @@ D('Semiya kheer', 'katori', 150, 'milk 65, semiya 8, sugar 10, ghee 1.5, cashew 
 D('Fruit custard', 'katori', 150, 'milk 70, maida 3, sugar 8, mixfruit 20', cook='boil', flags='s', note='Custard powder is mostly corn starch; maida stands in')
 D('Balushahi', 'pc', 70, 'maida 100, ghee 35, curd 10, oil 20, sugar 90', y=240, cook='fry', flags='s', note='Fried dough in sugar syrup')
 
+# ============================== December 2026 mess menu: dishes that were not on the October menu ==============================
+# ---------- breakfast ----------
+D('Bread pakoda', 'pc', 100, 'dish:Bread 40, potato 22, chanadal 14, onion 3, oil 15, masala 1, salt .8', y=100, cook='fry', note='Bread with a spiced potato filling, dipped in gram-flour batter and deep fried; about 15 g oil per 100 g (gram dal stands in for gram flour)')
+D('Missi/Methi roti', 'pc', 60, 'atta 45, chanadal 18, methi 8, onion 3, oil 4, masala .8, salt .8', cook='fry', note='Tawa roti of whole wheat and gram flour (gram dal stands in) with fenugreek leaves and a little oil')
+D('Green moong khichdi', 'plate', 250, 'rice 16, moong 8, ghee 2, oil 1, onion 2, ginger .5, cumin .3, turmeric .1, salt .6', cook='boil', note='Soft rice and green gram dal khichdi')
+D('Set dosa', '2 pc', 100, 'rice 22, urad 7, poha 3, oil 3, curd 2, salt .5', cook='fry', note='Soft, thick dosas cooked with little oil')
+D('Pessarattu', 'pc', 90, 'moongw 28, rice 4, onion 3, greenchilli 1.5, ginger 1, cumin .3, oil 5, salt .5', cook='fry', note='Andhra green gram dosa')
+D('Misal', 'katori', 150, 'moth 13, onion 8, tomato 8, coconutdry 2, chanadal 3, oil 5.5, masala 1.5, salt .5', cook='boil', note='Sprouted moth bean curry with a farsan topping (moth bean counted dry); the pav is listed separately')
+D('Coriander chutney', '2 tbsp', 30, 'coriander 32, coconut 8, greenchilli 3, lemon 2, garlic 1, salt .6', cook='raw')
+D('Coriander mint & khajur chutney', '2 tbsp', 30, 'coriander 20, mint 8, dates 18, tamarind 4, greenchilli 2, cumin .3, salt .6', cook='raw', note='Green chutney sweetened with dates')
+D('Imli amchur chutney', '2 tbsp', 30, 'tamarind 20, jaggery 10, redchilli .6, cumin .4, salt .6', cook='raw', note='Sweet and sour tamarind chutney (the amchur is counted with the tamarind)')
+D('Tomato chutney', '2 tbsp', 30, 'tomato 62, onion 10, oil 8, redchilli 1.5, garlic 1, tamarind 2, mustard .3, curryleaf .3, salt .8', cook='fry', note='Cooked tomato and onion chutney')
+D('Vada curry', 'katori', 150, 'chanadal 11, onion 10, tomato 8, coconut 3, oil 7, masala 1.5, salt .5', cook='fry', note='Crumbled gram dal vadas in an onion and tomato gravy')
+
+# ---------- lunch ----------
+D('Puri', 'pc', 30, 'atta 62, oil 15, salt .6', y=100, cook='fry', note='Deep-fried whole-wheat puri; about 15 g oil per 100 g')
+D('Baingan bharta', 'katori', 100, 'brinjal 58, onion 12, tomato 10, oil 6, garlic 1, greenchilli 1, coriander 1.5, masala 1, salt .5', cook='fry', note='Roasted brinjal mash')
+D('Carrot matar', 'katori', 100, 'carrot 40, peas 22, onion 5, oil 5, masala 1, salt .5', cook='fry')
+D('Cabbage muttar masala', 'katori', 100, 'cabbage 45, peas 18, onion 6, tomato 6, oil 5.5, masala 1.2, salt .5', cook='fry')
+D('Kootu curry', 'katori', 150, 'mixveg 25, moong 8, coconut 6, greenchilli 1, cumin .4, oil 2.5, mustard .3, curryleaf .3, turmeric .1, salt .5', note='Vegetables and moong dal in a coconut and cumin paste')
+D('Pindi chole', 'katori', 150, 'chana 25, onion 7, tomato 5, oil 4.5, masala 1.8, salt .5', note='Drier, darker chickpea masala than Punjabi chole')
+D('Coconut rice', 'plate', 250, 'rice 29, coconut 5, oil 3.5, chanadal 1, cashew .8, greenchilli .5, mustard .3, curryleaf .3, salt .6', cook='fry')
+D('Masala peanut dry', 'katori', 100, 'groundnut 35, onion 12, tomato 8, greenchilli 1, oil 4, coriander 2, masala 1.2, lemon 1, salt .6', cook='fry', note='Peanuts tossed with onion, tomato and spices')
+
+# ---------- dinner ----------
+D('Shev bhaji', 'katori', 150, 'chanadal 9, onion 10, tomato 8, coconutdry 3, oil 8, masala 1.8, salt .5', cook='fry', note='Fried gram-flour sev in an onion and tomato gravy; the oil includes what the sev absorbs')
+D('Bhindi fry', 'katori', 100, 'bhindi 72, onion 5, oil 6.5, masala 1.2, salt .5', cook='fry')
+D('Raw banana fry', 'katori', 100, 'plantain 78, oil 6.5, masala 1.2, curryleaf .3, turmeric .1, salt .5', cook='fry', note='Green plantain (raw banana) pan fried with spices')
+D('Gobhi dry', 'katori', 100, 'cauli 75, onion 5, tomato 3, oil 5.5, masala 1, salt .5', cook='fry')
+D('Cluster beans', 'katori', 100, 'clusterbean 72, coconut 6, onion 4, oil 5, masala 1, mustard .2, curryleaf .3, salt .5', cook='fry', note='Gavar dry sabzi with a little coconut')
+D('Peas pulao', 'plate', 250, 'rice 30, peas 12, oil 4, onion 3, masala .8, cumin .3, salt .6', cook='fry')
+D('Bisi bele bath', 'plate', 250, 'rice 13, toor 8, mixveg 10, tamarind 1.5, masala 1.5, coconutdry 1.5, ghee 3, oil 1, groundnut 1, mustard .3, curryleaf .3, salt .6', cook='boil', note='Rice, toor dal and vegetables cooked together with the bisi bele spice mix; the white rice served with it is listed separately')
+D('Vangi bath', 'plate', 250, 'rice 27, brinjal 16, oil 4, groundnut 1.5, coconutdry 1.5, chanadal 1, sesame .5, masala 1.2, tamarind 1, mustard .3, curryleaf .3, salt .6', cook='fry', note='Brinjal rice with the vangi bath spice mix')
+D('Spicy boondi', 'handful', 25, 'chanadal 62, oil 32, redchilli .8, salt 1.5', y=100, cook='fry', note='Fried gram-flour boondi (gram dal stands in for gram flour); mostly starch and oil')
+D('Chettinad chicken', 'katori', 180, 'chcurry 40, onion 12, tomato 6, coconutdry 3, oil 5.5, garlic 1, ginger .5, pepper .5, masala 2, curryleaf .3, salt .5', note='Pepper-heavy Chettinad chicken; bone removed from the weight')
+
 # ============================== staples you bring yourself (not on the mess menu) ==============================
 D('Soya chunks, dry', 'serving', 60, 'soya_chunks 100', cook='raw', note='Weigh them dry, before soaking. 100 g dry becomes about 250 g boiled')
 D('Soya chunks, boiled', 'serving', 150, 'soya_chunks 38, water 62', cook='raw', note='Boiled and squeezed; about 38 g dry weight per 100 g')

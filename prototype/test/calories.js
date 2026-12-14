@@ -48,10 +48,13 @@ ok(f100('Boiled egg','vd')>=.5&&f100('Boiled egg','vd')<=2.5,'egg vitamin D per 
 ok(f100('Plain rice','vd')===0&&f100('Banana','vd')===0,'rice and banana have no vitamin D');
 
 /* ---- the printed mess menu: every dish has a row ---- */
-for(let di=0;di<7;di++)['breakfast','lunch','dinner'].forEach(m=>{ok(HS.menuFor(m,di).length>=8,'menu day '+di+' '+m+' lists at least 8 foods')});
+/* Friday dinner is the shortest printed day (onion salad, salan, two biryanis, raita, kheer, pickle: 7 dishes) */
+for(let di=0;di<7;di++)['breakfast','lunch','dinner'].forEach(m=>{ok(HS.menuFor(m,di).length>=7,'menu day '+di+' '+m+' lists at least 7 foods')});
+ok(HS.MENU_MONTH==='December 2026'&&HS.MENU.length===7,'the menu is the December 2026 week, Monday to Sunday');
 ok(!HS.MENU_MISSING||Object.keys(HS.MENU_MISSING).length===0,'mess dishes without a row: '+JSON.stringify(Object.keys(HS.MENU_MISSING||{})));
 HS.STAPLES.concat(HS.OUTSIDE).forEach(nm=>ok(!!HS.DB[nm],'listed food has a row: '+nm));
-ok(HS.menuFor('dinner',4).includes('Hyd chicken dum biryani')&&HS.menuFor('lunch',1).includes('Fish curry'),'Friday dinner and Tuesday lunch show their printed dishes');
+ok(HS.menuFor('dinner',4).includes('Hyd chicken dum biryani')&&HS.menuFor('lunch',0).includes('Fish curry')&&HS.menuFor('lunch',5).includes('Puri')&&!HS.menuFor('lunch',5).includes('Chapati'),'Friday dinner, Monday lunch and Saturday lunch show their printed dishes');
+ok(HS.menuFor('dinner',1).includes('Bisi bele bath')&&HS.menuFor('dinner',1).includes('Plain rice')&&!HS.menuFor('dinner',4).includes('Chapati')&&!HS.menuFor('dinner',2).includes('Dal tadka'),'Tuesday dinner pairs bisi bele bath with white rice; Friday has no chapati and Wednesday no dal');
 ok(HS.STAPLES.some(x=>/^Protein bar/.test(x)),'a protein bar is listed');
 
 /* a serving of a typical egg dish: two eggs are about 12 to 13 g of protein, not 18 */
