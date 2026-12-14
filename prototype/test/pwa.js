@@ -30,7 +30,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (c) passed++
     await pg.waitForTimeout(500);
     await ctx.setOffline(true);
     await pg.reload(); await pg.waitForTimeout(1500);
-    const name = await pg.evaluate(() => document.querySelector('.who b') && document.querySelector('.who b').textContent);
+    const name = await pg.evaluate(() => document.querySelector('.hx-id b') && document.querySelector('.hx-id b').textContent);
     ok(name === 'OFFLINE', 'with no network the app reloads from the cache and keeps its data (' + name + ')');
     ok(await pg.evaluate(() => /fonts\.css|@font-face/.test(Array.from(document.styleSheets).map(s => { try { return s.cssRules.length ? 'ok' : '' } catch (e) { return '' } }).join('') + document.head.innerHTML)), 'fonts are bundled, nothing is fetched from the internet');
     const ext = await pg.evaluate(() => performance.getEntriesByType('resource').filter(r => !r.name.startsWith(location.origin)).map(r => r.name));

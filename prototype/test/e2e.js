@@ -1174,9 +1174,9 @@ const pin = (iso) => {
     const rv = await mk();
     await rv.goto(url); await rv.waitForTimeout(800);
     const RV = await rv.evaluate(() => {
-      const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-12); const yk = E.keyOffset(-1), o = {};
+      const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-6); const yk = E.keyOffset(-1), o = {};
       const lit = k => { const d = E.day(k); d.weighed = true; d.done = { breakfast: true, lunch: true }; d.water = 3000; };
-      [-5, -4, -3, -2].forEach(i => lit(E.keyOffset(i)));
+      [-6, -5, -4, -3, -2].forEach(i => lit(E.keyOffset(i)));
       const y = E.day(yk); y.weighed = true; y.water = 3000; y.plan = 'Rest';   /* two pillars: not lit */
       o.free0 = E.sparkDay(yk); o.left0 = E.sparkInfo().freeLeft;
       E.completeCardio({ walk: 30, run: 0, free: null, det: { wSpd: 5, wInc: 0, rSpd: 9, rInc: 0 } }, yk);
