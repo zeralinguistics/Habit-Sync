@@ -85,7 +85,7 @@
 @media (max-height:700px){.hl-sp{display:none}.hl-r svg{width:clamp(40px,12vw,48px)}}
 @media (max-height:640px){.hl{gap:6px;padding-top:calc(4px + var(--sat))}.hl-r{padding:3px 0 2px}.hl-r svg{width:38px}.hl-nh{font-size:12px}.hl-n{gap:3px}.hl-bar{height:5px}.hl-grid{gap:2px 10px}.hl-d{padding:8px 12px 9px}.hl-ds{margin-top:5px}.hl-src{font-size:11px;margin-top:5px;padding-top:5px}}
 @media (max-height:600px){.hl-src{display:none}}
-@media (max-height:580px){.hl{gap:3px}.hl-grid{gap:0 10px}.hl-n{gap:1px}.hl-nh{font-size:11px}.hl-r{padding:1px 0 0}.hl-r svg{width:34px}.hl-d{padding:5px 12px 6px}.hl-ds{margin-top:3px}.hl-all{padding:1px 6px 1px 8px;font-size:10px}}
+@media (max-height:580px){.hl{gap:3px}.hl-grid{gap:0 10px}.hl-n{gap:1px}.hl-nh{font-size:11px}.hl-r{padding:1px 0 0}.hl-r svg{width:34px}.hl-d{padding:5px 12px 6px}.hl-ds{margin-top:3px}.hl-all{display:none}}
 
 /* ---------- Hunter: one screen, nothing to scroll ---------- */
 .screen.fitx{padding-bottom:calc(var(--sab) + 82px);overflow-x:hidden;overflow-y:auto}
