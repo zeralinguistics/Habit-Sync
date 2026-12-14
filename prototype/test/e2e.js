@@ -1557,6 +1557,35 @@ const pin = (iso) => {
     ok(v9.errs.length === 0, 'no console errors in the 0.9 checks ' + JSON.stringify(v9.errs));
   }
 
+  /* ---------- 0.9 round 1: meal switcher, one-tap mess plate, no dead end when ahead of the day ---------- */
+  {
+    const r1 = await mk();
+    await r1.goto(url); await r1.waitForTimeout(800);
+    await r1.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await r1.waitForTimeout(600);
+    await r1.evaluate(() => { HS.ui.clearCele(); document.querySelector('#ov').className = ''; });
+    const QM = await r1.evaluate(() => ({ mv: HS.ui.nextMove().id, btn: !!document.querySelector('[data-a="quickMess:lunch"]') }));
+    ok(QM.mv === 'lunch' && QM.btn, 'at lunchtime Today offers the mess plate in one tap ' + JSON.stringify(QM));
+    if (QM.btn) {
+      await r1.click('[data-a="quickMess:lunch"]'); await r1.waitForTimeout(500);
+      const Q2 = await r1.evaluate(() => ({ n: HS.E.day().items.filter(i => i.meal === 'lunch').length, done: !!HS.E.day().done.lunch, undo: document.querySelector('#undoBar.on') !== null }));
+      ok(Q2.n >= 2 && Q2.done && Q2.undo, 'one tap logs the mess plate as lunch, with an undo ' + JSON.stringify(Q2));
+      await r1.click('#undoBar [data-a="undoDo"]'); await r1.waitForTimeout(400);
+      ok(await r1.evaluate(() => HS.E.day().items.filter(i => i.meal === 'lunch').length === 0 && !HS.E.day().done.lunch), 'undo takes the mess plate and the lunch tick back');
+    }
+    await r1.evaluate(() => HS.ui.plateSheet('lunch')); await r1.waitForTimeout(500);
+    ok(await r1.evaluate(() => document.querySelectorAll('.pmeal button').length === 4 && !document.querySelector('#mSkip').hidden), 'the meal sheet has a meal switcher, and Skip shows while the plate is empty');
+    await r1.click('[data-a="pmeal:dinner"]'); await r1.waitForTimeout(400);
+    ok(await r1.evaluate(() => HS.ui.sh.meal === 'dinner' && document.querySelector('#shT').textContent === 'Dinner'), 'the switcher moves the sheet to dinner');
+    await r1.evaluate(() => HS.ui.closeSheet()); await r1.waitForTimeout(300);
+    const PR = await r1.evaluate(() => { const E = HS.E, d = E.day(); E.addFood('Chicken breast, cooked', 1000, 'lunch'); const lit = d.pAward; E.removeItem(d.items.length - 1); return { lit: lit, after: d.pAward }; });
+    ok(PR.lit && !PR.after, 'taking the food back turns the protein pillar off again ' + JSON.stringify(PR));
+    const DN = await r1.evaluate(() => { const E = HS.E, d = E.day(); ['breakfast', 'lunch'].forEach(m => { d.done[m] = true; }); const a = HS.ui.nextMove(); d.done.dinner = true; d.workout = 'done'; d.reh = { done: true }; d.water = 9000; d.waterHit = true; d.pAward = true; d.weighed = true; const b = HS.ui.nextMove(); return { a: a.id, b: b.id }; });
+    ok(DN.a !== 'done' && DN.b !== 'close', 'Today never says the day is complete while a meal is open, and never leads to the retired Clear the day sheet ' + JSON.stringify(DN));
+    if (DN.b === 'done') { await r1.evaluate(() => { HS.ui.render(); HS.ui.act.move(); }); await r1.waitForTimeout(500); ok(await r1.evaluate(() => HS.ui.sh && HS.ui.sh.type !== 'close' && !/Clear it/.test(document.querySelector('#sheet').textContent)), 'ALL DONE opens the streak, not Clear the day'); }
+    ok(r1.errs.length === 0, 'no console errors in the round 1 checks ' + JSON.stringify(r1.errs));
+    await r1.context().close();
+  }
+
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   await b.close();
   process.exit(failed ? 1 : 0);

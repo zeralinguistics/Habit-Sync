@@ -15,7 +15,7 @@ U.dateY=k=>new Date(k+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',mon
 U.DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 U.WIN={breakfast:[480,570],lunch:[780,870],dinner:[1200,1290]};
 U.MEALS=['breakfast','lunch','dinner'];
-U.mealNow=function(){const t=E.nowMin();return t>=360&&t<660?'breakfast':t>=660&&t<960?'lunch':t>=1140&&t<1440?'dinner':'snack'};
+U.mealNow=function(){const t=E.nowMin();return t>=360&&t<660?'breakfast':t>=660&&t<960?'lunch':t>=1140&&t<1620?'dinner':'snack'};
 const $=U.$,esc=U.esc,fmt=U.fmt;
 
 const sv=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';

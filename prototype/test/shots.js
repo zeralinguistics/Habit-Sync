@@ -15,7 +15,7 @@ const pin = (iso) => {
 };
 const SIZES = [[390, 844], [360, 640], [320, 568]];
 const SCREENS = [
-  ['home', `HS.ui.tab='home';HS.ui.render()`],
+  ['home', `HS.ui.tab='home';HS.ui.render()`, true],
   ['hunter', `HS.ui.tab='armory';HS.ui.render()`],
   ['journey', `HS.ui.tab='path';HS.ui.render()`, true],
   ['health', `HS.ui.tab='health';HS.ui.render()`],
@@ -23,7 +23,10 @@ const SCREENS = [
   ['report', `HS.ui.tab='path';HS.ui.render();HS.ui.reportSheet()`],
   ['gear', `HS.ui.tab='armory';HS.ui.render();HS.ui.gearSheet()`],
   ['realms', `HS.ui.tab='armory';HS.ui.render();HS.ui.act.realms()`],
-  ['energy', `HS.ui.tab='home';HS.ui.render();HS.ui.act.energy()`]
+  ['energy', `HS.ui.tab='home';HS.ui.render();HS.ui.act.energy()`],
+  ['meal', `HS.ui.tab='home';HS.ui.render();HS.ui.plateSheet('lunch')`],
+  ['mealnew', `HS.ui.tab='home';HS.ui.render();HS.E.day().items=HS.E.day().items.filter(i=>i.meal!=='dinner');HS.ui.plateSheet('dinner')`],
+  ['session', `HS.ui.tab='home';HS.ui.render();HS.ui.gymSheet&&HS.ui.gymSheet()`]
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--allow-file-access-from-files'] });

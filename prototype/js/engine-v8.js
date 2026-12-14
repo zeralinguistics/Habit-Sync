@@ -197,7 +197,7 @@ E.savedMeals=function(){const s=S();if(!Array.isArray(s.meals))s.meals=[];return
 E.saveMeal=function(name,meal,k){
   const src=E.mealOfDay(k||dkey(),meal);name=String(name||'').trim().slice(0,30);
   if(!src.length||!name)return null;
-  const list=E.savedMeals(),m={id:'m'+Date.now().toString(36),name:name,items:src.map(i=>({name:i.name,g:i.g}))};
+  const list=E.savedMeals(),m={id:'m'+Date.now().toString(36),name:name,meal:meal,items:src.map(i=>({name:i.name,g:i.g}))};
   list.unshift(m);if(list.length>20)list.length=20;E.save();return m;
 };
 E.deleteSavedMeal=function(id){const l=E.savedMeals(),i=l.findIndex(m=>m.id===id);if(i<0)return false;l.splice(i,1);E.save();return true};

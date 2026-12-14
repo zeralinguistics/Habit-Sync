@@ -54,7 +54,7 @@ A.node=function(v){
   F.play('tap');
   if(v==='weigh')return U.weighSheet();
   if(U.MEALS.indexOf(v)>=0)return U.plateSheet(v);
-  if(v==='protein')return U.plateSheet(U.mealNow());
+  if(v==='protein')return U.plateSheet(U.mealNow(),'protein');
   if(v==='gym')return U.gymSheet();
   if(v==='rehab')return U.rehabSheet();
   if(v==='water')return A.water();

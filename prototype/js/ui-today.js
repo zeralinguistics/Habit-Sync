@@ -5,7 +5,7 @@
 'use strict';
 const HS=window.HS=window.HS||{};
 const E=HS.E,F=HS.fx,U=HS.ui;
-const esc=U.esc,fmt=U.fmt,IC=U.IC,$=U.$,A=U.act;
+const esc=U.esc,fmt=U.fmt,cap=U.cap,IC=U.IC,$=U.$,A=U.act;
 const EYE={eyes_ice:'#dff0ff',eyes_azure:'#5ec8ff',eyes_violet:'#b48cff',eyes_crimson:'#ff5a6e',eyes_gold:'#ffd76a'};
 const prev={};
 
@@ -58,9 +58,30 @@ function dayLine(){
 const nextBase=U.nextMove;
 U.nextMove=function(){
   const mv=nextBase();
-  if(mv.id==='close'||mv.id==='rest')return{id:'done',ic:'moon',title:'Day complete',sub:'Sleep is the last quest',reward:''};
+  if(mv.id==='close'||mv.id==='rest'){
+    /* ahead of the day: the next main meal still open comes first; only then is the day complete */
+    const d=E.day(),open=['breakfast','lunch','dinner'].find(m=>!d.done[m]&&!d.skip[m]);
+    if(open)return{id:open,ic:'plate',title:'Log '+open,sub:'Next up',reward:'+8'};
+    return{id:'done',ic:'moon',title:'Day complete',sub:'Sleep is the last quest',reward:''};
+  }
   return mv;
 };
+const moveBase=A.move;
+A.move=function(){const mv=U.nextMove();if(mv.id==='done')return A.streaks();return moveBase()};
+/* one tap for today's mess plate, straight from Today, with an undo */
+A.quickMess=function(meal){
+  const d=E.day(),before=d.items.length,n=E.addMessPlate(meal);if(!n)return;
+  const r=E.finishMeal(meal);F.play('plate');F.vib([20,30,30]);
+  U.undoToast(cap(meal)+' logged: mess plate, '+r.k+' kcal',()=>{const dd=E.day();for(let i=dd.items.length-1;i>=before;i--)if(dd.items[i].meal===meal)E.removeItem(i);U.render()});
+  U.render();
+};
+function quickMessBtn(mv){
+  if(['breakfast','lunch','dinner'].indexOf(mv.id)<0)return '';
+  const d=E.day();if(d.items.some(i=>i.meal===mv.id))return '';
+  const p=E.messPlate(mv.id);if(!p.length)return '';
+  const k=Math.round(p.reduce((a,x)=>a+E.nut(E.food(x.name),x.g).k,0));
+  return `<button class="hx-qm" data-a="quickMess:${mv.id}"><b>Today's mess plate</b><span>${p.length} dishes · ${fmt(k)} kcal · one tap</span></button>`;
+}
 function ctaOf(mv){
   const d=E.day(),sess=d.sess||E.planFor();
   if(mv.id==='gym')return{l:E.planFor()==='Rest'&&!d.sess?'MOVE':'BEGIN',r:(HS.SESSION_PICKS[sess]||[]).length+' lifts'};
@@ -87,6 +108,7 @@ U.views.home=function(){
     <section class="hx-sheet rise" style="--i:2"><div class="hx-grab"></div>
       <div class="hx-day"><small>TODAY</small><b>${esc(line.t)}</b><em>${esc(line.s)}</em>${E.canReopen()?'<button class="hx-undo" data-a="reopen">Take it back</button>':''}</div>
       <button class="hx-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span>${esc(cta.l)}</span><i>${esc(cta.r)}</i></button>
+      ${quickMessBtn(mv)}
       ${E.chestReady()?'<button class="hx-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path d="M30 26v12h4V26" class="b"/></svg><span>Today\u2019s chest is ready</span><i>OPEN</i></button>':''}
       <div class="hx-chips">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealNow(),meals>=2,meals+'/3','Meals')}${chip('node:protein',d.pAward,Math.round(tot.p),'Protein g')}${chip('water',d.waterHit,(wt/1000).toFixed(1),'Water L')}</div>
       <button class="hx-act" data-a="activity">+ Badminton, swimming or a walk${E.actMin(d)?' · '+E.actMin(d)+' min today':''}</button>

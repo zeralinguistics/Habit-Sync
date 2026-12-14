@@ -391,7 +391,7 @@ E.report=function(){
     rehab:ds.filter(d=>d.reh&&d.reh.done).length,cardio:ds.filter(d=>d.cardio).length,water:ds.filter(d=>d.waterHit).length,weighIns:ds.filter(d=>d.weighed).length,
     sleepAvg:null,kcalAvg:null,rate:null,trend:E.trend(),advice:{tone:'info',title:'Keep logging',text:'The System needs a few more days of data to give you a real read.'}};
   const sl=ds.filter(d=>d.sleep!=null);if(sl.length)r.sleepAvg=Math.round(sl.reduce((a,d)=>a+d.sleep,0)/sl.length*10)/10;
-  const eaten=ds.filter(d=>E.totals(d).k>500);if(eaten.length)r.kcalAvg=Math.round(eaten.reduce((a,d)=>a+E.totals(d).k,0)/eaten.length);
+  const eaten=ds.filter(d=>['breakfast','lunch','dinner'].filter(m=>d.done&&d.done[m]).length>=2&&E.totals(d).k>500);if(eaten.length)r.kcalAvg=Math.round(eaten.reduce((a,d)=>a+E.totals(d).k,0)/eaten.length);
   const ins14=Object.keys(s.weights).filter(k=>k>=keyOffset(-14)).length;
   if(ins14>=4){
     r.rate=Math.round((E.trendAt(keyOffset(-7))-r.trend)*100)/100;
@@ -399,7 +399,7 @@ E.report=function(){
     if(r.rate>.9)r.advice={tone:'warn',title:'Dropping fast',text:'Your trend fell '+r.rate.toFixed(1)+' kg this week. Faster than about 0.9 kg is hard on muscle and joints. Add 100 kcal a day and keep your protein.'};
     else if(r.rate<.15&&adherent)r.advice={tone:'warn',title:'Plateau, with good adherence',text:'Trend is flat but you hit your window most days. Check weekend portions and drinks first. If it stays flat another week, trim 100 kcal a day or add a walk.'};
     else if(r.rate<.15)r.advice={tone:'info',title:'Adherence first',text:'Trend is flat and the calorie window was missed on several days. Land the window on 5 of 7 days before changing the plan.'};
-    else r.advice={tone:'good',title:'On pace',text:'Trend down '+r.rate.toFixed(2)+' kg this week. This is the pace the plan wants. Do not change anything.'};
+    else r.advice={tone:'good',title:'On pace',text:'Trend down '+r.rate.toFixed(2)+' kg this week. This is the pace the plan wants.'};
   }else{
     r.advice={tone:'info',title:'Weigh in more',text:'Only '+ins14+' weigh-ins in 14 days. The trend needs at least 4 to say anything.'};
   }
@@ -497,7 +497,8 @@ E.addWater=function(ml){
   const d=E.day(),c=S().cfg;
   d.water=Math.max(0,(d.water||0)+ml);
   let hit=false;
-  if(!d.waterHit&&d.water>=c.water){d.waterHit=true;hit=true;E.addAura(30);E.stat('VIT',1)}
+  if(!d.waterHit&&d.water>=c.water){d.waterHit=true;hit=true;if(!d.wPaid){d.wPaid=true;E.addAura(30);E.stat('VIT',1)}}
+  if(d.waterHit&&d.water<c.water)d.waterHit=false;   /* an undo below the target takes the pillar back; the XP stays paid once */
   E.save();E.emit('water',{ml:ml,total:d.water,hit:hit});
   return hit;
 };

@@ -20,6 +20,7 @@ U.plateSheet=function(meal,tab){
   U.sh={type:'plate',meal:meal,edit:-1,combo:0,last:0,lastName:null,rulerUser:false,tab:tab||(meal==='snack'?'snack':'menu'),q:''};
   U.openSheet(meal==='snack'?'Snack':cap(meal),
     `<div class="pl">
+      <div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}">${cap(m)}</button>`).join('')}</div>
       <div class="psum"><div class="ps1"><b id="sK">0</b><span>kcal</span><em id="sKL"></em></div><div class="ps2"><b id="sP">0</b><span>g protein</span><em id="sPL"></em></div></div>
       <div class="pbars" aria-hidden="true"><i><u id="pbK"></u></i><i class="p"><u id="pbP"></u></i></div>
       <div class="mstrip" id="mstrip"></div>
@@ -29,7 +30,7 @@ U.plateSheet=function(meal,tab){
       <div class="ptabs" id="ptabs" role="tablist"></div>
       <div class="rows" id="rows"></div></div>`,
     `<button class="btn" data-a="mealDone">Done</button><button class="link" data-a="mealSkip" id="mSkip">Skip this meal</button>`,{full:true,col:true});
-  $('#mSkip').hidden=meal==='snack';
+  $('#mSkip').hidden=meal==='snack'||items().length>0||!!E.day().done[meal];
   drawRows();drawPlate();drawStage(true);
 };
 U.plateRedraw=function(){drawRows();drawPlate();drawStage()};
@@ -79,7 +80,7 @@ function onRuler(){
   const oldB=Math.floor(it.g/10);it.g=g;
   if(Math.floor(g/10)!==oldB){F.play('tick',g);F.vib(4)}
   $('#gNum').textContent=g;drawEdInfo();updateChip();
-  drawStage();E.checkProtein();
+  drawStage();E.recheckDay(d);
   clearTimeout(rulerTimer);rulerTimer=setTimeout(()=>{E.save();drawRows()},180);
 }
 function updateChip(){const c=document.querySelector('.pc.sel small');const it=E.day().items[U.sh.edit];if(c&&it)c.textContent=Math.round(it.g)+' g'}
@@ -157,8 +158,9 @@ function drawQuick(){
   const lk=E.lastMealKey(meal),yk=E.keyOffset(-1),ydone=['breakfast','lunch','dinner'].some(m=>E.mealOfDay(yk,m).length);
   if(!on.length&&lk&&meal!=='snack'){const n=E.mealOfDay(lk,meal).length;chips.push(`<button class="qc" data-a="qcopy"><b>Copy last ${meal}</b><small>${n} food${n===1?'':'s'}${lk===yk?', yesterday':''}</small></button>`)}
   if(!on.length&&meal!=='snack'&&E.messPlate(meal).length)chips.push(`<button class="qc" data-a="qmess"><b>Today's mess plate</b><small>${E.messPlate(meal).length} dishes</small></button>`);
-  if(!on.length&&meal==='breakfast'&&ydone&&!E.day().items.length)chips.push(`<button class="qc" data-a="qday"><b>Copy yesterday</b><small>all three meals</small></button>`);
-  E.savedMeals().forEach(m=>chips.push(`<button class="qc sv" data-a="qsaved:${m.id}"><b>${esc(m.name)}</b><small>${m.items.length} foods</small></button>`));
+  if(false&&!on.length&&meal==='breakfast'&&ydone&&!E.day().items.length)chips.push(   /* hidden in 0.9: it logged lunch and dinner before they were eaten (E.copyDay stays) */
+    `<button class="qc" data-a="qday"><b>Copy yesterday</b><small>all three meals</small></button>`);
+  E.savedMeals().filter(m=>!m.meal||m.meal===meal).forEach(m=>chips.push(`<button class="qc sv" data-a="qsaved:${m.id}"><b>${esc(m.name)}</b><small>${m.items.length} foods</small></button>`));
   E.usualFoods(meal,8).filter(u=>!have.has(u.name)).slice(0,5).forEach(u=>{sh.qlist.push(u);chips.push(`<button class="qc us" data-a="qusual:${sh.qlist.length-1}"><b>${esc(u.name)}</b><small>${Math.round(u.g)} g, your usual</small></button>`)});
   if(on.length>=2)chips.push(`<button class="qc sv2" data-a="qsave"><b>Save this plate</b><small>as a meal</small></button>`);
   el.innerHTML=chips.length?'<div class="qscroll">'+chips.join('')+'</div>':'';
@@ -183,9 +185,9 @@ function afterAdd(name,srcEl,mult){
 A.pstep=function(v){
   const i=v.lastIndexOf(':'),ix=+v.slice(0,i),dir=+v.slice(i+1),d=E.day(),it=d.items[ix];if(!it)return;
   const f=E.food(it.name),step=Math.max(5,Math.round(f.ug/2/5)*5),g=Math.max(step,Math.round((it.g+dir*step)/5)*5);
-  it.g=g;E.checkProtein();E.save();F.play('tick',g);F.vib(6);drawStage();drawPlate();
+  it.g=g;E.recheckDay(d);E.save();F.play('tick',g);F.vib(6);drawStage();drawPlate();drawRows();
 };
-A.prem=function(v){const ix=+v;E.removeItem(ix);if(U.sh.edit===ix)U.sh.edit=-1;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
+A.prem=function(v){const ix=+v;E.removeItem(ix);if(U.sh.edit===ix)U.sh.edit=-1;else if(U.sh.edit>ix)U.sh.edit--;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
 A.add=function(v,b){
   const sh=U.sh;if(!sh)return;
   const f=E.food(v);if(!f)return;
@@ -268,6 +270,7 @@ A.mealDone=function(){
   U.justRow=m;F.play('plate');F.vib([20,30,30]);U.closeSheet();
   if(r.first)U.sys(cap(m)+' logged: '+r.k+' kcal \u00B7 '+'\u2605'.repeat(r.stars)+'\u2606'.repeat(3-r.stars),'good',true);
 };
+A.pmeal=function(m){if(!U.sh||U.sh.type!=='plate'||m===U.sh.meal)return;F.play('tap');U.plateSheet(m,m==='snack'?'snack':U.sh.tab==='snack'?'menu':U.sh.tab)};
 A.mealSkip=function(){if(!U.sh||U.sh.type!=='plate')return;E.day().skip[U.sh.meal]=true;E.save();U.closeSheet();U.sys('Meal skipped. Your calories will show it.','')};
 document.addEventListener('input',e=>{
   const sh=U.sh;if(!sh||sh.type!=='plate'||e.target.id!=='mIn')return;
@@ -313,7 +316,7 @@ function cardioLive(sh){
   if(t.run>0)bits.push('Run '+fmt1(det.rSpd)+' km/h, '+E.paceTxt(det.rSpd)+' per km'+(t.rKm>0?'':' (assumed)')+(det.rInc>0?', '+det.rInc+'% incline':''));
   const kcal=sh.type==='gym'&&sh.step==='details'&&t.useH&&E.day().hWork?E.day().hWork.kcal:sh.step==='cardio'&&t.useH&&cardioHW(t)?cardioHW(t).kcal:bad?0:E.burnEst(kg(),t.lift||0,t.walk,t.run,det);
   return{sum:(bits.length?'<div class="csum">'+bits.join(' · ')+'</div>':'')+(bad?'<div class="warn" style="margin-top:8px">'+bad+'</div>':''),
-    est:'~'+fmt(kcal)+' kcal burned<small>Net of resting energy (ACSM treadmill equations), can be off by 30%. Info only: your calorie target already includes training, so do not eat it back.</small>'};
+    est:'~'+fmt(kcal)+' kcal burned'};
 }
 function cardioDayKey(t){return t&&t.day==='yest'?E.keyOffset(-1):E.dkey()}
 function cardioHW(t){const d=E.S().days[cardioDayKey(t)];return d&&d.hWalk?d.hWalk:null}

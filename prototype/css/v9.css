@@ -219,3 +219,12 @@
 .st-head b{display:flex;align-items:center;gap:6px}
 .st-head .chev{width:13px;height:13px;opacity:.45;display:flex}.st-head .chev svg{width:100%;height:100%}
 .jct .jk{white-space:nowrap}
+
+/* round 1 (0.9): meal switcher, one-tap mess plate on Today, Today fits short phones */
+.pmeal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 10px;padding:3px;border-radius:12px;background:rgba(255,255,255,.04)}
+.pmeal button{min-height:32px;border:0;border-radius:9px;background:none;color:#8b83ad;font:600 12.5px var(--body)}
+.pmeal button[aria-selected="true"]{background:rgba(var(--acr),.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(var(--acr),.5)}
+.hx-qm{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;margin:8px 0 2px;padding:9px 12px;border-radius:14px;border:1px dashed rgba(255,178,61,.45);background:rgba(255,178,61,.06);color:#ffd9a0}
+.hx-qm b{font:700 13.5px var(--body)}.hx-qm span{font:500 11.5px var(--body);color:#c9a878}
+@media (max-height:740px){.hx-halo{height:min(240px,62vw)}.hx-hunter{width:34%}}
+@media (max-height:600px){.hx-halo{height:min(200px,56vw)}}

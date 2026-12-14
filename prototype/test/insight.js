@@ -194,5 +194,21 @@ ok(old.insight&&typeof old.insight==='object'&&Array.isArray(old.meals)&&old.pic
 const damaged=E.migrate({insight:'oops',meals:5,picks:[]});
 ok(typeof damaged.insight==='object'&&!Array.isArray(damaged.insight)&&Array.isArray(damaged.meals)&&!Array.isArray(damaged.picks),'damaged fields are repaired');
 
+/* ---- round 1 (0.9): taking food or water back takes the pillar back, and XP is paid once ---- */
+{const s8=E.migrate({});E._set(s8);const d=E.day(),T=E.T();
+ E.addFood('Chicken breast, cooked',1000,'lunch');E.finishMeal('lunch');
+ const a1=E.S().aura;ok(d.pAward&&d.pPaid&&d.done.lunch,'a big chicken lunch lights protein and the meal');
+ E.removeItem(0);
+ ok(!d.pAward&&!d.done.lunch,'removing it turns the protein pillar and the empty meal off again');
+ E.addFood('Chicken breast, cooked',1000,'lunch');
+ ok(d.pAward&&E.S().aura-a1<60,'lighting protein again pays no second 60 XP (got +'+(E.S().aura-a1)+')');
+ E.addWater(T.water||E.cfg().water);ok(d.waterHit&&d.wPaid,'water target hit');
+ const a2=E.S().aura;E.addWater(-250);ok(!d.waterHit,'an undo below the target turns the water pillar off');
+ E.addWater(250);ok(d.waterHit&&E.S().aura===a2,'hitting it again pays nothing twice');}
+{const old=E.migrate({days:{'2026-12-01':{items:[],pAward:true,waterHit:true}}});
+ ok(old.days['2026-12-01'].pPaid===true&&old.days['2026-12-01'].wPaid===true,'an old day that already earned protein and water keeps them as paid');}
+{const s9=E.migrate({});E._set(s9);const m=(E.addFood('Chapati',80,'dinner'),E.saveMeal('Roti night','dinner'));
+ ok(m&&m.meal==='dinner','a saved meal remembers which meal it was');}
+
 console.log(n-fails+' passed, '+fails+' failed');
 process.exit(fails?1:0);

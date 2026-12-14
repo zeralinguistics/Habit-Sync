@@ -27,7 +27,7 @@ const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
   lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{}});
 /* bring any saved state up to the current schema without losing anything */
-const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null});
+const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
 const ROT=E.ROT=['Push','Pull','Legs','Rest'];
 const LEGACY=['Push','Pull','Legs','Push','Pull','Legs','Rest'];   /* the old seven-day cycle, still used to read days before the rotation began */
@@ -66,6 +66,9 @@ function migrate(p){
     const x=st.days[k];
     if(!x||typeof x!=='object'||Array.isArray(x)){delete st.days[k];return}
     const z=DAY0();
+    /* XP for protein and water is paid once a day; a pillar can go dark again when food or water is taken back (0.9) */
+    if(x.pPaid===undefined)x.pPaid=!!x.pAward;
+    if(x.wPaid===undefined)x.wPaid=!!x.waterHit;
     if(Array.isArray(x.items)){x.items=x.items.filter(it=>it&&typeof it==='object'&&typeof it.name==='string');x.items.forEach(it=>{if(HS.ALIAS&&HS.ALIAS[it.name])it.name=HS.ALIAS[it.name]})}
     Object.keys(z).forEach(f=>{if(x[f]===undefined||(x[f]===null&&z[f]!==null)||(z[f]!==null&&typeof z[f]==='object'&&kindOf(x[f])!==kindOf(z[f])))x[f]=z[f]});
   });
@@ -257,7 +260,7 @@ E.removeItem=function(ix){
   const d=E.day(),it=d.items[ix];if(!it)return;
   const f=E.food(it.name);
   if(f&&f.sugar&&d.sugarPen>0){const r=Math.min(10,d.sugarPen);d.sugarPen-=r;S.aura+=r;d.delta+=r}
-  d.items.splice(ix,1);E.save();E.emit('remove',{food:f});
+  const meal=it.meal;d.items.splice(ix,1);E.recheckDay(d,meal);E.save();E.emit('remove',{food:f});
 };
 E.customFood=function(name,kcal){
   const f=HS.mkFood(name,kcal,0,'serving','o');f.custom=true;f.p100=0;S.custom[name]=f;return f;
@@ -277,9 +280,16 @@ E.proteinGap=function(){
   const gap=Math.round(E.T().protein-E.totals(d).p),hr=E.nowMin()/60,open=['breakfast','lunch','dinner'].filter(m=>!d.done[m]&&!d.skip[m]).length;
   return{gap:gap,food:f,late:gap>10&&(hr>=19||(hr>=17&&open<=1)||(hr>=15&&!open))};
 };
+/* after food is taken off: the protein pillar goes dark again below target, and a main meal with nothing left on it is no longer done (its XP and stars stay paid once) */
+E.recheckDay=function(d,meal){
+  d=d||E.day();
+  if(d.pAward&&E.totals(d).p<E.T().protein)d.pAward=false;
+  if(meal&&d.done&&d.done[meal]&&!d.items.some(i=>i.meal===meal))delete d.done[meal];
+  if(!d.pAward)E.checkProtein();
+};
 E.checkProtein=function(){
   const d=E.day();if(d.pAward)return false;
-  if(E.totals(d).p>=E.T().protein){d.pAward=true;E.addAura(60);E.stat('VIT',2);E.emit('protein');E.save();return true}
+  if(E.totals(d).p>=E.T().protein){d.pAward=true;let first=false;if(!d.pPaid){d.pPaid=true;first=true;E.addAura(60);E.stat('VIT',2);E.emit('protein')}E.save();return first}
   return false;
 };
 
