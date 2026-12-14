@@ -167,7 +167,7 @@ U.render=function(anim){
   /* a plain re-render (after logging something) must not replay the whole entrance; only tab switches and boot do */
   $('#screen').classList.toggle('quiet',!anim);
   /* the Health and Hunter screens fill the space above the dock and only scroll if a large system font needs it */
-  $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory');
+  $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory'||U.tab==='forge');
   const v=U.views[U.tab];if(v)v();
   const idx=TABS.indexOf(U.tab),S=E.S();
   document.querySelectorAll('#dock button').forEach((b,i)=>{b.setAttribute('aria-selected',i===idx)});
