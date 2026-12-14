@@ -162,7 +162,7 @@ E.fixFoods=function(k,n){
    cannot be compared. Shown as steady weeks of effort at that stat's pace: the same yardstick for all four. */
 E.STAT_PACE={STR:9,VIT:35,AGI:7,SNS:14};
 E.STAT_NAMES={STR:'Strength',VIT:'Vitality',AGI:'Agility',SNS:'Sense'};
-E.STAT_HOW={STR:'Finished sessions',VIT:'Meals, protein and water',AGI:'Steps, walks and sport',SNS:'Sleep, weigh-ins and rehab'};
+E.STAT_HOW={STR:'Finished sessions',VIT:'Meals, protein, water',AGI:'Steps, walks and sport',SNS:'Sleep, weigh-ins, rehab'};
 E.statsNorm=function(){
   const st=S().stats||{};
   return Object.keys(E.STAT_PACE).map(k=>{
