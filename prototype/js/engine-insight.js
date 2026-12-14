@@ -10,6 +10,7 @@ const round=(x,n)=>{n=n||1;return Math.round(x/n)*n};
 
 /* a day counts as logged when most of it is there: two meals done and a believable total */
 const isLogged=d=>!!(d&&Object.keys(d.done||{}).filter(m=>d.done[m]).length>=2&&E.totals(d).k>=900);
+E.isLogged=isLogged;
 const keysBetween=(a,b)=>{const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(k);return out};
 
 /* ======================== the real burn ======================== */

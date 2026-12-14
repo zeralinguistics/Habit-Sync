@@ -150,6 +150,7 @@ U.openSheet=function(title,body,foot,opts){
   pushHist();
 };
 U.hideSheet=function(){
+  const ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body&&$('#sheet').contains(ae))ae.blur();   /* a number being typed is saved before the sheet goes */
   $('#scrim').classList.remove('on');$('#sheet').classList.remove('on');document.body.classList.remove('lock');
   U.sh=null;U.sheetShutAt=Date.now();
 };
@@ -271,10 +272,18 @@ function showGear(){
 }
 U.act.gotoArmory=function(){closeCele();setTimeout(()=>{U.act.tab('armory')},120)};
 E.on('goal',g=>{U.sys('Goal cleared: '+g.t+'. +'+g.aura+' XP. '+U.hype('goal'),'good',true);F.burstCenter(40)});
+/* streak milestones that land together become one line (the daily streak first); payouts are unchanged */
+let stkQ=[];
 E.on('streak',s=>{
-  const nm=HS.STREAK_NAMES[s.kind]||'Streak';
-  U.sys(nm+' milestone! '+U.hype('streak',{n:s.step})+' +'+s.aura+' XP.','good',true);F.burstCenter(70);
-  if(U.lastHype)U.lastHype.text=nm+': '+s.step+' days.';
+  stkQ.push(s);if(stkQ.length>1)return;
+  setTimeout(()=>{
+    const q=stkQ;stkQ=[];
+    const vis=q.filter(x=>x.kind!=='clear'),first=vis.find(x=>x.kind==='spark')||vis[0],tot=q.reduce((a,x)=>a+(+x.aura||0),0);
+    if(!first){U.sys('Streak milestone! +'+tot+' XP.','good',true);return}
+    const nm=HS.STREAK_NAMES[first.kind]||'Streak',more=vis.length-1;
+    U.sys(nm+': '+first.step+' days! '+U.hype('streak',{n:first.step})+' +'+tot+' XP'+(more>0?' \u00B7 '+more+' more milestone'+(more===1?'':'s'):'')+'.','good',true);F.burstCenter(70);
+    if(first.kind==='spark'&&U.lastHype)U.lastHype.text=nm+': '+first.step+' days.';
+  },0);
 });
 E.on('bonus',b=>{
   if(b.auto){U.sys('Bonus quest done: '+b.t+'. +'+b.a+' XP. '+U.hype('bonus'),'good',true);F.play('goal');F.vib([20,40,20])}

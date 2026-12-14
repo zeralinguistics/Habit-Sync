@@ -40,7 +40,7 @@ function items(){const sh=U.sh,d=E.day();return d.items.map((it,ix)=>({it:it,ix:
 function drawStage(first){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
   const d=E.day(),T=E.T(),tot=E.totals(d);
-  const kp=Math.min(100,tot.k/T.kcal*100),pp=Math.min(100,tot.p/T.protein*100);
+  const kp=T.kcal>0?Math.min(100,tot.k/T.kcal*100):0,pp=T.protein>0?Math.min(100,tot.p/T.protein*100):0;
   const bk=$('#pbK'),bp=$('#pbP');if(bk){bk.style.width=kp+'%';bk.classList.toggle('over',tot.k>T.hi)}if(bp){bp.style.width=pp+'%';bp.classList.toggle('full',tot.p>=T.protein)}
   F.countTo($('#sK'),tot.k,null,400);F.countTo($('#sP'),tot.p,null,400);
   $('#sKL').textContent=(T.kcal-tot.k>=0?fmt(T.kcal-tot.k)+' left today':fmt(tot.k-T.kcal)+' over today');

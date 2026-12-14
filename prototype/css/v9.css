@@ -257,3 +257,7 @@
 .hx-qm b{flex:none}.hx-qm span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .wless{display:block;margin:8px auto 0;font-size:13px}
 .scrolled .strip{opacity:0;pointer-events:none}.scrolled .strip button{pointer-events:none}.strip{transition:opacity .2s}
+/* round 4: the Undo text never wraps; short phones keep the four chips above the dock */
+#undoBar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:700px){.hx-halo{height:min(170px,48vw)}.hx-go{margin-top:8px}.hx-chips{margin-top:8px}}
+@media (max-height:600px){.hx-halo{height:136px}.hx-day b{font-size:28px}.hx-go{padding:12px 18px;margin-top:8px}.hx-chips{margin-top:8px}.hx-c{padding:7px 4px 6px}.hx-c b{font-size:18px}.hx-sheet{margin-top:4px;padding-top:8px}}

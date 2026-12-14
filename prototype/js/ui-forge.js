@@ -250,8 +250,8 @@ A.reset=function(v,b){
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset.cfg){
+    if(t.type==='number')return;   /* numbers are saved when the field is left (a half-typed 2 of 2500 must not count) */
     const S=E.S(),c=E.cfg(),k=t.dataset.cfg;let v=t.value;
-    if(t.type==='number'){v=parseFloat(v);if(isNaN(v))return}
     if(t.dataset.root)S[k]=v;else c[k]=v;E.save();
   }else if(t.dataset.rx){
     const x=E.routine(rTab)[+t.dataset.i];if(x){x[t.dataset.rx]=t.value;E.save()}
@@ -261,7 +261,17 @@ document.addEventListener('input',e=>{
     const rm=E.S().remind;rm[t.dataset.rm]=t.value;E.save();HS.notify&&HS.notify.schedule();
   }
 });
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.vol){F.play('pick')}});
+document.addEventListener('change',e=>{
+  const t=e.target;if(t.dataset&&t.dataset.vol){F.play('pick')}
+  if(t.dataset&&t.dataset.cfg&&t.type==='number'){
+    const S=E.S(),c=E.cfg(),k=t.dataset.cfg,root=!!t.dataset.root,old=root?S[k]:c[k],v=parseFloat(t.value);
+    const lim=LIM[k]&&LIM[k]();
+    if(isNaN(v)||(lim&&(v<lim[0]||v>lim[1]))){t.value=old;if(lim)U.sys('Keep it between '+lim[0]+' and '+lim[1]+'.','bad');return}
+    if(root)S[k]=v;else c[k]=v;E.save();
+  }
+});
+/* sensible ranges for the numbers in Settings */
+const LIM={kcal:()=>[1200,4500],protein:()=>[40,300],water:()=>[1000,6000],stepGoal:()=>[0,30000],bossEvery:()=>[1,10],startW:()=>[30,250],goalW:()=>[30,Math.round(((E.S().startW||84)-(E.cfg().gateStep||.5))*10)/10]};
 
 /* ---------------- first run: the awakening ---------------- */
 U.welcome=function(){

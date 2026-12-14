@@ -13,11 +13,11 @@ const sgn=(n,dp)=>(n<0?'−':n>0?'+':'')+Math.abs(n).toFixed(dp==null?0:dp);
 /* ======================== Energy ======================== */
 function burnBox(m){
   if(!m.ready){
-    const a=Math.min(1,m.logged/10),b=Math.min(1,m.weighIns/5),w=Math.round((a+b)/2*100);
+    const a=Math.min(1,m.logged/6),b=Math.min(1,m.weighIns/4),c=Math.min(1,m.days/10),w=Math.round(Math.min(a,b,c)*100);
     return `<div class="ix-box"><div class="ix-h"><small>YOUR REAL BURN</small><span class="ix-cw">Learning</span></div>
       <div class="ix-big"><b>${fmt(m.prior)}</b><span>kcal a day, from your height, age and weight</span></div>
       <div class="ix-bar"><i style="width:${w}%"></i></div>
-      <p class="ix-p">${m.logged} of 10 logged days · ${m.weighIns} of 5 weigh-ins. Log two meals a day and weigh in, and it learns what you really burn.</p></div>`;
+      <p class="ix-p">${Math.min(m.logged,6)} of 6 logged days · ${Math.min(m.weighIns,4)} of 4 weigh-ins${m.days<10?' · day '+m.days+' of 10':''}. Log two meals a day and weigh in, and it learns what you really burn.</p></div>`;
   }
   const rows=[['Log and scale',m.est,'me'],m.samsung?['Samsung Health',m.samsung.avg,'']:null,['Formula',m.prior,'']].filter(Boolean);
   const mx=Math.max.apply(null,rows.map(r=>r[1]))*1.05;

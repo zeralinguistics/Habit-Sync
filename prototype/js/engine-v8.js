@@ -121,7 +121,7 @@ E.energyDay=function(d,k){
 E.rings=function(k){
   k=k||dkey();const s=S(),d=s.days[k]||{},T=E.T(),plan=E.planFor(k),tw=s.cfg.water||3000,items={items:d.items||[]};
   const meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,tot=E.totals(items),min=E.actMin(d),steps=+d.hSteps||+d.steps||0;
-  const protein=Math.min(1,tot.p/T.protein),water=Math.min(1,(d.water||0)/tw);
+  const protein=T.protein>0?Math.min(1,tot.p/T.protein):0,water=tw>0?Math.min(1,(d.water||0)/tw):0;
   const fuel=Math.min(1,.3*Math.min(1,meals/3)+.5*protein+.2*water);
   const restDay=plan==='Rest'&&!d.sess;
   const train=d.workout==='done'?1:(d.workout==='pain'||d.workout==='pass')?.6:restDay?((d.cardio||min>=20)?1:0):0;

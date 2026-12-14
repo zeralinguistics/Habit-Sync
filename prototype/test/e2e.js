@@ -170,6 +170,7 @@ const pin = (iso) => {
   await pg.screenshot({ path: out + 'a8-close.png' });
   ok(await pg.evaluate(() => !document.querySelector('[data-a="lock"]') && !/Clear the day/i.test(document.querySelector('#screen').textContent)), 'Home has no Clear the day button');
   ok(await pg.evaluate(() => HS.E.pillarsMet() >= 3 && HS.E.chestReady() && !!document.querySelector('.hx-chest')), 'with three pillars lit the day\'s chest is offered on Home (' + await pg.evaluate(() => HS.E.pillarsMet()) + ' of 6)');
+  ok(await pg.evaluate(() => { const t = document.querySelector('.hx-chest span').textContent, n = HS.E.chestScore(); return n >= 5 ? /Epic chest ready/.test(t) : new RegExp('Rare chest ready . ' + (5 - n) + ' more for Epic').test(t); }), 'the chest says Rare or Epic and how many pillars Epic needs (' + await pg.evaluate(() => document.querySelector('.hx-chest span').textContent) + ')');
   await pg.click('.hx-chest'); await pg.waitForTimeout(2600);
   s = await S(pg);
   ok(s.days[TODAY].chest && s.days[TODAY].chest.aura >= 15, 'the daily chest opens for ' + (s.days[TODAY].chest && s.days[TODAY].chest.aura) + ' XP');
@@ -272,9 +273,12 @@ const pin = (iso) => {
   ok((await S(pg)).cfg.roast === 'off' && await pg.evaluate(() => HS.say('roast', 'skip', 'off') === ''), 'teasing can be switched off');
   await pg.click('[data-a="roast:playful"]');
   await pg.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.set_('targets'); }); await pg.waitForTimeout(500);
-  await pg.fill('[data-cfg="kcal"]', '2200');
+  await pg.fill('[data-cfg="kcal"]', '2200'); await pg.press('[data-cfg="kcal"]', 'Tab');
   ok(await pg.evaluate(() => HS.E.cfg().kcal === 2200), 'settings change the calorie target live');
-  await pg.fill('[data-cfg="kcal"]', '1990');
+  await pg.fill('[data-cfg="kcal"]', '1990'); await pg.press('[data-cfg="kcal"]', 'Tab');
+  const WT = await pg.evaluate(() => { const sp = HS.E.day().spark, w0 = HS.E.cfg().water; HS.ui.closeSheet(); HS.ui.act.set_('targets'); const i = document.querySelector('[data-cfg="water"]'); ['2', '25', '250', '2500'].forEach(v => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }); const mid = HS.E.cfg().water; i.dispatchEvent(new Event('change', { bubbles: true })); const end = HS.E.cfg().water; i.value = '0'; i.dispatchEvent(new Event('change', { bubbles: true })); return { mid: mid === w0, end: end, zero: HS.E.cfg().water, spark: HS.E.day().spark === sp }; });
+  ok(WT.mid && WT.end === 2500 && WT.zero === 2500 && WT.spark, 'a number in Settings saves when the field is left, and 0 is refused ' + JSON.stringify(WT));
+  await pg.evaluate(() => { HS.E.cfg().water = 3000; HS.E.save(); });
   await pg.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.set_('look'); }); await pg.waitForTimeout(500);
   await pg.click('[data-a="theme:ember"]'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--glow').trim() === '#ff8a3d'), 'a fixed theme overrides the realm');
@@ -1598,7 +1602,10 @@ const pin = (iso) => {
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 1), 'one tap on Remove does not remove the saved meal');
     await r1.evaluate(() => { const b = document.querySelector('[data-a="qsavedel:mtest"]'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 0 && document.querySelector('#undoBar.on') !== null), 'a second tap removes it and offers Undo');
-    await r1.click('#undoBar [data-a="undoDo"]'); await r1.waitForTimeout(300);
+    await r1.waitForTimeout(400);
+    const UB = await r1.evaluate(() => { const b = document.querySelector('#undoBar button'), r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { hit: at === b, at: at ? (at.id || at.className || at.tagName) : null, y: Math.round(r.top) }; });
+    ok(UB.hit, 'the Undo button is on top while the meal sheet is open ' + JSON.stringify(UB));
+    await r1.evaluate(() => HS.ui.act.undoDo()); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 1 && HS.E.savedMeals()[0].id === 'mtest'), 'Undo brings the saved meal back');
     await r1.evaluate(() => HS.ui.closeSheet()); await r1.waitForTimeout(300);
     /* round 2: closing a plate with food logs it; typed kcal with grams; minus never adds; skip has an undo; the switcher marks done meals; the undo bar stays one line; a full plate still reaches search */
@@ -1647,7 +1654,14 @@ const pin = (iso) => {
     await r1.evaluate(() => { HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(); document.querySelector('#screen').scrollTop = 0; }); await r1.waitForTimeout(500);
     const CH = await r1.evaluate(() => ({ chips: document.querySelector('.hx-chips').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
     ok(CH.chips <= CH.dock + 1, 'on a 360x640 phone the four chips sit above the dock without scrolling ' + JSON.stringify(CH));
+    await r1.setViewportSize({ width: 320, height: 568 }); await r1.evaluate(() => { HS.ui.render(); document.querySelector('#screen').scrollTop = 0; }); await r1.waitForTimeout(400);
+    const CH2 = await r1.evaluate(() => ({ chips: document.querySelector('.hx-chips').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
+    ok(CH2.chips <= CH2.dock + 1, 'on a 320x568 phone the four chips sit above the dock without scrolling ' + JSON.stringify(CH2));
     await r1.setViewportSize({ width: 390, height: 844 }); await r1.waitForTimeout(200);
+    /* round 4: the streak flame follows the pillars, also when water is taken back */
+    const FL = await r1.evaluate(() => { const E = HS.E, d = E.day(), out = []; const look = () => { HS.ui.render(); const f = document.querySelector('.hx-flame'); out.push(f.classList.contains('lit') === (E.pillarsMet() >= E.sparkGoal())); };
+      E.addWater(Math.max(0, (E.cfg().water || 3000) - (d.water || 0))); look(); E.addWater(-250); look(); E.addWater(250); look(); return out; });
+    ok(FL.every(Boolean), 'the streak flame is lit exactly when enough pillars are, before and after water is taken back ' + JSON.stringify(FL));
     ok(r1.errs.length === 0, 'no console errors in the round 1 checks ' + JSON.stringify(r1.errs));
     await r1.context().close();
   }

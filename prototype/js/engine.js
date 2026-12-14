@@ -69,7 +69,7 @@ function migrate(p){
     /* XP for protein and water is paid once a day; a pillar can go dark again when food or water is taken back (0.9) */
     if(x.pPaid===undefined)x.pPaid=!!x.pAward;
     if(x.wPaid===undefined)x.wPaid=!!x.waterHit;
-    if(Array.isArray(x.items)){x.items=x.items.filter(it=>it&&typeof it==='object'&&typeof it.name==='string');x.items.forEach(it=>{if(HS.ALIAS&&HS.ALIAS[it.name])it.name=HS.ALIAS[it.name]})}
+    if(Array.isArray(x.items)){x.items=x.items.filter(it=>it&&typeof it==='object'&&typeof it.name==='string');x.items.forEach(it=>{if(HS.ALIAS&&HS.ALIAS[it.name])it.name=HS.ALIAS[it.name];const g=+it.g;it.g=g>0?g:0})}   /* a broken amount reads as 0 g, never NaN; the item is kept */
     Object.keys(z).forEach(f=>{if(x[f]===undefined||(x[f]===null&&z[f]!==null)||(z[f]!==null&&typeof z[f]==='object'&&kindOf(x[f])!==kindOf(z[f])))x[f]=z[f]});
   });
   if(!p||(p.v||4)<5){
@@ -107,6 +107,15 @@ function migrate(p){
   });
   ['Push','Pull','Legs'].forEach(t=>{st.routine[t]=st.routine[t].filter(e=>e&&typeof e==='object'&&typeof e.n==='string')});
   if(Array.isArray(st.supps))st.supps=st.supps.filter(e=>e&&typeof e==='object'&&typeof e.id==='string'&&e.v&&typeof e.v==='object');
+  /* numbers that a damaged or hand-edited backup can carry as text or nonsense fall back to their defaults (0.9) */
+  Object.keys(CFG0).forEach(k=>{if(typeof CFG0[k]!=='number')return;const v=+st.cfg[k];st.cfg[k]=isFinite(v)?v:CFG0[k]});
+  if(!(st.cfg.kcal>=800))st.cfg.kcal=CFG0.kcal;if(!(st.cfg.protein>0))st.cfg.protein=CFG0.protein;
+  if(st.cfg.water!=null){const w=+st.cfg.water;if(w>0)st.cfg.water=w;else delete st.cfg.water}
+  if(st.startW!=null){const w=+st.startW;st.startW=w>20&&w<400?w:(d.startW!=null?d.startW:84)}
+  Object.keys(st.weights).forEach(k=>{const w=+st.weights[k];if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!(w>=20&&w<=400))delete st.weights[k];else st.weights[k]=w});
+  st.meals=st.meals.filter(m=>m&&typeof m==='object'&&typeof m.name==='string'&&Array.isArray(m.items));
+  st.meals.forEach(m=>{m.items=m.items.filter(it=>it&&typeof it.name==='string');m.items.forEach(it=>{const g=+it.g;it.g=g>0?g:0})});
+  Object.keys(st.remind).forEach(k=>{if(k!=='on'&&!/^\d{1,2}:\d{2}$/.test(String(st.remind[k])))delete st.remind[k]});
   return st;
 }
 let S=blank(),mem=null;

@@ -391,9 +391,14 @@ E.report=function(){
     rehab:ds.filter(d=>d.reh&&d.reh.done).length,cardio:ds.filter(d=>d.cardio).length,water:ds.filter(d=>d.waterHit).length,weighIns:ds.filter(d=>d.weighed).length,
     sleepAvg:null,kcalAvg:null,rate:null,trend:E.trend(),advice:{tone:'info',title:'Keep logging',text:'The System needs a few more days of data to give you a real read.'}};
   const sl=ds.filter(d=>d.sleep!=null);if(sl.length)r.sleepAvg=Math.round(sl.reduce((a,d)=>a+d.sleep,0)/sl.length*10)/10;
-  const eaten=ds.filter(d=>['breakfast','lunch','dinner'].filter(m=>d.done&&d.done[m]).length>=2&&E.totals(d).k>500);if(eaten.length)r.kcalAvg=Math.round(eaten.reduce((a,d)=>a+E.totals(d).k,0)/eaten.length);
+  const logd=E.isLogged||(d=>['breakfast','lunch','dinner'].filter(m=>d.done&&d.done[m]).length>=2&&E.totals(d).k>500);
+  const eaten=ds.filter(d=>logd(d));if(eaten.length)r.kcalAvg=Math.round(eaten.reduce((a,d)=>a+E.totals(d).k,0)/eaten.length);
   const ins14=Object.keys(s.weights).filter(k=>k>=keyOffset(-14)).length;
-  if(ins14>=4){
+  const camp=E.campInfo&&E.campInfo();
+  if(camp){
+    r.advice={tone:'good',title:'Camp week',text:'You eat at maintenance, '+camp.kcal+' kcal, for '+camp.left+' more day'+(camp.left===1?'':'s')+'. A flat trend is the plan this week. Keep protein and training steady.'};
+    if(ins14>=4)r.rate=Math.round((E.trendAt(keyOffset(-7))-r.trend)*100)/100;
+  }else if(ins14>=4){
     r.rate=Math.round((E.trendAt(keyOffset(-7))-r.trend)*100)/100;
     const adherent=closed.length>=3&&r.cal/closed.length>=.7;
     if(r.rate>.9)r.advice={tone:'warn',title:'Dropping fast',text:'Your trend fell '+r.rate.toFixed(1)+' kg this week. Faster than about 0.9 kg is hard on muscle and joints. Add 100 kcal a day and keep your protein.'};
