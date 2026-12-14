@@ -162,12 +162,50 @@ E.fixFoods=function(k,n){
    cannot be compared. Shown as steady weeks of effort at that stat's pace: the same yardstick for all four. */
 E.STAT_PACE={STR:9,VIT:35,AGI:7,SNS:14};
 E.STAT_NAMES={STR:'Strength',VIT:'Vitality',AGI:'Agility',SNS:'Sense'};
-E.STAT_HOW={STR:'Finished sessions',VIT:'Meals and the calorie window',AGI:'Steps and sport',SNS:'Sleep and the scale'};
+E.STAT_HOW={STR:'Finished sessions',VIT:'Meals, protein and water',AGI:'Steps, walks and sport',SNS:'Sleep, weigh-ins and rehab'};
 E.statsNorm=function(){
   const st=S().stats||{};
   return Object.keys(E.STAT_PACE).map(k=>{
     const raw=st[k]||0,x=raw/E.STAT_PACE[k];
     return{k:k,name:E.STAT_NAMES[k],how:E.STAT_HOW[k],raw:raw,lv:Math.floor(x),pct:x-Math.floor(x)};
   });
+};
+
+/* ======================== rank, the week, what fed the hunter today ======================== */
+E.RANKS=['E','D','C','B','A','S'];
+/* where you stand on the rank ladder: the level the next rank needs and how far the current level has filled */
+E.rankInfo=function(){
+  const L=E.lv(),idx=E.RANKS.indexOf(L.rank),next=E.RANKS[idx+1]||null,nextLevel=next?E.RANK_LV[next]:null,from=E.RANK_LV[L.rank];
+  const xpToNext=next?Math.max(0,E.LVF(nextLevel)-S().aura):0;
+  return{rank:L.rank,idx:idx,ranks:E.RANKS.slice(),level:L.L,locked:L.locked,from:from,next:next,nextLevel:nextLevel,levelsLeft:next?Math.max(0,nextLevel-L.L):0,
+    xpToNext:Math.round(xpToNext),pct:next?Math.max(0,Math.min(1,(L.L-from+(L.locked?0:L.pct))/(nextLevel-from))):1,have:L.have,need:L.need,lvPct:L.pct};
+};
+E.PILLAR_IDS=['check','fuel','protein','move','rehab','water'];
+/* the last seven days, oldest first, today last: how many pillars each one lit and whether it lit the streak */
+E.weekDays=function(){
+  const goal=E.sparkGoal(),today=dkey(),out=[];
+  for(let i=6;i>=0;i--){
+    const k=E.keyOffset(-i),d=S().days[k]||{},p=E.pillarsFor(k),met=p.filter(x=>x.met).length,dt=new Date(k+'T12:00:00');
+    const state=d.workout==='pain'||d.workout==='pass'?'safe':met>=goal?'lit':k===today?'open':met?'part':'none';
+    out.push({k:k,dow:'MTWTFSS'[(dt.getDay()+6)%7],today:k===today,met:met,pillars:p,state:state});
+  }
+  return out;
+};
+/* each pillar across the week: seven dots and a total */
+E.weekPillars=function(){
+  const days=E.weekDays(),tot={};
+  E.PILLAR_IDS.forEach(id=>{tot[id]=days.filter(d=>d.pillars.some(p=>p.id===id&&p.met)).length});
+  return{days:days,tot:tot,lit:days.filter(d=>d.state==='lit'||d.state==='safe').length};
+};
+/* what each stat grew from today, and the one thing that would feed it next */
+E.statToday=function(){
+  const d=E.day(),plan=E.planFor(),rest=plan==='Rest'&&!d.sess,meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,steps=+d.hSteps||+d.steps||0;
+  const moved=E.actMin(d)>=20||!!d.cardio||steps>=6000;
+  return{
+    STR:{fed:d.workout==='done',next:d.workout==='done'?'Fed today by your session':rest?'Grows on training days':'Finish today’s '+(d.sess||plan)+' session'},
+    VIT:{fed:meals>=1||!!d.pAward||!!d.waterHit,next:d.pAward?'Fed today: protein target hit':meals?'Fed today by your meals':'Log a meal, hit protein or water'},
+    AGI:{fed:moved,next:moved?'Fed today: you moved':'A walk, a swim, a game or your steps'},
+    SNS:{fed:!!d.sleepAward||!!d.weighed||!!(d.reh&&d.reh.done),next:d.reh&&d.reh.done?'Fed today by your rehab':d.weighed?'Fed today by your weigh-in':'Weigh in, log sleep or do rehab'}
+  };
 };
 })();

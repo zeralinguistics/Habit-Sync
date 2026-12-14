@@ -145,6 +145,38 @@ ok(sn[0].raw===97&&sn[1].raw===300,'raw numbers are kept');
 const lv=k=>sn.find(x=>x.k===k).lv;
 ok(Math.abs(lv('STR')-lv('VIT'))<=2,'STR 97 and VIT 300 land within two levels of each other: '+lv('STR')+' and '+lv('VIT'));
 
+
+/* ---- the rank ladder ---- */
+{const s2=E.migrate({});s2.aura=E.LVF(12)+100;E._set(s2);
+ const R=E.rankInfo();
+ ok(R.rank==='C'&&R.level===12&&R.next==='B'&&R.nextLevel===18&&R.levelsLeft===6,'level 12 is rank C, B comes at level 18: '+JSON.stringify([R.rank,R.level,R.next,R.nextLevel]));
+ ok(R.xpToNext===E.LVF(18)-s2.aura,'XP to the next rank is counted from the real XP');
+ ok(R.pct>=0&&R.pct<.1&&R.ranks.join('')==='EDCBAS','the rank bar starts near empty at the first level of a rank');
+ s2.aura=E.LVF(31);E._set(s2);const T=E.rankInfo();
+ ok(T.rank==='S'&&T.next===null&&T.pct===1&&T.xpToNext===0,'rank S is the top: nothing next');}
+
+/* ---- the week as rings and pillar dots ---- */
+{const s3=E.migrate({});s3.start=E.addDays(E.dkey(),-20);E._set(s3);
+ const k1=E.keyOffset(-1),d1=E.day(k1);d1.weighed=true;d1.done={breakfast:true,lunch:true};d1.pAward=true;d1.water=3000;d1.waterHit=true;
+ const k2=E.keyOffset(-2),d2=E.day(k2);d2.workout='pain';
+ const wd=E.weekDays();
+ ok(wd.length===7&&wd[6].today&&wd[0].k===E.keyOffset(-6),'seven days, oldest first, today last');
+ ok(wd[5].met>=4&&wd[5].state==='lit','a day with four pillars lights the streak');
+ ok(wd[4].state==='safe','a pain day reads as protected');
+ ok(wd.every(x=>'MTWTFSS'.indexOf(x.dow)>=0),'each day has its letter');
+ const wp=E.weekPillars();
+ ok(wp.tot.check===1&&wp.tot.fuel===1&&wp.tot.protein===1&&wp.tot.water===1,'pillar totals count the days: '+JSON.stringify(wp.tot));
+ ok(wp.lit===2,'lit counts lit and protected days: '+wp.lit);}
+
+/* ---- what fed each stat today ---- */
+{const s4=E.migrate({});E._set(s4);
+ let f=E.statToday();
+ ok(['STR','VIT','AGI','SNS'].every(k=>f[k].fed===false&&f[k].next.length>5),'a blank day fed nothing and says what would');
+ const d=E.day();d.workout='done';d.weighed=true;d.done={lunch:true};
+ f=E.statToday();
+ ok(f.STR.fed&&f.VIT.fed&&f.SNS.fed&&!f.AGI.fed,'a session, a meal and a weigh-in feed STR, VIT and SNS');
+ ok(Object.keys(E.STAT_HOW).every(k=>E.STAT_HOW[k].length<=26),'each stat says what feeds it in a few words');}
+
 /* ---- a save from before this version loads ---- */
 const old=E.migrate({v:5,cfg:{name:'X'},weights:{},days:{}});
 ok(old.insight&&typeof old.insight==='object'&&Array.isArray(old.meals)&&old.picks&&typeof old.picks==='object','old saves get insight, meals and picks');

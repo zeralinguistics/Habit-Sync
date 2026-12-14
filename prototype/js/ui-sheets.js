@@ -555,7 +555,7 @@ document.addEventListener('input',e=>{
 });
 function victory(plan,r,p){
   const d=E.day(),S=E.S(),prs=Object.keys(d.lift||{}).filter(n=>d.lift[n].pr).length,line=U.hype(prs?'pr':'workout'),str=E.streak('workout'),vol=E.volumeToday(plan);
-  const stats=[['+'+r.award,'AURA'],[p.done,'SETS'],[vol?fmt(vol):'—','KG MOVED'],[prs||str||1,prs?'PRS':'IN A ROW']];
+  const stats=[['+'+r.award,'XP'],[p.done,'SETS'],[vol?fmt(vol):'—','KG MOVED'],[prs||str||1,prs?'PRS':'IN A ROW']];
   U.cele({kind:'victory',ms:5600,sound:'hype',vib:[40,40,40,40,200],
     fx:()=>{F.confetti(140)},
     html:'<div class="rays"></div><div class="kicker">TRAINING COMPLETE</div><div class="vav">'+HS.avatar.svg(S.equip,{mood:'proud'})+'</div><h1>'+plan.toUpperCase()+' DAY</h1><div class="vstats">'+stats.map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')+'</div><p>'+esc(line)+'</p>'+(r.comeback?'<p class="sub">Comeback bonus +40. Fatigue broken, your level can rise again.</p>':'')+'<p class="sub">Next up: '+E.ROT[E.S().rot.i]+'.</p>'});
@@ -813,7 +813,7 @@ U.weighSheet=function(){
   U.sh={type:'weigh',sleep:d.sleep!=null?d.sleep:(lastSleep!=null?lastSleep:7),touched:false};
   renderWeigh();
 };
-const sleepNote=h=>h>=7?'Good. +15 aura':h>=6?'Okay. +8 aura':'Short night. Be kind to yourself today';
+const sleepNote=h=>h>=7?'Good. +15 XP':h>=6?'Okay. +8 XP':'Short night. Be kind to yourself today';
 function renderWeigh(){
   const sh=U.sh,d=E.day();
   U.openSheet('Morning check-in',

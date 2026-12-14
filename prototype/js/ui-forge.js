@@ -1,4 +1,4 @@
-/* ui-forge.js: Settings. A short list: your profile, then one row per topic, each opening a focused sheet. Also the data vault (backup,
+/* ui-forge.js: Settings. One plain list that fits the screen: your name line, then one row per topic, each opening a focused sheet. Also the data vault (backup,
    restore, storage) that keeps the app alive for years, "How it works", and the first-run welcome. */
 (function(){
 'use strict';
@@ -107,29 +107,29 @@ A.backupLabel=function(){U.customSheet({name:'Yogabar protein powder',g:33,asBac
 A.widgetPush=async function(){const ok=await HS.widget.push(true);U.sys(ok?'Widgets refreshed.':'Could not reach the widgets. Add one to your home screen first.',ok?'good':'');};
 
 U.views.forge=function(){
-  const c=E.cfg(),S=E.S(),L=E.lv(),T=E.T(),hs=S.health,bk=E.backupFood();
-  const row=(sec,ic,t,s,badge)=>`<button class="mrow" data-a="set_:${sec}"><span class="mri">${IC[ic]}</span><span class="mrm"><b>${esc(t)}</b><small>${esc(s)}</small></span>${badge?'<em class="bdg">'+esc(badge)+'</em>':''}<i class="chev">${IC.chev}</i></button>`;
-  let h='';
-  if(U.update)h+=`<a class="btn good rise lnk" style="--i:0;margin:0 0 12px" target="_blank" rel="noopener" href="${esc(U.update.url)}">Update ready: download build ${U.update.latest} (you have ${HS.BUILD})</a>`;
-  h+=`<button class="card prof rise" style="--i:0" data-a="set_:profile"><div class="pav">${HS.avatar.svg(S.equip,{mood:'idle'})}</div><div class="pm"><b>${esc(c.name||'PLAYER')}</b><span>Level ${L.L} · rank ${L.rank}</span><small>${S.startW.toFixed(1)} → ${S.cfg.goalW.toFixed(1)} kg · ${fmt(T.kcal)} kcal · ${T.protein} g protein</small></div><i class="chev">${IC.chev}</i></button>
-  <div class="slabel rise" style="--i:1">You</div>
-  <div class="card more rise" style="--i:1">${row('targets','list','Daily targets',fmt(c.kcal)+' kcal · '+c.protein+' g protein · '+(c.water/1000).toFixed(1)+' L water')}
-    ${row('protein','prot','Protein backup',bk?bk.name.replace(/\s*\(.*\)/,'')+' · '+Math.round(bk.p)+' g per scoop':'None set')}
-    ${row('routine','gym','Training routine','Push, Pull, Legs · sets and reps')}
-    ${row('rules','shield','Rules and teasing','Penalties '+cap(c.strict)+' · teasing '+cap(c.roast))}</div>
-  <div class="slabel rise" style="--i:2">Connected</div>
-  <div class="card more rise" style="--i:2">${row('samsung','heartbeat','Samsung Health',hs.on?'Connected':'Not connected')}
-    ${row('remind','bell','Reminders',S.remind.on?'On':'Off')}
-    ${row('widgets','widget','Home-screen widgets','Streak, week and Today')}
-    ${row('menu','food','Mess menu',(HS.MENU_MONTH||''))}</div>
-  <div class="slabel rise" style="--i:3">App</div>
-  <div class="card more rise" style="--i:3">${row('look','user','Look and sound',(c.theme==='auto'?'My realm':'Fixed colour')+' · sound '+(c.sound?'on':'off'))}
-    ${row('backup','down','Backup and data',E.backupDue()?'Back up now':(E.dataInfo().days+' days stored'),E.backupDue()?'!':'')}
-    <button class="mrow" data-a="help"><span class="mri">${IC.star}</span><span class="mrm"><b>How the game works</b><small>XP, ranks, streaks, gates and realms</small></span><i class="chev">${IC.chev}</i></button></div>
-  <div class="foot rise" style="--i:4">Habit Sync ${HS.VERSION||''}${HS.BUILD?' · build '+HS.BUILD:''}</div>`;
+  const c=E.cfg(),S=E.S(),L=E.lv(),hs=S.health,bk=E.backupFood(),due=E.backupDue();
+  const row=(a,t,v,badge)=>`<button class="mn-row" data-a="${a}"><span>${esc(t)}</span>${badge?'<em class="bdg">'+esc(badge)+'</em>':''}<em>${esc(v)}</em><i class="chev">${IC.chev}</i></button>`;
+  let h=`<section class="st">`;
+  if(U.update)h+=`<a class="st-up lnk" target="_blank" rel="noopener" href="${esc(U.update.url)}">Update ready: build ${U.update.latest}<i class="chev">${IC.chev}</i></a>`;
+  h+=`<button class="st-head rise" style="--i:0" data-a="set_:profile"><b>${esc(c.name||'PLAYER')}</b><span>Level ${L.L} · rank ${L.rank} · ${S.startW.toFixed(1)} → ${c.goalW.toFixed(1)} kg</span></button>
+  <div class="mn-list rise" style="--i:1">
+    ${row('set_:targets','Daily targets',fmt(c.kcal)+' kcal · '+c.protein+' g')}
+    ${row('set_:protein','Protein backup',bk?bk.name.replace(/\s*\(.*\)/,'').replace(/ Pro Clean Plant Protein/,''):'None')}
+    ${row('set_:routine','Training routine','Push · Pull · Legs')}
+    ${row('set_:rules','Rules and teasing',cap(c.strict)+' · '+cap(c.roast))}
+    <div class="mn-gap"></div>
+    ${row('set_:samsung','Samsung Health',hs.on?'Connected':'Off')}
+    ${row('set_:remind','Reminders',S.remind.on?'On':'Off')}
+    ${row('set_:widgets','Home-screen widgets','3')}
+    ${row('set_:menu','Mess menu',HS.MENU_MONTH||'')}
+    <div class="mn-gap"></div>
+    ${row('set_:look','Look and sound',(c.theme==='auto'?'My realm':'Fixed')+' · '+(c.sound?'sound on':'sound off'))}
+    ${row('set_:backup','Backup and data',due?'Back up now':E.dataInfo().days+' days',due?'!':'')}
+    ${row('help','How the game works','')}
+  </div>
+  <div class="st-foot rise" style="--i:2">Habit Sync ${HS.VERSION||''}${HS.BUILD?' · build '+HS.BUILD:''}</div></section>`;
   $('#screen').innerHTML=h;
 };
-
 
 /* ---------------- how the game works ---------------- */
 A.help=function(){
@@ -137,7 +137,7 @@ A.help=function(){
   const S=E.S(),c=S.cfg,pl=E.plan();
   const sec=(t,b)=>`<div class="sec">${t}</div><div class="hp2">${b}</div>`;
   U.openSheet('How it works',
-    sec('XP and levels','Everything you do earns <b>XP</b>: a weigh-in, a finished plate, a workout, rehab, water, sleep, a cleared day. XP builds your level. Level 2 needs 200 XP and every level after that needs a little more. A new <b>rank</b> (E, D, C, B, A, S) arrives every six levels: D at level 6 (about 5,000 aura), then C, B, A, and S at level 30. Steady play reaches A around the end of the campaign. Early levels come fast so you feel progress. Later ones are earned.')+
+    sec('XP and levels','Everything you do earns <b>XP</b>: a weigh-in, a finished plate, a workout, rehab, water, sleep, a cleared day. XP builds your level. Level 2 needs 200 XP and every level after that needs a little more. A new <b>rank</b> (E, D, C, B, A, S) arrives every six levels: D at level 6 (5,000 XP), then C, B, A, and S at level 30. Steady play reaches A around the end of the campaign. Early levels come fast so you feel progress. Later ones are earned.')+
     sec('Quests and clearing the day','Each day has quests: weigh-in with last night\u2019s sleep, three meals, a workout (or rest), rehab, protein. One score runs through the whole app, the <b>six pillars</b>: <b>check-in</b>, <b>fuel</b> (two meals logged), <b>protein</b>, <b>move</b> (train, or on a rest day a walk, rehab or 6,000 steps), <b>rehab</b> and <b>water</b>. The same pillars light your streak flame and fill the tally when you clear the day. Three or more is a good day. Clearing pays a bonus when your calories land inside the window and opens a chest: common, rare for 3 or 4 pillars, epic for 5 or 6.')+
     sec('Real penalties','Skipping a session with no pain costs XP and gives you <b>fatigue</b>: XP gains are halved and your level is locked until you train. Missing a planned session without opening the app is punished when you come back. <b>Pain days are never punished</b>, and you get <b>one rest pass a week</b>. Strictness (Chill, Standard, Hard) is in Settings, under Rules and teasing.')+
     sec('Plates and stars','Every finished plate gets up to three stars: one for logging it, one for 25 g of protein or more, one for balance (a veg side, no sugar, not more than half your day\u2019s calories). Stars pay XP. Sugar and outside food cost a little XP, on purpose.')+

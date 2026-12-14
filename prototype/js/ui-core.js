@@ -166,7 +166,7 @@ U.render=function(anim){
   F.applyTheme();
   /* a plain re-render (after logging something) must not replay the whole entrance; only tab switches and boot do */
   $('#screen').classList.toggle('quiet',!anim);
-  $('#screen').classList.toggle('hlx',U.tab==='health');   /* the Health screen fills the space above the dock and never scrolls */
+  $('#screen').classList.toggle('hlx',U.tab==='health');  $('#screen').classList.toggle('fitx',U.tab==='armory');   /* the Health screen fills the space above the dock and never scrolls */
   const v=U.views[U.tab];if(v)v();
   const idx=TABS.indexOf(U.tab),S=E.S();
   document.querySelectorAll('#dock button').forEach((b,i)=>{b.setAttribute('aria-selected',i===idx)});
@@ -207,7 +207,7 @@ U.hype=function(key,ctx){const t=HS.say('hype',key,'playful',ctx);U.lastHype={te
 /* ---------------- game events become moments ---------------- */
 E.on('aura',n=>{
   if(!n)return;
-  const e=document.createElement('div');e.className='apop '+(n<0?'neg':'pos');e.textContent=(n>0?'+':'−')+Math.abs(n)+' AURA';
+  const e=document.createElement('div');e.className='apop '+(n<0?'neg':'pos');e.textContent=(n>0?'+':'−')+Math.abs(n)+' XP';
   document.body.appendChild(e);setTimeout(()=>e.remove(),1400);
 });
 const ray='<div class="rays" aria-hidden="true"></div>';

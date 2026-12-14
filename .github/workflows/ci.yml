@@ -30,3 +30,24 @@ jobs:
           name: screenshots
           path: /tmp/*.png
           retention-days: 14
+  shots:
+    # screenshots of every tab and sheet at three phone sizes, and a check that the one-screen tabs fit above the dock
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm init -y >/dev/null
+          npm i --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Screenshots
+        run: node prototype/test/shots.js /tmp/shots/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: /tmp/shots/*.png
+          retention-days: 7

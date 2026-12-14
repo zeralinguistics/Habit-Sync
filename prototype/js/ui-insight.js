@@ -122,8 +122,9 @@ U.views.health=function(){
     <div class="hl-sp" role="group" aria-label="Supplements today">${supps.map(sp=>`<button data-a="hsupp:${esc(sp.id)}" aria-pressed="${E.suppTaken(sp.id)}"><i>${E.suppTaken(sp.id)?'✓':'+'}</i>${esc(sp.t.replace('Calcium, magnesium, zinc, D3','Ca · Mg · Zn · D3').replace('Omega-3 fish oil','Omega-3').replace('Vitamin D3 + K2','D3 + K2'))}</button>`).join('')}<button class="hl-more" data-a="nutri">All</button></div>
   </section>`;
 };
-U.healthSheet=function(){if(U.sh)U.closeSheetQuiet();U.tab='health';U.render(true)};
-A.health=function(){U.healthSheet()};
+/* the Health tab is opened by name; U.healthSheet stays the Samsung Health sheet from ui-health.js (steps, sleep, burned) */
+U.healthTab=function(){if(U.sh)U.closeSheetQuiet();U.tab='health';U.render(true)};
+A.health=function(){U.healthTab()};
 A.hmode=function(v){hMode=v==='today'?'today':'week';F.play('tick',90);U.render()};
 A.harea=function(v){
   hArea=hArea===v?'':v;
