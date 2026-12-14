@@ -24,13 +24,13 @@ U.plateSheet=function(meal,tab){
       <div class="pbars" aria-hidden="true"><i><u id="pbK"></u></i><i class="p"><u id="pbP"></u></i></div>
       <div class="mstrip" id="mstrip"></div>
       <div class="qrow2" id="qrow2"></div>
-      <div class="plate" id="plate"></div><div id="ed"></div>
+      <div class="pscroll"><div class="plate" id="plate"></div><div id="ed"></div>
       <div class="inrow"><input id="mIn" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" aria-label="Search or type what you ate" placeholder="Search, or type: 2 chapati, rice 200g"><button data-a="mAdd">ADD</button></div>
       <div class="ptabs" id="ptabs" role="tablist"></div>
-      <div class="rows" id="rows"></div></div>`,
+      <div class="rows" id="rows"></div></div></div>`,
     `<button class="btn" data-a="mealDone">Done</button><button class="link" data-a="mealSkip" id="mSkip">Skip this meal</button>`,{full:true,col:true});
   /* the meal switcher sits in the header in place of the title, so it costs the plate no height */
-  $('#sheet .shh h2').insertAdjacentHTML('afterend',`<div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}">${cap(m)}</button>`).join('')}</div>`);
+  $('#sheet .shh h2').insertAdjacentHTML('afterend',`<div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}">${cap(m)}${E.day().done[m]?' \u2713':E.day().skip[m]?' \u2013':''}</button>`).join('')}</div>`);
   $('#sheet').classList.add('pm');
   $('#mSkip').hidden=meal==='snack'||items().length>0||!!E.day().done[meal];
   drawRows();drawPlate();drawStage(true);
@@ -197,7 +197,9 @@ function afterAdd(name,srcEl,mult){
 /* a step on a plate row: half a serving more or less */
 A.pstep=function(v){
   const i=v.lastIndexOf(':'),ix=+v.slice(0,i),dir=+v.slice(i+1),d=E.day(),it=d.items[ix];if(!it)return;
-  const f=E.food(it.name),step=Math.max(5,Math.round(f.ug/2/5)*5),g=Math.max(step,Math.round((it.g+dir*step)/5)*5);
+  const f=E.food(it.name);if(!f)return;
+  const step=Math.max(5,Math.round(f.ug/2/5)*5);if(dir<0&&it.g<=step)return;   /* minus never adds grams */
+  const g=dir<0?Math.max(step,Math.round((it.g-step)/5)*5):Math.round((it.g+step)/5)*5;
   it.g=g;E.recheckDay(d);E.save();F.play('tick',g);F.vib(6);drawStage();drawPlate();drawRows();
 };
 A.prem=function(v){const ix=+v;E.removeItem(ix);if(U.sh.edit===ix)U.sh.edit=-1;else if(U.sh.edit>ix)U.sh.edit--;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
@@ -235,7 +237,8 @@ A.mAdd=function(){
       E.addFood(hit.name,amt,sh.meal);afterAdd(hit.name,inp,1);return;
     }
     const kc=r.kc!=null?r.kc:r.tn;
-    if(kc){E.customFood(r.name,kc);E.addFood(r.name,r.g!=null?r.g:100,sh.meal);afterAdd(r.name,inp,1);return}
+    if(kc){E.customFood(r.name,r.g>0?kc*100/r.g:kc);E.addFood(r.name,r.g!=null?r.g:100,sh.meal);   /* "pasta 350 kcal 200g" is 350 kcal in all */
+      afterAdd(r.name,inp,1);return}
     miss.push(r.name);
   });
   inp.value='';sh.q='';drawRows();
@@ -246,11 +249,11 @@ A.mAdd=function(){
 };
 A.customOpen=function(){const q=(U.sh&&U.sh.q||'').split(/,|\+|\band\b/i).pop(),r=E.parsePart(q);U.customSheet({name:r&&r.name?cap(r.name):''})};
 A.ptab=function(v){const sh=U.sh;if(!sh||sh.type!=='plate')return;sh.tab=v;sh.q='';$('#mIn').value='';F.play('tick',140);drawRows()};
-A.edit=function(v){const sh=U.sh;if(!sh||sh.type!=='plate')return;sh.edit=(sh.edit===+v)?-1:+v;F.play('pick');drawPlate();drawStage()};
+A.edit=function(v){const sh=U.sh;if(!sh||sh.type!=='plate')return;sh.edit=(sh.edit===+v)?-1:+v;F.play('pick');drawPlate();drawStage();const ed=$('#ed');if(sh.edit>=0&&ed&&ed.scrollIntoView)ed.scrollIntoView({block:'nearest'})};
 A.edClose=function(){U.sh.edit=-1;drawPlate();drawStage()};
 A.gx=function(v){
   const sh=U.sh,it=E.day().items[sh.edit];if(!it)return;
-  const f=E.food(it.name),ru=$('#ruler');sh.rulerUser=true;
+  const f=E.food(it.name),ru=$('#ruler');if(!f||!ru)return;sh.rulerUser=true;
   ru.scrollTo({left:Math.round(f.ug*(+v))*PX,behavior:'smooth'});
 };
 A.gdel=function(){const sh=U.sh;E.removeItem(sh.edit);sh.edit=-1;F.play('remove');F.vib(14);drawPlate();drawStage();drawRows()};
@@ -277,14 +280,22 @@ function starsOverlay(r){
 A.mealDone=function(){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
   const d=E.day(),m=sh.meal;
-  if(m==='snack'){U.closeSheet();return}
+  if(m==='snack'){const k=mealK(m);U.closeSheet();if(k)U.sys('Snacks today: '+k+' kcal','good',true);return}
   if(!d.items.some(i=>i.meal===m)){U.sys('Add something first, or skip the meal.','bad');return}
   const r=E.finishMeal(m);
   U.justRow=m;F.play('plate');F.vib([20,30,30]);U.closeSheet();
-  if(r.first)U.sys(cap(m)+' logged: '+r.k+' kcal \u00B7 '+'\u2605'.repeat(r.stars)+'\u2606'.repeat(3-r.stars),'good',true);
+  U.sys(cap(m)+(r.first?' logged: ':' updated: ')+r.k+' kcal'+(r.first?' \u00B7 '+'\u2605'.repeat(r.stars)+'\u2606'.repeat(3-r.stars):''),'good',true);
 };
-A.pmeal=function(m){if(!U.sh||U.sh.type!=='plate'||m===U.sh.meal)return;F.play('tap');U.plateSheet(m,m==='snack'?'snack':U.sh.tab==='snack'?'menu':U.sh.tab)};
-A.mealSkip=function(){if(!U.sh||U.sh.type!=='plate')return;E.day().skip[U.sh.meal]=true;E.save();U.closeSheet();U.sys('Meal skipped. Your calories will show it.','')};
+A.pmeal=function(m){if(!U.sh||U.sh.type!=='plate'||m===U.sh.meal)return;U.settlePlate(U.sh);F.play('tap');U.plateSheet(m,m==='snack'?'snack':U.sh.tab==='snack'?'menu':U.sh.tab)};
+A.mealSkip=function(){if(!U.sh||U.sh.type!=='plate')return;const m=U.sh.meal,d=E.day();d.skip[m]=true;E.save();U.closeSheet();U.undoToast(cap(m)+' skipped',()=>{const dd=E.day();delete dd.skip[m];E.save();U.render()})};
+function mealK(m){return Math.round(E.day().items.filter(i=>i.meal===m).reduce((a,i)=>{const f=E.food(i.name);return a+(f?f.k100*i.g/100:0)},0))}
+/* a plate with food on it counts as logged when it is closed with the cross, a tap outside or Back, or when the switcher moves to another meal */
+U.settlePlate=function(sh){
+  if(!sh||sh.type!=='plate'||sh.meal==='snack')return;
+  const d=E.day(),m=sh.meal;if(d.done[m]||!d.items.some(i=>i.meal===m))return;
+  const r=E.finishMeal(m);U.justRow=m;
+  setTimeout(()=>U.sys(cap(m)+' logged: '+r.k+' kcal','good',true),0);
+};
 document.addEventListener('input',e=>{
   const sh=U.sh;if(!sh||sh.type!=='plate'||e.target.id!=='mIn')return;
   sh.q=e.target.value;drawRows();

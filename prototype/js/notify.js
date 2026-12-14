@@ -4,10 +4,10 @@
 'use strict';
 const HS=window.HS=window.HS||{};
 const E=HS.E,N=HS.notify={};
-N.DEFAULT={weigh:'08:00',lunch:'13:00',dinner:'20:00',rehab:'18:30',spark:'21:00',clear:'21:30'};
+N.DEFAULT={weigh:'08:00',lunch:'13:00',dinner:'20:00',rehab:'18:30',spark:'21:00',clear:'21:30',water:'16:00'};
 const LN=()=>HS.native&&HS.native.plugin('LocalNotifications');
 N.available=()=>!!(HS.native&&HS.native.native()&&LN());
-const SLOTS=['weigh','lunch','dinner','rehab','spark','clear'];
+const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water'];   /* new slots go at the end: a slot's place is part of its reminder id */
 const MSG={
   weigh:{nice:['Morning, {n}. Scale first, then food. 15 XP waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
     playful:['The scale is lonely. Step on. It will not bite.','Weigh-in o’clock. Free XP, no cardio required.','Your streak is looking at your shoes. Step on the scale.'],
@@ -24,9 +24,12 @@ const MSG={
   spark:{nice:['Your {s}-day streak is still waiting for tonight. A couple of pillars and it is lit.','Light today before it ends: one meal logged, water, a weigh-in. Your flame will thank you.','Streak check: today is not lit yet. It only takes a few minutes.'],
     playful:['Your flame is flickering. {s} days of work. Do not let it go out on a technicality.','The streak is looking at the clock. So should you. Light today.','{s} days in a row, and tonight decides day {t}. No pressure. A little pressure.'],
     savage:['{s} days of building, and you are going to lose it to the couch? Light the day.','The flame does not care about your excuses. Light it.','Streaks end quietly, at night, when nobody is watching. Be watching.']},
-  clear:{nice:['Clear the day and open your chest. Loot inside.','Almost done. Finish the quests and log honestly.','Wrap up the day. Sleep is the last quest.'],
-    playful:['Your chest is waiting. So is your quest list.','The day ends soon. Clear it and claim the loot.','Plot twist: quests do not clear themselves.'],
-    savage:['The day is almost over. The quest list is not. Fix one.','Midnight is when "tomorrow" lies best. Clear the day.','Open quests, closed chest. Your call.']}
+  clear:{nice:['Three pillars lit opens today’s chest. Loot inside.','Almost done. Log what is left, honestly.','Wrap up the day. Sleep is the last quest.'],
+    playful:['Your chest is waiting. So is your quest list.','The day ends soon. Light a pillar and claim the loot.','Plot twist: quests do not finish themselves.'],
+    savage:['The day is almost over. The quest list is not. Fix one.','Midnight is when "tomorrow" lies best. Finish one more.','Open quests, closed chest. Your call.']},
+  water:{nice:['Water check: a glass now keeps the afternoon steady.','Halfway through the day. How is the water going?','Two glasses before dinner and the water pillar is close.'],
+    playful:['Your bottle called. It misses you.','Water pillar, still waiting. One tap per glass.','Hydration quest: drink, tap, done.'],
+    savage:['The water target will not drink itself.','Your bottle is full and your log is empty. Fix one of them.','Drink a glass. Then tap. That is the whole quest.']}
 };
 const SPARK_GEN={nice:['Your streak is waiting for tonight. A couple of pillars and today is lit.','Light today before it ends: a meal logged, water, a weigh-in.'],playful:['Your flame is flickering. Light it before the day ends.','The streak is looking at the clock. So should you.'],savage:['Streaks end quietly, at night, when nobody is watching. Be watching.','Light the day. The flame does not care about your excuses.']};
 const pick=(arr,seed)=>arr[seed%arr.length];
@@ -54,7 +57,8 @@ N.schedule=async function(){
   if(!p||!rm.on)return;
   try{
     const lvl=S.cfg.roast==='off'?'nice':S.cfg.roast,name=S.cfg.name||'Hunter',today=E.dkey(),d=S.days[today]||{};
-    const done={weigh:!!d.weighed,lunch:!!(d.done&&d.done.lunch),dinner:!!(d.done&&d.done.dinner),rehab:!!(d.reh&&d.reh.done),spark:!!d.spark||!(E.sparkInfo().n>=2),clear:!!d.closed};
+    const ms=m=>!!(d.done&&d.done[m])||!!(d.skip&&d.skip[m]);
+    const done={water:!!d.waterHit,weigh:!!d.weighed,lunch:ms('lunch'),dinner:ms('dinner'),rehab:!!(d.reh&&d.reh.done),spark:!!d.spark||!(E.sparkInfo().n>=2),clear:!!d.closed};
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
     for(let day=0;day<14;day++){
@@ -65,7 +69,7 @@ N.schedule=async function(){
         if(at.getTime()<=now+30000)return;
         const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
         const body=pick(bank,hash(k+slot)).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
-        list.push({id:1000+day*10+si,title:'HABIT SYNC',body:body,channelId:'hs-nudges',schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
+        list.push({id:1000+day*10+si,title:'HABIT SYNC',body:body,extra:{slot:slot},channelId:'hs-nudges',schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
       });
     }
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
@@ -76,4 +80,22 @@ N.schedule=async function(){
   }catch(e){}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)N.schedule()});
+/* tapping a reminder opens the screen it is about */
+N.open=function(slot){
+  const U=HS.ui;if(!U)return;
+  try{
+    if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
+    if(slot==='lunch'||slot==='dinner')U.plateSheet(slot);
+    else if(slot==='weigh')U.weighSheet();
+    else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown('full');
+    else if(slot==='water'||slot==='spark')U.act.streaks&&U.act.streaks();
+  }catch(e){}
+};
+let tapOn=false;
+function listenTaps(){
+  const p=LN();if(tapOn||!p||typeof p.addListener!=='function')return;tapOn=true;
+  try{const r=p.addListener('localNotificationActionPerformed',ev=>{const s=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.slot;if(s)setTimeout(()=>N.open(s),300)});if(r&&r.catch)r.catch(()=>{})}catch(e){}
+}
+setTimeout(listenTaps,0);
+const schedBase=N.schedule;N.schedule=function(){listenTaps();return schedBase.apply(this,arguments)};
 })();

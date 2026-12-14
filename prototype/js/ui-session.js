@@ -100,10 +100,11 @@ A.sess2=function(v){
   const sh=U.sh;if(SESS.indexOf(v)<0)return;sh.armed=null;
   E.setSession(v);E.save();sh.sess=v;F.play('pick');render();
 };
-A.startLifts=function(){U.sh.step='lift';F.play('pick');F.vib(10);render()};
+A.startLifts=function(){U.sh.step='lift';U.sh.t0=Date.now();F.play('pick');F.vib(10);render()};
 /* a finished session carries the usual calorie estimate: the last session's minutes, nothing to type */
 function stampBurn(){const d=E.day(),m=E.lastMins();if(!d.mins)d.mins={lift:m.lift,walk:0,run:0};if(!(d.burn>0))d.burn=E.burnEst(E.trend()||E.S().startW,d.mins.lift||60,0,0);E.save()}
 A.finishLifts=function(){
+  if(!U.sh||(U.sh.t0&&Date.now()-U.sh.t0<500))return;   /* a double tap on Start must not finish the session: the button changes in place */
   const sess=U.sh.sess,r=E.completeWorkout(sess,{full:true});stampBurn();
   U.justRow='gym';F.play('quest');F.vib([20,30,30]);
   U.sh.step='offer';render();

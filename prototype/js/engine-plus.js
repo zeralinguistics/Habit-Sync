@@ -54,7 +54,7 @@ E.streak=kind=>E.streakInfo(kind).n;
 E.SPARK_GOALS=[3,4,5];
 E.sparkGoal=()=>{const g=S().cfg.sparkGoal;return g>=1&&g<=6?g:3};
 E.pillarsFor=function(k){
-  k=k||dkey();const s=S(),d=s.days[k]||{},plan=E.planFor(k),meals=Object.keys(d.done||{}).length,water=d.water||0,tw=s.cfg.water||3000;
+  k=k||dkey();const s=S(),d=s.days[k]||{},plan=E.planFor(k),meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,water=d.water||0,tw=s.cfg.water||3000;
   const rehab=!!(d.reh&&d.reh.done);
   const move=plan==='Rest'&&!d.sess?(rehab||!!d.cardio||(+d.steps||0)>=6000):(d.workout==='done'||d.workout==='pain'||d.workout==='pass');
   return[

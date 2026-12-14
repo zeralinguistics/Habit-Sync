@@ -158,9 +158,9 @@ U.closeSheetQuiet=function(){U.hideSheet();popHist()};
 window.addEventListener('popstate',()=>{
   if(skipPop>0){skipPop--;if(!skipPop&&pushWait){pushWait=false;doPush()}return}
   if(backT){clearTimeout(backT);backT=null;return}
-  if(histOpen){histOpen=false;U.hideSheet();U.render()}
+  if(histOpen){histOpen=false;if(U.settlePlate)U.settlePlate(U.sh);U.hideSheet();U.render()}
 });
-U.act.close=U.closeSheet;
+U.act.close=function(){if(U.settlePlate)U.settlePlate(U.sh);U.closeSheet()};
 U.keepScroll=function(fn){const y=$('#shBody').scrollTop;fn();$('#shBody').scrollTop=y};
 
 /* ---------------- navigation and rendering ---------------- */
@@ -274,6 +274,7 @@ E.on('goal',g=>{U.sys('Goal cleared: '+g.t+'. +'+g.aura+' XP. '+U.hype('goal'),'
 E.on('streak',s=>{
   const nm=HS.STREAK_NAMES[s.kind]||'Streak';
   U.sys(nm+' milestone! '+U.hype('streak',{n:s.step})+' +'+s.aura+' XP.','good',true);F.burstCenter(70);
+  if(U.lastHype)U.lastHype.text=nm+': '+s.step+' days.';
 });
 E.on('bonus',b=>{
   if(b.auto){U.sys('Bonus quest done: '+b.t+'. +'+b.a+' XP. '+U.hype('bonus'),'good',true);F.play('goal');F.vib([20,40,20])}

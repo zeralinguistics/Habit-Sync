@@ -105,8 +105,8 @@ const pin = (iso) => {
   await pg.evaluate(() => { const E = HS.E, k = E.addDays(E.dkey(), -1), d = E.day(k); d.items = [{ name: 'Boiled egg', meal: 'dinner', g: 100 }, { name: 'Chapati', meal: 'dinner', g: 80 }]; d.done.dinner = true; E.save(); });
   await pg.evaluate(() => HS.ui.plateSheet('dinner')); await pg.waitForTimeout(600);
   await pg.click('[data-a="ptab:mine"]'); await pg.waitForTimeout(300);
-  ok(await pg.evaluate(() => !!document.querySelector('.repeat') && /Boiled egg/.test(document.querySelector('.repeat').textContent)), 'an empty plate offers "same as last time"');
-  await pg.click('.repeat'); await pg.waitForTimeout(900);
+  ok(await pg.evaluate(() => !!document.querySelector('[data-a="qcopy"]') && /Copy last dinner/.test(document.querySelector('[data-a="qcopy"]').textContent) && !document.querySelector('#rows .repeat')), 'an empty plate offers "Copy last dinner" once (no second Same as last time in Mine)');
+  await pg.click('[data-a="qcopy"]'); await pg.waitForTimeout(900);
   ok(await pg.evaluate(() => HS.E.day().items.filter(i => i.meal === 'dinner').length) === 2, 'one tap repeats the whole previous meal');
   await pg.evaluate(() => { HS.ui.closeSheet(); const d = HS.E.day(); d.items = d.items.filter(i => i.meal !== 'dinner'); delete d.done.dinner; HS.E.save(); }); await pg.waitForTimeout(300);
 
@@ -129,7 +129,9 @@ const pin = (iso) => {
   await pg.click('.ss-lifts .lr >> nth=0'); await pg.waitForTimeout(400);
   ok(await pg.evaluate(() => !!document.querySelector('.ss-fig svg.fig') && /youtu\.be\/[\w-]{11}\?t=\d+/.test(document.querySelector('.ss-watch').href)), 'a lift shows its animation and a link that opens the video at its own moment');
   await pg.click('[data-a="ssback"]'); await pg.waitForTimeout(300);
-  await pg.click('[data-a="startLifts"]'); await pg.waitForTimeout(400);
+  await pg.dblclick('[data-a="startLifts"]', { delay: 60 }); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => HS.E.day().workout !== 'done'), 'a double tap on Start does not finish the session');
+  await pg.waitForTimeout(500);
   await pg.click('[data-a="finishLifts"]'); await pg.waitForTimeout(600);
   s = await S(pg);
   ok(s.days[TODAY].workout === 'done' && s.days[TODAY].burn >= 250 && s.stats.STR >= 3, 'session finished in two taps: burn ' + s.days[TODAY].burn + ', STR ' + s.stats.STR);
@@ -402,6 +404,11 @@ const pin = (iso) => {
   await np.click('[data-a="remind:1"]'); await np.waitForTimeout(900);
   const sc = await np.evaluate(() => ({ n: window.__sched.length ? window.__sched[window.__sched.length - 1].length : 0, first: window.__sched.length ? window.__sched[window.__sched.length - 1][0] : null, on: HS.E.S().remind.on }));
   ok(sc.on && sc.n >= 60 && sc.first && sc.first.isExactNotification === false, 'reminders schedule ' + sc.n + ' friendly nudges over 14 days, inexact so no special permission is needed');
+  const WR = await np.evaluate(async () => { const all = () => window.__sched[window.__sched.length - 1] || []; const a = all().some(n => n.extra && n.extra.slot === 'water' && n.id < 1010); const d = HS.E.day(); d.waterHit = true; d.skip = d.skip || {}; d.skip.lunch = true; await HS.notify.schedule(); const l = all().filter(n => n.id < 1010); return { a: a, water: l.some(n => n.extra.slot === 'water'), lunch: l.some(n => n.extra.slot === 'lunch'), tagged: all().every(n => n.extra && n.extra.slot) }; });
+  ok(WR.tagged && !WR.water && !WR.lunch, 'reminders carry their slot, and today skips water once it is hit and a meal that was skipped ' + JSON.stringify(WR));
+  await np.evaluate(() => { HS.ui.closeSheet(); HS.notify.open('lunch'); }); await np.waitForTimeout(400);
+  ok(await np.evaluate(() => HS.ui.sh && HS.ui.sh.type === 'plate' && HS.ui.sh.meal === 'lunch'), 'tapping the lunch reminder opens the lunch plate');
+  await np.evaluate(() => HS.ui.closeSheet()); await np.waitForTimeout(300);
   ok(np.errs.length === 0, 'no console errors with reminders ' + JSON.stringify(np.errs));
 
   /* ---------- bonus quests: three small optional extras a day ---------- */
@@ -1594,6 +1601,30 @@ const pin = (iso) => {
     await r1.click('#undoBar [data-a="undoDo"]'); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 1 && HS.E.savedMeals()[0].id === 'mtest'), 'Undo brings the saved meal back');
     await r1.evaluate(() => HS.ui.closeSheet()); await r1.waitForTimeout(300);
+    /* round 2: closing a plate with food logs it; typed kcal with grams; minus never adds; skip has an undo; the switcher marks done meals; the undo bar stays one line; a full plate still reaches search */
+    await r1.evaluate(() => { const E = HS.E, d = E.day(); d.items = []; d.done = {}; d.skip = {}; d.stars = {}; E.save(); HS.ui.plateSheet('lunch'); }); await r1.waitForTimeout(400);
+    await r1.evaluate(() => HS.E.addFood('Chapati', 80, 'lunch')); await r1.click('#sheet .shh [data-a="close"]'); await r1.waitForTimeout(400);
+    ok(await r1.evaluate(() => HS.E.day().done.lunch === true && !HS.ui.sh), 'closing the plate with the cross logs a meal that has food on it');
+    await r1.evaluate(() => HS.ui.plateSheet('dinner')); await r1.waitForTimeout(400);
+    ok(await r1.evaluate(() => /Lunch \u2713/.test(document.querySelector('.pmeal').textContent)), 'the meal switcher marks a logged meal');
+    await r1.fill('#mIn', 'pasta 350 kcal 200g'); await r1.press('#mIn', 'Enter'); await r1.waitForTimeout(500);
+    const PK = await r1.evaluate(() => { const E = HS.E, it = E.day().items.filter(i => i.meal === 'dinner').pop(); const f = it && E.food(it.name); return f ? Math.round(f.k100 * it.g / 100) : -1; });
+    ok(PK === 350, 'typing "pasta 350 kcal 200g" logs 350 kcal, not 700 (' + PK + ')');
+    const ST = await r1.evaluate(() => { const E = HS.E, d = E.day(); E.addFood('Plain rice', 50, 'dinner'); const ix = d.items.length - 1; HS.ui.act.pstep(ix + ':-1'); return d.items[ix].g; });
+    ok(ST <= 50, 'minus on a small amount never adds grams (' + ST + ' g)');
+    await r1.evaluate(() => { const d = HS.E.day(); d.items = d.items.filter(i => i.meal !== 'dinner'); HS.E.save(); HS.ui.closeSheet(); HS.ui.plateSheet('dinner'); }); await r1.waitForTimeout(400);
+    await r1.click('[data-a="mealSkip"]'); await r1.waitForTimeout(400);
+    ok(await r1.evaluate(() => HS.E.day().skip.dinner === true && document.querySelector('#undoBar.on') !== null), 'skipping a meal offers Undo');
+    await r1.click('#undoBar [data-a="undoDo"]'); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(() => !HS.E.day().skip.dinner), 'Undo takes the skip back');
+    await r1.setViewportSize({ width: 320, height: 568 }); await r1.waitForTimeout(300);
+    await r1.evaluate(() => HS.ui.act.water()); await r1.waitForTimeout(300);
+    ok(await r1.evaluate(() => document.querySelector('#undoBar').getBoundingClientRect().height < 56), 'the Undo bar stays one line on a 320 px phone');
+    await r1.evaluate(() => { HS.ui.act.undoDo(); const E = HS.E; E.addMessPlate('breakfast'); E.addFood('Chapati', 80, 'breakfast'); E.addFood('Boiled egg', 100, 'breakfast'); HS.ui.plateSheet('breakfast'); }); await r1.waitForTimeout(500);
+    await r1.evaluate(() => { const d = HS.E.day(), ix = d.items.findIndex(i => i.meal === 'breakfast'); HS.ui.act.edit(ix); }); await r1.waitForTimeout(400);
+    const FP = await r1.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), foot = r('#shFoot').top; const sc = document.querySelector('.pscroll'); const del = document.querySelector('.edq .del'); const a = del ? del.getBoundingClientRect().bottom <= foot + 1 : true; sc.scrollTop = sc.scrollHeight; return { a: a, input: r('#mIn').top < foot, rows: r('#rows').height > 0, over: sc.scrollHeight > sc.clientHeight - 1 }; });
+    ok(FP.a && FP.rows, 'a full plate with the gram editor open still reaches the editor, search and the food list at 320x568 ' + JSON.stringify(FP));
+    await r1.evaluate(() => HS.ui.closeSheet()); await r1.setViewportSize({ width: 390, height: 844 }); await r1.waitForTimeout(300);
     ok(r1.errs.length === 0, 'no console errors in the round 1 checks ' + JSON.stringify(r1.errs));
     await r1.context().close();
   }

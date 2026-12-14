@@ -72,7 +72,7 @@ A.move=function(){const mv=U.nextMove();if(mv.id==='done')return A.streaks();ret
 A.quickMess=function(meal){
   const d=E.day(),before=d.items.length,n=E.addMessPlate(meal);if(!n)return;
   const r=E.finishMeal(meal);F.play('plate');F.vib([20,30,30]);
-  U.undoToast(cap(meal)+' logged: mess plate, '+r.k+' kcal',()=>{const dd=E.day();for(let i=dd.items.length-1;i>=before;i--)if(dd.items[i].meal===meal)E.removeItem(i);U.render()});
+  U.undoToast(cap(meal)+': mess plate, '+r.k+' kcal',()=>{const dd=E.day();for(let i=dd.items.length-1;i>=before;i--)if(dd.items[i].meal===meal)E.removeItem(i);U.render()});
   U.render();
 };
 function quickMessBtn(mv){

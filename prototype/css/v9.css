@@ -242,3 +242,9 @@
 .hx-qm{flex-direction:row;justify-content:center;gap:8px;padding:8px 12px;margin:8px 0 0}
 .hx-qm span::before{content:'· '}
 @media (max-height:700px){.hx-halo{height:min(190px,52vw)}.hx-hunter{width:30%}}
+/* round 2: the Undo bar uses the screen's width, so it stays one line */
+#undoBar{width:max-content;max-width:calc(100vw - 24px);border-radius:22px}
+#undoBar span{min-width:0}
+/* round 2: the plate, the editor, search and the food list scroll together, so a full plate never pushes them off the sheet */
+.pl .pscroll{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.pl .pscroll .rows{flex:none;overflow:visible;min-height:auto}
