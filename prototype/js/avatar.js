@@ -86,7 +86,7 @@ A.svg=function(equip,o){
   const eq=Object.assign({},HS.EQUIP_DEFAULT,equip||{});
   const mood=o.mood||'idle',eye=EYE()[eq.eyes]||'#fff';
   const hasCape=!!CAPE[eq.body],mist=eq.aura==='aura_mist';
-  let s='<svg class="av m-'+mood+(o.cls?' '+o.cls:'')+(o.zoom==='head'?' zh':'')+'" viewBox="'+(o.zoom==='head'?'22 -22 116 100':o.wide?'-34 -24 228 272':'0 0 160 220')+'" aria-hidden="true" style="--eye:'+eye+'">';
+  let s='<svg class="av m-'+mood+(o.cls?' '+o.cls:'')+(o.zoom==='head'?' zh':'')+'" viewBox="'+(o.vb||(o.zoom==='head'?'22 -22 116 100':o.wide?'-34 -24 228 272':'0 0 160 220'))+'" aria-hidden="true" style="--eye:'+eye+'">';
   s+=(AURA[eq.aura]||AURA.aura_none)();
   s+=(PET[eq.pet]||PET.pet_none)();
   if(hasCape)s+=CAPE[eq.body]();
@@ -101,10 +101,10 @@ A.svg=function(equip,o){
   return s+'</svg>';
 };
 /* an armory card: the hunter with one item swapped in, drawn wide so auras and companions fit */
-A.thumb=function(item,equip){
+A.thumb=function(item,equip,vb){
   const eq=Object.assign({},HS.EQUIP_DEFAULT,equip||{});
   if(item&&item.slot!=='title')eq[item.slot]=item.id;
-  return A.svg(eq,{wide:true,cls:'thumb',zoom:item&&(item.slot==='eyes'||item.slot==='hood')?'head':''});
+  return A.svg(eq,{wide:true,cls:'thumb',vb:vb||'',zoom:item&&(item.slot==='eyes'||item.slot==='hood')?'head':''});
 };
 
 /* ---------------- the shadow army: silhouettes that stand behind the hunter ---------------- */

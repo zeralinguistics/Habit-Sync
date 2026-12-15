@@ -211,4 +211,17 @@ E.statToday=function(){
     SNS:{fed:!!d.sleepAward||!!d.weighed||reh||d.workout==='pain',next:reh?'Fed today by your rehab':d.weighed?'Fed today by your weigh-in':d.sleepAward?'Fed today by your sleep':d.workout==='pain'?'Fed today: you listened to the pain':'Weigh in, log sleep or do rehab'}
   };
 };
+/* the closest locked pieces of gear, nearest first: what to chase next and what it asks for */
+E.nextUnlocks=function(n){
+  const c=E.counters(),out=[];
+  HS.ITEMS.forEach(it=>{if(S().owned[it.id])return;const p=E.reqProgress(it,c);if(p.need>0&&p.text)out.push({it:it,p:p})});
+  out.sort((a,b)=>b.p.pct-a.p.pct);
+  return out.slice(0,n||2);
+};
+/* the stat that is furthest behind (a tie goes to the first in the list): what the Hunter tab points at */
+E.weakStat=function(){
+  const st=E.statsNorm();let w=st[0];
+  st.forEach(x=>{if(x.lv+x.pct<w.lv+w.pct)w=x});
+  return w;
+};
 })();

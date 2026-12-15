@@ -182,18 +182,27 @@ const pin = (iso) => {
     const fr = await mk(); await fr.goto(url); await fr.waitForTimeout(700);
     await fr.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.clearCele(); HS.ui.tab = 'armory'; HS.ui.render(true); }); await fr.waitForTimeout(600);
     const FH = await fr.evaluate(() => ({ lv: !!document.querySelector('.hn-lh'), stats: document.querySelectorAll('.hn-st').length, txt: document.querySelector('#screen').textContent }));
-    ok(FH.lv && FH.stats === 4 && /Rank D at level 6/.test(FH.txt) && fr.errs.length === 0, 'a fresh install shows the Hunter tab without errors ' + JSON.stringify(fr.errs));
+    ok(FH.lv && FH.stats === 4 && /D at level 6/.test(FH.txt) && fr.errs.length === 0, 'a fresh install shows the Hunter tab without errors ' + JSON.stringify(fr.errs));
     await fr.context().close();
   }
   await pg.evaluate(() => HS.ui.act.tab('armory')); await pg.waitForTimeout(800);
   await pg.screenshot({ path: out + 'b1-hunter.png' });
   const HN = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { badge: !!document.querySelector('.hn-rk svg'), lv: /Level \d+/.test(document.querySelector('.hn-lh').textContent),
-    ladder: document.querySelectorAll('.hn-ladder span').length, stats: document.querySelectorAll('.hn-st').length, doors: document.querySelectorAll('.hn-doors button').length, fit: sc.scrollHeight - sc.clientHeight }; });
-  ok(HN.badge && HN.lv && HN.ladder === 6 && HN.stats === 4 && HN.doors === 2 && HN.fit <= 1, 'Hunter tab: rank badge, level, rank ladder E to S, four stats, Gear and Realm doors, nothing to scroll ' + JSON.stringify(HN));
+    slots: document.querySelectorAll('.hn-slots .hn-sl').length, ladder: document.querySelectorAll('.hn-ladder, .hn-doors').length, stats: document.querySelectorAll('.hn-st').length, weak: document.querySelectorAll('.hn-st.weak').length,
+    hint: /Grow \w+ next/.test((document.querySelector('.hn-wk') || {}).textContent || ''), chase: document.querySelectorAll('.hn-nx').length, realm: !!document.querySelector('.hn-lt [data-a="realms"]'), fit: sc.scrollHeight - sc.clientHeight }; });
+  ok(HN.badge && HN.lv && HN.slots === 7 && HN.ladder === 0 && HN.stats === 4 && HN.weak === 1 && HN.hint && HN.chase >= 1 && HN.realm && HN.fit <= 1, 'Hunter tab: rank badge, level, a loadout of seven slots with the realm beside it, four stats with the weakest named, the closest unlocks, nothing to scroll ' + JSON.stringify(HN));
   await pg.click('[data-a="hstat:STR"]'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => /Strength grows from finished sessions/.test(document.querySelector('#sysT').textContent)), 'tapping a stat says what feeds it');
-  await pg.click('.hn-doors [data-a="gear"]'); await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => document.querySelector('#shT').textContent === 'Gear' && document.querySelectorAll('#sheet .ic').length >= 2), 'Gear opens as a sheet that lists the gear for a slot');
+  await pg.click('.hn-slots [data-a="gear:weapon"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => document.querySelector('#shT').textContent === 'Gear' && document.querySelectorAll('#sheet .ic').length >= 2 && document.querySelector('#sheet [data-a="gslot:weapon"]').getAttribute('aria-selected') === 'true'), 'tapping a loadout slot opens Gear on that slot');
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
+  await pg.click('.hn-nx'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => { const n = HS.E.nextUnlocks(2)[0]; return document.querySelector('#shT').textContent === 'Gear' && document.querySelector('#sheet [data-a="gslot:' + n.it.slot + '"]').getAttribute('aria-selected') === 'true'; }), 'tapping a next unlock opens Gear on its slot');
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
+  await pg.click('.hn-lt [data-a="realms"]'); await pg.waitForTimeout(400);
+  ok(await pg.evaluate(() => document.querySelector('#shT').textContent === 'Realms'), 'the realm link beside the loadout opens the realms');
+  await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(300);
+  await pg.evaluate(() => HS.ui.act.gear()); await pg.waitForTimeout(400);
   await pg.evaluate(() => HS.ui.act.gslot('weapon')); await pg.waitForTimeout(300);
   await pg.click('[data-a="gitem:wpn_none"]'); await pg.waitForTimeout(300);
   ok((await S(pg)).equip.weapon === 'wpn_none', 'tapping owned gear equips it');

@@ -243,5 +243,16 @@ ok(typeof damaged.insight==='object'&&!Array.isArray(damaged.insight)&&Array.isA
  E.keepClaims(()=>{s12.cfg.sparkGoal=3});E.checkGoals();
  ok(E.S().aura===a1,'changing it back pays nothing either');}
 
+/* the Hunter tab points at what to chase and what to grow */
+{const s13=E.migrate({});E._set(s13);E.ensureOwned();
+ const nx=E.nextUnlocks(2);
+ ok(nx.length===2&&nx.every(x=>!E.S().owned[x.it.id]&&x.p.need>0&&x.p.text),'the closest unlocks are locked pieces with a requirement ('+nx.map(x=>x.it.name).join(', ')+')');
+ ok(nx[0].p.pct>=nx[1].p.pct,'the closest unlock comes first');
+ ok(E.nextUnlock().it.id===nx[0].it.id,'the single next unlock is the first of the list');
+ s13.stats={STR:200,VIT:35,AGI:70,SNS:140};
+ const w=E.weakStat();ok(w.k==='STR'||w.k==='VIT'||w.k==='AGI'||w.k==='SNS','the weakest stat is one of the four');
+ const nm=E.statsNorm();ok(nm.every(x=>x.lv+x.pct>=w.lv+w.pct),'the weakest stat has the lowest level on the common scale ('+w.k+')');
+ s13.stats={STR:0,VIT:0,AGI:0,SNS:0};ok(E.weakStat().k==='STR','a tie goes to the first stat');}
+
 console.log(n-fails+' passed, '+fails+' failed');
 process.exit(fails?1:0);

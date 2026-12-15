@@ -1,6 +1,7 @@
-/* ui-hunter.js: the Hunter tab of version 0.9. One screen that answers "what is my hunter, and what grows it":
-   name and title, the rank badge, the hunter, the level and the rank ladder, the four stats on one scale (each says what feeds it and lights up
-   when today fed it), the closest unlock with its bar, and two doors: the gear and the realms. Nothing to scroll.
+/* ui-hunter.js: the Hunter tab of version 0.9. One screen with a job: change what the hunter wears and see what to chase.
+   Name, title and rank badge, the hunter, the level bar, the LOADOUT (one small picture per slot, tap one to change it, the realm sits on the
+   same line), the four stats on one scale in a single row (the weakest one is named with what grows it), and the two closest unlocks.
+   No rank ladder and no stat cards. Nothing to scroll.
    Loads after ui-armory.js and takes over the armory view; the gear and realm lists live in sheets. */
 (function(){
 'use strict';
@@ -14,28 +15,35 @@ function badge(r){
     <text x="24" y="35" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" style="font-family:var(--display)">${r}</text></svg>`;
 }
 function itemThumb(it,eq){return it.slot==='title'?'<div class="ttl sm">« '+esc(it.name)+' »</div>':HS.avatar.thumb(it,eq)}
+/* the loadout tiles crop to the part of the hunter the slot changes, so the six pictures do not look alike */
+const CROP={body:'14 36 132 120',weapon:'66 -16 118 132',aura:'-8 104 176 124',pet:'-34 112 112 116'};
+function slotThumb(it,eq){return it.slot==='title'?'<div class="ttl">« »</div>':HS.avatar.thumb(it,eq,CROP[it.slot])}
 
 U.views.armory=function(){
   const S=E.S(),cfg=E.cfg(),L=E.lv(),R=E.rankInfo(),eq=S.equip,fat=E.fatigued();
   const title=(HS.ITEM_BY_ID[eq.title]||{}).name||'Rookie Hunter';
-  const st=E.statsNorm(),fed=E.statToday(),top=Math.max.apply(null,st.map(x=>x.lv));
-  const nu=E.nextUnlock(),owned=HS.ITEMS.filter(i=>S.owned[i.id]).length,realm=E.realm(),fresh=S.newItems.length;
+  const st=E.statsNorm(),fed=E.statToday(),weak=E.weakStat(),chase=E.nextUnlocks(2);
+  const owned=HS.ITEMS.filter(i=>S.owned[i.id]).length,realm=E.realm(),fresh=S.newItems;
   const lvLine=L.locked?'Level locked · train to unlock it':fmt(Math.max(0,L.need-L.have))+' XP to level '+(L.L+1);
-  const rankLine=R.next?'Rank '+R.next+' at level '+R.nextLevel:'Top rank';
+  const rankLine='Rank '+R.rank+(R.next?' · '+R.next+' at level '+R.nextLevel:' · top rank');
+  const slot=s=>{
+    const it=HS.ITEM_BY_ID[eq[s[0]]],isNew=fresh.some(id=>(HS.ITEM_BY_ID[id]||{}).slot===s[0]);
+    return `<button class="hn-sl" data-a="gear:${s[0]}" aria-label="${esc(s[1])}: ${esc(it?it.name:'empty')}. Tap to change."><span class="hn-sp">${it?slotThumb(it,eq):''}${isNew?'<i class="hn-new"></i>':''}</span><small>${esc(s[1]==='Companion'?'Pet':s[1])}</small></button>`;
+  };
   $('#screen').innerHTML=`<section class="hn${fat?' fat':''}">
     <header class="hn-top rise" style="--i:0"><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
       <div class="hn-rk" role="img" aria-label="Rank ${R.rank}">${badge(R.rank)}</div></header>
     <div class="hn-hero rise" style="--i:1">${HS.avatar.svg(eq,{mood:E.mood()})}</div>
     <div class="hn-lv rise" style="--i:2"><div class="hn-lh"><b>Level ${L.L}</b><span class="${L.locked?'lk':''}">${esc(lvLine)}</span></div>
       <div class="hn-bar${L.locked?' lk':''}"><i style="width:${Math.round((L.locked?1:L.pct)*100)}%"></i></div>
-      <div class="hn-ladder" aria-label="${esc(rankLine)}">${R.ranks.map((r,i)=>`<span class="${i<R.idx?'got':i===R.idx?'now':''}">${r}</span>`).join('')}<em>${esc(rankLine)}</em></div></div>
-    <div class="hn-stats rise" style="--i:3">${st.map(x=>`<button class="hn-st${fed[x.k].fed?' fed':''}" data-a="hstat:${x.k}" aria-label="${esc(x.name)} level ${x.lv}${fed[x.k].fed?', fed today':''}">
-        <span class="hn-sh"><b>${esc(x.name)}</b><em>${x.lv}</em></span><span class="hn-sb"><i style="width:${Math.max(4,Math.round((top?x.lv+x.pct:x.pct)/Math.max(1,top+1)*100))}%"></i></span>
-        <small><i class="hn-dot"></i>${esc(x.how)}</small></button>`).join('')}</div>
-    ${nu?`<button class="hn-next rise" style="--i:4" data-a="gear:${nu.it.slot}"><span class="hn-np">${itemThumb(nu.it,eq)}</span>
-      <span class="hn-nm"><small>NEXT UNLOCK</small><b>${esc(nu.it.name)}</b><span class="hn-bar"><i style="width:${Math.round(nu.p.pct*100)}%"></i></span><em>${esc(nu.p.text)} · ${nu.p.have} / ${nu.p.need}</em></span></button>`:''}
-    <div class="hn-doors rise" style="--i:5"><button data-a="gear"><b>Gear${fresh?'<i class="hn-new"></i>':''}</b><span>${owned} / ${HS.ITEMS.length}</span><i class="chev">${IC.chev}</i></button>
-      <button data-a="realms"><b>Realm</b><span>${esc(realm.name)}</span><i class="chev">${IC.chev}</i></button></div>
+      <div class="hn-rl">${esc(rankLine)}</div></div>
+    <div class="hn-ld rise" style="--i:3"><div class="hn-lt"><b>Loadout <em>${owned} / ${HS.ITEMS.length}</em></b><button data-a="realms">${esc(realm.name)}<i class="chev">${IC.chev}</i></button></div>
+      <div class="hn-slots">${HS.SLOTS.map(slot).join('')}</div></div>
+    <div class="hn-sts rise" style="--i:4"><div class="hn-row">${st.map(x=>`<button class="hn-st${fed[x.k].fed?' fed':''}${x.k===weak.k?' weak':''}" data-a="hstat:${x.k}" aria-label="${esc(x.name)} level ${x.lv}${fed[x.k].fed?', fed today':''}">
+        <b>${esc(x.name.slice(0,3).toUpperCase())}</b><em>${x.lv}</em><i class="hn-sb"><i style="width:${Math.round(Math.max(.06,x.pct)*100)}%"></i></i></button>`).join('')}</div>
+      <p class="hn-wk">Grow <b>${esc(weak.name)}</b> next: ${esc(weak.how.toLowerCase())}.</p></div>
+    ${chase.length?`<div class="hn-ch rise" style="--i:5"><div class="hn-lt"><b>Next unlocks</b></div>${chase.map(c=>`<button class="hn-nx" data-a="gear:${c.it.slot}"><span class="hn-np">${slotThumb(c.it,eq)}</span>
+      <span class="hn-nm"><b>${esc(c.it.name)}</b><em>${esc(c.p.text)} · ${c.p.have} / ${c.p.need}</em><span class="hn-bar"><i style="width:${Math.round(c.p.pct*100)}%"></i></span></span></button>`).join('')}</div>`:''}
   </section>`;
 };
 A.hstat=function(k){
