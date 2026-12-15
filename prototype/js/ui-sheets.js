@@ -15,9 +15,12 @@ const r1=x=>x>=100?Math.round(x):Math.round(x*10)/10;
    ===================================================================== */
 const PX=2,MAXG=800;
 let rulerTimer=null;
-const TABS=[['menu','Mess menu'],['protein','Protein'],['snack','Snacks'],['mine','Mine'],['treat','Treats']];
-U.plateSheet=function(meal,tab){
+const TABS=[['menu','Menu'],['protein','Protein'],['snack','Snacks'],['mine','Mine'],['treat','Treats']];
+/* one small line picture per meal: sunrise, sun, moon, a piece of fruit */
+const MEAL_IC={breakfast:'<path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 5v3M4.6 9.6l1.9 1.9M19.4 9.6l-1.9 1.9"/>',lunch:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',dinner:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',snack:'<path d="M12 8c-3-3-8-1-8 4 0 4 3 8 5.5 8 1 0 1.7-.5 2.5-.5s1.5.5 2.5.5c2.500 0 5.500-4 5.500-8 0-5-5-7-8-4z"/><path d="M12 8c0-2 1-3.500 3-4"/>'};
+U.plateSheet=function(meal,tab,foods){
   U.sh={type:'plate',meal:meal,edit:-1,combo:0,last:0,lastName:null,rulerUser:false,tab:tab||(meal==='snack'?'snack':'menu'),q:''};
+  U.sh.mode=!foods&&E.day().items.some(i=>i.meal===meal)?'plate':'add';   /* a plate with food on it opens as the plate; an empty one opens on the foods */
   U.openSheet(meal==='snack'?'Snack':cap(meal),
     `<div class="pl">
       <div class="psum"><div class="ps1"><b id="sK">0</b><span>kcal</span><em id="sKL"></em></div><div class="ps2"><b id="sP">0</b><span>g protein</span><em id="sPL"></em></div></div>
@@ -25,17 +28,40 @@ U.plateSheet=function(meal,tab){
       <div class="mstrip" id="mstrip"></div>
       <div class="qrow2" id="qrow2"></div>
       <div class="pscroll"><div class="plate" id="plate"></div><div id="ed"></div>
-      <div class="inrow"><input id="mIn" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" aria-label="Search or type what you ate" placeholder="Search, or type: 2 chapati, rice 200g"><button data-a="mAdd">ADD</button></div>
+      <button class="addfood" data-a="pmode:add"><i>+</i>Add food</button>
+      <button class="pbar" id="pbar" data-a="pmode:plate" hidden></button>
+      <div class="inrow"><input id="mIn" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" aria-label="Search or type what you ate" placeholder="Search, or type 2 chapati"><button data-a="mAdd">ADD</button></div>
       <div class="ptabs" id="ptabs" role="tablist"></div>
       <div class="rows" id="rows"></div></div></div>`,
     `<button class="btn" data-a="mealDone">Done</button><button class="link" data-a="mealSkip" id="mSkip">Skip this meal</button>`,{full:true,col:true});
   /* the meal switcher sits in the header in place of the title, so it costs the plate no height */
-  $('#sheet .shh h2').insertAdjacentHTML('afterend',`<div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}" aria-label="${cap(m)}">${m==='breakfast'?'<span class="pm-l">Breakfast</span><span class="pm-s">B\u2019fast</span>':cap(m)}${E.day().done[m]?' \u2713':E.day().skip[m]?' \u2013':''}</button>`).join('')}</div>`);
+  $('#sheet .shh h2').insertAdjacentHTML('afterend',`<div class="pmeal" role="tablist" aria-label="Meal">${['breakfast','lunch','dinner','snack'].map(m=>`<button role="tab" aria-selected="${m===meal}" data-a="pmeal:${m}" aria-label="${cap(m)}"><svg viewBox="0 0 24 24" aria-hidden="true">${MEAL_IC[m]}</svg><span class="pm-t">${cap(m)}${E.day().done[m]?' \u2713':E.day().skip[m]?' \u2013':''}</span>${E.day().done[m]?'<i class="pm-ok"></i>':''}</button>`).join('')}</div>`);
   $('#sheet').classList.add('pm');
   $('#mSkip').hidden=meal==='snack'||items().length>0||!!E.day().done[meal];
-  drawRows();drawPlate();drawStage(true);
+  drawRows();drawPlate();drawStage(true);setMode(U.sh.mode,true);
 };
-U.plateRedraw=function(){drawRows();drawPlate();drawStage()};
+U.plateRedraw=function(){drawRows();drawPlate();drawStage();drawBar()};
+/* the sheet shows one job at a time: the plate (review, tune, remove) or the foods (find and add). Both stay in the page, so nothing is lost by switching. */
+function setMode(m,first){
+  const sh=U.sh;if(!sh||sh.type!=='plate')return;
+  sh.mode=m;const pl=$('.pl');if(!pl)return;
+  pl.classList.toggle('m-plate',m==='plate');pl.classList.toggle('m-add',m==='add');
+  if(m==='add'&&sh.edit>=0){sh.edit=-1;drawPlate()}   /* the amount ruler is hidden while adding: close it so it opens fresh next time */
+  const n=items().length;
+  /* an empty plate has nothing to review: it always shows the foods */
+  if(!n&&m==='plate'&&!first){setMode('add');return}
+  drawBar();
+  const sc=$('.pscroll');if(sc)sc.scrollTop=0;
+}
+function drawBar(){
+  const b=$('#pbar');if(!b)return;
+  const its=items(),n=its.length;
+  let k=0;its.forEach(o=>{const f=E.food(o.it.name);if(f)k+=E.nut(f,o.it.g).k});
+  b.hidden=!n;
+  const sk=$('#mSkip');if(sk&&U.sh)sk.hidden=U.sh.meal==='snack'||n>0||!!E.day().done[U.sh.meal];   /* Skip is only for a meal with nothing on it */
+  b.innerHTML=n?`<span><b>${n} on your plate</b><small>${fmt(k)} kcal</small></span><em>Review<i class="chev">${IC.chev}</i></em>`:'';
+}
+A.pmode=function(v){const sh=U.sh;if(!sh||sh.type!=='plate')return;F.play('tick',120);setMode(v==='plate'?'plate':'add')};
 function items(){const sh=U.sh,d=E.day();return d.items.map((it,ix)=>({it:it,ix:ix})).filter(o=>o.it.meal===sh.meal)}
 function drawStage(first){
   const sh=U.sh;if(!sh||sh.type!=='plate')return;
@@ -56,7 +82,7 @@ function drawPlate(){
   const its=items(),d=E.day();
   $('#plate').innerHTML=its.length?'<div class="pl-h">On your plate</div>'+its.map(o=>{
     const f=E.food(o.it.name),k=f?Math.round(E.nut(f,o.it.g).k):0;
-    return `<div class="pr${sh.edit===o.ix?' sel':''}"><span class="pe">${HS.emoji(o.it.name)}</span><button class="pn" data-a="edit:${o.ix}"><b>${esc(o.it.name)}</b><small>${Math.round(o.it.g)} g \u00B7 ${k} kcal</small></button><span class="pst"><button data-a="pstep:${o.ix}:-1" aria-label="Less ${esc(o.it.name)}">\u2212</button><button data-a="pstep:${o.ix}:1" aria-label="More ${esc(o.it.name)}">+</button></span><button class="px" data-a="prem:${o.ix}" aria-label="Remove ${esc(o.it.name)}">\u00D7</button></div>`}).join(''):'';
+    return `<div class="pr${sh.edit===o.ix?' sel':''}"><span class="pe">${HS.emoji(o.it.name)}</span><button class="pn" data-a="edit:${o.ix}"><b>${esc(o.it.name)}</b><small>${f?E.qty(f,o.it.g):Math.round(o.it.g)+' g'} \u00B7 ${k} kcal</small></button><span class="pst"><button data-a="pstep:${o.ix}:-1" aria-label="Less ${esc(o.it.name)}">\u2212</button><button data-a="pstep:${o.ix}:1" aria-label="More ${esc(o.it.name)}">+</button></span><button class="px" data-a="prem:${o.ix}" aria-label="Remove ${esc(o.it.name)}">\u00D7</button></div>`}).join(''):'';
   const ed=$('#ed');
   if(sh.edit>=0&&d.items[sh.edit]&&d.items[sh.edit].meal===sh.meal){
     const it=d.items[sh.edit];
@@ -73,6 +99,7 @@ function drawPlate(){
     ru.addEventListener('pointerdown',go);ru.addEventListener('touchstart',go,{passive:true});ru.addEventListener('wheel',go,{passive:true});
     ru.addEventListener('scroll',onRuler,{passive:true});
   }else{sh.edit=-1;ed.innerHTML=''}
+  if(!its.length&&sh.mode==='plate'&&$('.pl'))setMode('add');else drawBar();
 }
 function onRuler(){
   const sh=U.sh;if(!sh||!sh.rulerUser)return;
@@ -91,19 +118,19 @@ function drawEdInfo(){
   const it=E.day().items[sh.edit];if(!it)return;
   const f=E.food(it.name),n=E.nut(f,it.g),u=E.units(f,it.g);
   const e=$('#edI');if(e)e.textContent=Math.round(n.k)+' kcal · '+r1(n.p)+' g protein · '+r1(n.c)+' g carbs · '+r1(n.f)+' g fat. 1 serving = '+f.ug+' g.';
-  const gu=$('#gUnits');if(gu)gu.textContent=u+' × '+f.unit;
+  const gu=$('#gUnits');if(gu){const q=E.qty(f,it.g);gu.textContent=/ g$/.test(q)?'':q}
 }
 /* a food as a row: what it is, what is in one serving, a plus to add it, an i for the facts */
 function frow(name,cls){
   const f=E.food(name);if(!f)return'';
   const g=items().filter(o=>o.it.name===name).reduce((a,o)=>a+o.it.g,0);
   const lab=/^\d/.test(f.unit)?f.unit:'1 '+f.unit;
-  return `<div class="frow r-${f.rar} ${cls||''}"><button class="fadd" data-a="${cls==='res'?'sugadd':'add'}:${esc(name)}" aria-label="Add ${esc(name)}"><span class="fe">${HS.emoji(name)}</span><span class="fm"><b>${esc(name)}</b><small><strong>${f.kcal}</strong> kcal · <strong>${r1(f.p)}</strong> g protein · ${r1(f.c)} C · ${r1(f.f)} F<i>${f.ug} g · ${esc(lab)}</i></small></span>${g?`<em class="fq">${E.units(f,g)}</em>`:'<span class="fp2">+</span>'}</button><button class="finfo" data-a="finfo:${esc(name)}" aria-label="Nutrition facts for ${esc(name)}">${IC.info}</button></div>`;
+  return `<div class="frow r-${f.rar} ${cls||''}"><button class="fadd" data-a="${cls==='res'?'sugadd':'add'}:${esc(name)}" aria-label="Add ${esc(name)}"><span class="fe">${HS.emoji(name)}</span><span class="fm"><b>${esc(name)}</b><small><strong>${f.kcal}</strong> kcal · <strong>${r1(f.p)}</strong> g protein<i>${esc(E.qty(f,f.ug))} · ${f.ug} g</i></small></span>${g?`<em class="fq">${esc(E.qty(f,g))}</em>`:'<span class="fp2">+</span>'}</button><button class="finfo" data-a="finfo:${esc(name)}" aria-label="Nutrition facts for ${esc(name)}">${IC.info}</button></div>`;
 }
 function utile(u){
   const f=E.food(u.name);if(!f)return'';
   const k=Math.round(E.nut(f,u.g).k);
-  return `<div class="frow r-${f.rar} usual"><button class="fadd" data-a="usual:${esc(u.name)}|${u.g}"><span class="fe">${HS.emoji(u.name)}</span><span class="fm"><b>${esc(u.name)}</b><small><strong>${k}</strong> kcal · your usual ${Math.round(u.g)} g<i>${u.n}× lately</i></small></span><span class="fp2">+</span></button><button class="finfo" data-a="finfo:${esc(u.name)}" aria-label="Nutrition facts for ${esc(u.name)}">${IC.info}</button></div>`;
+  return `<div class="frow r-${f.rar} usual"><button class="fadd" data-a="usual:${esc(u.name)}|${u.g}"><span class="fe">${HS.emoji(u.name)}</span><span class="fm"><b>${esc(u.name)}</b><small><strong>${k}</strong> kcal · usually ${esc(E.qty(f,u.g))}<i>${u.n}× lately</i></small></span><span class="fp2">+</span></button><button class="finfo" data-a="finfo:${esc(u.name)}" aria-label="Nutrition facts for ${esc(u.name)}">${IC.info}</button></div>`;
 }
 const SNACKS=['Banana','Apple','Orange','Grapes','Guava','Pineapple','Mango','Pomegranate','Sapota (chikoo)','Muskmelon','Papaya','Watermelon','Mixed fruits','Dates','Almonds','Peanuts, roasted','Roasted chana','Makhana, roasted','Peanut butter','Coconut water','Curd','Milk','Oats with milk','Bread, butter, jam','Boiled egg','Egg white','Protein bar (10 g protein)','Protein bar (20 g protein)','Plant protein powder (1 scoop)','Whey protein (1 scoop)','Sattu drink','Tea (no sugar)','Black tea or coffee'];
 function allFoods(){return Object.values(HS.DB).concat(Object.values(E.S().custom))}
@@ -152,7 +179,7 @@ function drawRows(){
   const q=(sh.q||'').split(/,|\+|\band\b/i).pop(),r=sh.q?E.parsePart(q):null,name=r&&r.name;
   if(name){
     const list=E.scoreFoods(name,sh.meal).slice(0,10);
-    $('#rows').innerHTML=`<div class="rhd">Results for “${esc(name)}”</div>`+list.map(f=>frow(f.name,'res')).join('')+`<button class="addlab" data-a="customOpen"><span>+</span><b>${list.length?'Not the one? Add it from a label':'Not found. Add it from a label'}</b><small>Or type a number: "${esc(name)} 350 kcal"</small></button>`;
+    $('#rows').innerHTML=`<div class="rhd res">Results for “${esc(name)}”</div>`+list.map(f=>frow(f.name,'res')).join('')+`<button class="addlab" data-a="customOpen"><span>+</span><b>${list.length?'Not the one? Add it from a label':'Not found. Add it from a label'}</b><small>Or type a number: "${esc(name)} 350 kcal"</small></button>`;
     return;
   }
   const r2=rowsFor(sh);
@@ -174,15 +201,15 @@ function drawQuick(){
   if(false&&!on.length&&meal==='breakfast'&&ydone&&!E.day().items.length)chips.push(   /* hidden in 0.9: it logged lunch and dinner before they were eaten (E.copyDay stays) */
     `<button class="qc" data-a="qday"><b>Copy yesterday</b><small>all three meals</small></button>`);
   E.savedMeals().filter(m=>!m.meal||m.meal===meal).forEach(m=>chips.push(`<button class="qc sv" data-a="qsaved:${m.id}"><b>${esc(m.name)}</b><small>${m.items.length} foods</small></button>`));
-  E.usualFoods(meal,8).filter(u=>!have.has(u.name)).slice(0,5).forEach(u=>{sh.qlist.push(u);chips.push(`<button class="qc us" data-a="qusual:${sh.qlist.length-1}"><b>${esc(u.name)}</b><small>${Math.round(u.g)} g, your usual</small></button>`)});
+  E.usualFoods(meal,8).filter(u=>!have.has(u.name)).slice(0,5).forEach(u=>{sh.qlist.push(u);chips.push(`<button class="qc us" data-a="qusual:${sh.qlist.length-1}"><b>${esc(u.name)}</b><small>${esc(E.qty(E.food(u.name),u.g))}, your usual</small></button>`)});
   if(on.length>=2)chips.push(`<button class="qc sv2" data-a="qsave"><b>Save this plate</b><small>as a meal</small></button>`);
   el.innerHTML=chips.length?'<div class="qscroll">'+chips.join('')+'</div>':'';
 }
-function quickDone(msg){U.plateRedraw();F.play('add',{cat:'protein',combo:0});F.vib(10);if(msg)U.sys(msg,'good',true)}
-A.qcopy=function(){const sh=U.sh,k=E.lastMealKey(sh.meal);if(!k)return;const n=E.copyMeal(k,sh.meal);quickDone('Copied '+n+' food'+(n===1?'':'s')+' from last '+sh.meal+'.')};
-A.qmess=function(){const sh=U.sh,n=E.addMessPlate(sh.meal);quickDone("Today's mess plate added: "+n+' dishes. Adjust what was different.')};
+function quickDone(msg,toPlate){U.plateRedraw();F.play('add',{cat:'protein',combo:0});F.vib(10);if(msg)U.sys(msg,'good',true);if(toPlate)setMode('plate')}
+A.qcopy=function(){const sh=U.sh,k=E.lastMealKey(sh.meal);if(!k)return;const n=E.copyMeal(k,sh.meal);quickDone('Copied '+n+' food'+(n===1?'':'s')+' from last '+sh.meal+'.',true)};
+A.qmess=function(){const sh=U.sh,n=E.addMessPlate(sh.meal);quickDone("Today's mess plate added: "+n+' dishes.',true)};
 A.qday=function(){const n=E.copyDay(E.keyOffset(-1));U.closeSheet();U.sys('Copied yesterday: '+n+' foods. Adjust what was different.','good',true)};
-A.qsaved=function(id){const sh=U.sh,n=E.addSavedMeal(id,sh.meal);quickDone(n?'Added your saved meal.':'')};
+A.qsaved=function(id){const sh=U.sh,n=E.addSavedMeal(id,sh.meal);quickDone(n?'Added your saved meal.':'',!!n)};
 A.qusual=function(i){const sh=U.sh,u=sh.qlist&&sh.qlist[+i];if(!u)return;E.addFood(u.name,u.g,sh.meal);quickDone('')};
 A.qsave=function(){U.sh.saving=true;drawQuick();const i=$('#svName');if(i)i.focus()};
 A.qsavex=function(){U.sh.saving=false;drawQuick()};
@@ -198,7 +225,7 @@ function afterAdd(name,srcEl,mult){
 A.pstep=function(v){
   const i=v.lastIndexOf(':'),ix=+v.slice(0,i),dir=+v.slice(i+1),d=E.day(),it=d.items[ix];if(!it)return;
   const f=E.food(it.name);if(!f)return;
-  const step=Math.max(5,Math.round(f.ug/2/5)*5);if(dir<0&&it.g<=step)return;   /* minus never adds grams */
+  const step=E.qtyStep(f);if(dir<0&&it.g<=step)return;   /* minus never adds grams */
   const g=dir<0?Math.max(step,Math.round((it.g-step)/5)*5):Math.round((it.g+step)/5)*5;
   it.g=g;E.recheckDay(d);E.save();F.play('tick',g);F.vib(6);drawStage();drawPlate();drawRows();
 };
@@ -215,7 +242,7 @@ function removeWithUndo(ix){
     if(U.sh&&U.sh.type==='plate')U.plateRedraw();else U.render();
   });
 }
-A.prem=function(v){const ix=+v;removeWithUndo(ix);if(U.sh.edit===ix)U.sh.edit=-1;else if(U.sh.edit>ix)U.sh.edit--;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows()};
+A.prem=function(v){const ix=+v;removeWithUndo(ix);if(U.sh.edit===ix)U.sh.edit=-1;else if(U.sh.edit>ix)U.sh.edit--;F.play('remove');F.vib(14);drawStage();drawPlate();drawRows();if(U.undoPlace)U.undoPlace()};
 A.add=function(v,b){
   const sh=U.sh;if(!sh)return;
   const f=E.food(v);if(!f)return;
@@ -377,7 +404,7 @@ function cardioFresh(t){
 const kg=()=>E.trend()||E.S().startW;
 function penaltyLine(){
   const s=E.cfg().strict;
-  return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 STR and fatigue. A second miss in a row hits twice.':'Skipping costs 60 XP and fatigue: XP gains halved and your level locked until you train.';
+  return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 Strength and fatigue. A second miss in a row hits twice.':'Skipping costs 60 XP and fatigue: XP gains halved and your level locked until you train.';
 }
 /* Push, Pull, Legs, Rest as a ring you move around: what you did last, what is due now */
 function rotStrip(plan){

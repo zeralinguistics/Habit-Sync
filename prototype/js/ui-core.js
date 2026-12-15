@@ -171,16 +171,33 @@ U.render=function(anim){
   /* a plain re-render (after logging something) must not replay the whole entrance; only tab switches and boot do */
   $('#screen').classList.toggle('quiet',!anim);
   /* the Health and Hunter screens fill the space above the dock and only scroll if a large system font needs it */
-  $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory'||U.tab==='forge');
+  $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory'||U.tab==='forge');$('#screen').classList.toggle('tdx',U.tab==='home');$('#screen').classList.toggle('jnx',U.tab==='path');
   const v=U.views[U.tab];if(v)v();
   const idx=TABS.indexOf(U.tab),S=E.S();
-  document.querySelectorAll('#dock button').forEach((b,i)=>{b.setAttribute('aria-selected',i===idx)});
+  document.querySelectorAll('#dock>button').forEach((b,i)=>{b.setAttribute('aria-selected',i===idx)});
   $('#dockInd').style.transform='translateX('+(idx*100)+'%)';
   const dots={armory:S.newItems.length>0,path:E.reviewDue(),forge:!!(E.backupDue&&E.backupDue())||!!U.update};
-  TABS.forEach((t,i)=>{const b=document.querySelectorAll('#dock button')[i];if(b)b.classList.toggle('dot',!!dots[t])});
+  /* a gold dot means something is waiting there: it is its own button and takes you straight to it (new gear, the week's report, a backup or an update) */
+  U.dockDots(dots);
   const sb=$('#sndBtn');sb.innerHTML=E.cfg().sound?IC.on:IC.off;sb.className=E.cfg().sound?'':'off';
   const sc=$('#screen');
   if(anim){sc.classList.remove('in');void sc.offsetWidth;sc.classList.add('in')}
+};
+const DOTS={armory:['New gear. Open it.'],path:['Your weekly report is ready. Open it.'],forge:['Something is waiting in Settings. Open it.']};
+U.dockDots=function(dots){
+  const dock=$('#dock');if(!dock)return;
+  let box=$('#dkdots');if(!box){box=document.createElement('div');box.id='dkdots';box.setAttribute('role','presentation');dock.appendChild(box)}
+  box.innerHTML=TABS.map((t,i)=>dots[t]?`<button class="dkd" style="left:calc(${(i+.5)*20}% + 12px)" data-a="dkdot:${t}" aria-label="${DOTS[t]?DOTS[t][0]:'Open'}"><i></i></button>`:'').join('');
+};
+U.act.dkdot=function(t){
+  F.play('nav');F.vib(8);
+  if(t==='armory'){U.tab='armory';U.render(true);U.gearSheet()}
+  else if(t==='path'){U.tab='path';U.render(true);U.reportSheet()}
+  else if(t==='forge'){
+    U.tab='forge';U.render(true);
+    if(E.backupDue&&E.backupDue())U.settingSheet('backup');
+    else if(U.update&&U.update.url)window.open(U.update.url,'_blank','noopener');
+  }
 };
 U.act.tab=function(v){if(v===U.tab)return;U.tab=v;F.play('nav');F.vib(8);U.render(true);$('#screen').scrollTop=0};
 U.act.sound=function(){

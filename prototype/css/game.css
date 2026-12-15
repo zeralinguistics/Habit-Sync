@@ -2,7 +2,7 @@
    guided rehab and the celebration overlays. Colours come from theme variables, so every realm re-tints all of it. */
 .screen.quiet .rise,.screen.quiet .qrow{animation:none}
 .win,.btn,.dock,.move,.tw,.ic,.gc{transition:border-color .6s,background-color .6s,box-shadow .6s}
-.dock button.dot::after{content:"";position:absolute;top:9px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);animation:pulse 1.6s infinite}
+.dock button.dot-old::after{content:"";position:absolute;top:9px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);animation:pulse 1.6s infinite}
 .wt em{font:600 11px var(--body);letter-spacing:.08em;color:var(--mute);text-transform:none;font-style:normal;margin-left:6px}
 .wt em.nw,.nw{background:var(--gold);color:#2a1d00;padding:1px 6px;border-radius:4px;font:700 10px var(--display);letter-spacing:.14em}
 

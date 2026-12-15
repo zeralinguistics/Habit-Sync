@@ -70,7 +70,7 @@
 /* the energy window */
 .en3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
 .en3 small{display:block;font:700 10px var(--display);letter-spacing:.3em;color:var(--mute)}
-.en3 b{font:700 34px var(--display)}.en3 .g b{color:#ffd58a}
+.en3 b{font:700 34px var(--display)}.en3 .g b{color:#7be0a8}.en3 .g.over b{color:#ffd58a}
 
 /* the activity window */
 .actt{display:flex;flex-wrap:wrap;gap:8px}

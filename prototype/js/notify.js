@@ -7,7 +7,11 @@ const E=HS.E,N=HS.notify={};
 N.MSG=null;N.DEFAULT={weigh:'08:00',lunch:'13:00',dinner:'20:00',rehab:'18:30',spark:'21:00',clear:'21:30',water:'16:00'};
 const LN=()=>HS.native&&HS.native.plugin('LocalNotifications');
 N.available=()=>!!(HS.native&&HS.native.native()&&LN());
-const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water'];   /* new slots go at the end: a slot's place is part of its reminder id */
+const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water'];
+/* each reminder says in its title what it is for and wears its own small picture (drawables in the Android project); tapping it opens exactly that screen */
+const TITLE={weigh:'Morning weigh-in',lunch:'Log your lunch',dinner:'Log your dinner',rehab:'Rehab time',spark:'Keep your streak',clear:'Finish your day',water:'Drink some water'};
+const ICON={weigh:'ic_stat_weigh',lunch:'ic_stat_meal',dinner:'ic_stat_meal',rehab:'ic_stat_rehab',spark:'ic_stat_flame',clear:'ic_stat_day',water:'ic_stat_water'};
+N.TITLE=TITLE;N.ICON=ICON;   /* new slots go at the end: a slot's place is part of its reminder id */
 const MSG={
   weigh:{nice:['Morning, {n}. Scale first, then food. 15 XP waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
     playful:['The scale is lonely. Step on. It will not bite.','Weigh-in o’clock. Free XP, no cardio required.','Your streak is looking at your shoes. Step on the scale.'],
@@ -70,7 +74,7 @@ N.schedule=async function(){
         if(at.getTime()<=now+30000)return;
         const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
         const body=pick(bank,hash(k+slot)).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
-        list.push({id:1000+day*10+si,title:'HABIT SYNC',body:body,extra:{slot:slot},channelId:'hs-nudges',schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
+        list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',iconColor:'#35E0FF',channelId:'hs-nudges',schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
       });
     }
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
@@ -85,11 +89,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)N.schedule(
 N.open=function(slot){
   const U=HS.ui;if(!U)return;
   try{
+    if(U.sh)U.closeSheetQuiet&&U.closeSheetQuiet();
     if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
     if(slot==='lunch'||slot==='dinner')U.plateSheet(slot);
     else if(slot==='weigh')U.weighSheet();
     else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown('full');
-    else if(slot==='water'||slot==='spark')U.act.streaks&&U.act.streaks();
+    else if(slot==='spark')U.act.streaks&&U.act.streaks();
+    else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();
+    else if(slot==='water'){const w=document.getElementById('tdWater');if(w){w.classList.remove('ping');void w.offsetWidth;w.classList.add('ping')}}
   }catch(e){}
 };
 let tapOn=false;

@@ -40,17 +40,24 @@ U.views.armory=function(){
     <div class="hn-ld rise" style="--i:3"><div class="hn-lt"><b>Loadout <em>${owned} / ${HS.ITEMS.length}</em></b><button data-a="realms">${esc(realm.name)}<i class="chev">${IC.chev}</i></button></div>
       <div class="hn-slots">${HS.SLOTS.map(slot).join('')}</div></div>
     <div class="hn-sts rise" style="--i:4"><div class="hn-row">${st.map(x=>`<button class="hn-st${fed[x.k].fed?' fed':''}${x.k===weak.k?' weak':''}" data-a="hstat:${x.k}" aria-label="${esc(x.name)} level ${x.lv}${fed[x.k].fed?', fed today':''}">
-        <b>${esc(x.name.slice(0,3).toUpperCase())}</b><em>${x.lv}</em><i class="hn-sb"><i style="width:${Math.round(Math.max(.06,x.pct)*100)}%"></i></i></button>`).join('')}</div>
-      <p class="hn-wk">Grow <b>${esc(weak.name)}</b> next: ${esc(weak.how.toLowerCase())}.</p></div>
-    ${chase.length?`<div class="hn-ch rise" style="--i:5"><div class="hn-lt"><b>Next unlocks</b></div>${chase.map(c=>`<button class="hn-nx" data-a="gear:${c.it.slot}"><span class="hn-np">${slotThumb(c.it,eq)}</span>
-      <span class="hn-nm"><b>${esc(c.it.name)}</b><em>${esc(c.p.text)} · ${c.p.have} / ${c.p.need}</em><span class="hn-bar"><i style="width:${Math.round(c.p.pct*100)}%"></i></span></span></button>`).join('')}</div>`:''}
+        <b>${esc(x.name)}</b><em>${x.lv}</em><i class="hn-sb"><i style="width:${Math.round(Math.max(.06,x.pct)*100)}%"></i></i></button>`).join('')}</div>
+      <p class="hn-wk">Grow <b>${esc(weak.name)}</b> next: ${esc((E.STAT_INFO[weak.k]||{}).short||weak.how.toLowerCase())}.</p></div>
+    ${chase.length?`<div class="hn-ch rise" style="--i:5"><div class="hn-lt"><b>Next unlocks</b></div>${chase.map(c=>`<button class="hn-nx" data-a="gear:${c.it.slot}" aria-label="${esc(c.it.name)}: ${esc(c.p.text)}, ${c.p.have} of ${c.p.need}"><span class="hn-np">${slotThumb(c.it,eq)}</span>
+      <span class="hn-nm"><b>${esc(c.it.name)}</b><em>${esc(c.p.text)}</em></span><span class="hn-pc"><b>${Math.round(c.p.pct*100)}%</b><small>${c.p.have} of ${c.p.need}</small></span><i class="hn-hl"><u style="width:${Math.round(c.p.pct*100)}%"></u></i></button>`).join('')}</div>`:''}
   </section>`;
 };
-A.hstat=function(k){
-  const x=E.statsNorm().find(s=>s.k===k),f=E.statToday()[k];if(!x)return;
-  F.play('tick',110);F.vib(5);
-  U.sys(x.name+' grows from '+x.how.toLowerCase()+'. '+f.next+'.',f.fed?'good':'');
+/* the four stats, said plainly: what each one is, how far along it is, and what would feed it today */
+U.statSheet=function(sel){
+  const st=E.statsNorm(),fed=E.statToday(),I=E.STAT_INFO;
+  U.sh={type:'stats',k:sel};
+  U.openSheet('Your four stats',`<div class="sx">${st.map(x=>{
+      const f=fed[x.k],inf=I[x.k]||{};
+      return `<div class="sx-r${x.k===sel?' on':''}${f.fed?' fed':''}"><div class="sx-h"><b>${esc(x.name)}</b><span>${f.fed?'Fed today':'Level '+x.lv}</span>${f.fed?'<em>Level '+x.lv+'</em>':''}</div>
+        <div class="hn-bar"><i style="width:${Math.round(Math.max(.05,x.pct)*100)}%"></i></div>
+        <p>${esc(inf.what||'')}</p><p class="sx-t"><b>Today</b>${esc(f.next)}</p></div>`}).join('')}</div>`,
+    '<button class="btn ghost" data-a="close">Done</button>',{full:true});
 };
+A.hstat=function(k){F.play('nav');F.vib(5);U.statSheet(k)};
 
 /* ---------------- gear: every piece, by slot ---------------- */
 function gearCard(it,S,c,fresh){

@@ -121,47 +121,28 @@ function bossHp(ng,tr,S){
   return span>0?Math.max(0,Math.min(100,(tr-ng.boss.kg)/span*100)):100;
 }
 U.views.path=function(){
-  const S=E.S(),cfg=E.cfg(),tr=E.trend(),pr=E.progress(),pl=E.plan(),ex=E.expected(),eta=E.eta(),ng=E.nextGates();
-  const lad=E.ladder(),pace=paceCopy(ex),wkNo=Math.min(pl.weeks,E.weekNo()),rep=E.report();
-  const ks=Object.keys(S.weights).sort(),best=ks.length?Math.min.apply(null,ks.map(k=>S.weights[k])):null;
-  const lost=S.startW-tr,rate=rep.rate;
-  const hp=bossHp(ng,tr,S);
-  const pd=E.painDays(7),greens=pd.filter(x=>E.light(x.r)==='green').length,hs=S.health,d=E.day();
-  const wk=E.weekDays(),goal=E.sparkGoal(),T=E.T(),m=E.tdee(),areas=E.healthAreas(7),scored=areas.filter(a=>a.score!=null);
-  const hScore=scored.length?Math.round(scored.reduce((x,a)=>x+a.score,0)/scored.length*100):null,hLow=scored.slice().sort((x,y)=>x.score-y.score)[0];
-  const mrow=(a,t,v)=>`<button class="mn-row" data-a="${a}"><span>${esc(t)}</span><em>${esc(v)}</em><i class="chev">${IC.chev}</i></button>`;
+  const S=E.S(),cfg=E.cfg(),tr=E.trend(),pr=E.progress(),ex=E.expected(),ng=E.nextGates(),lad=E.ladder(),pace=paceCopy(ex);
+  const rep=E.report(),lost=S.startW-tr,wk=E.weekDays(),pd=E.painDays(7),greens=pd.filter(x=>E.light(x.r)==='green').length;
   const kgWk=rep.rate!=null?(Math.abs(rep.rate)<.005?'0.00':(rep.rate>=0?'−':'+')+Math.abs(rep.rate).toFixed(2)):'—';
-  let h=`<div class="jx-hero rise" style="--i:0"><span class="jk">TREND WEIGHT</span>
-      <div class="jx-big"><b id="trendNum">${tr.toFixed(1)}</b><span>kg</span><em class="pace ${pace.c}">${esc(pace.t.split('. ')[0])}</em></div>
-      <div class="jx-sub"><b class="${lost>=.05?'dn':lost<=-.05?'up':''}">${Math.abs(lost)<.05?'':lost>=0?'−':'+'}${Math.abs(lost).toFixed(1)} kg</b> since the start · <b>${Math.max(0,tr-cfg.goalW).toFixed(1)} kg</b> to ${cfg.goalW} kg</div>
-      <div class="jx-camp"><div class="jx-ch"><span>${pl.weeks?'WEEK '+wkNo+' / '+pl.weeks:'NO GATES LEFT'}</span><span>${Math.round(pr.pct*100)}% SYNC</span></div><div class="xp"><i style="width:${pl.weeks?wkNo/pl.weeks*100:100}%"></i></div>
-      <small>At plan pace you finish around <b>${U.dateY(pl.finish)}</b>${eta.real?'. At your recent pace, '+U.dateY(eta.date):''}.</small></div></div>
-  <div class="card jchartc rise" style="--i:1"><div class="jct"><span class="jk">THE DESCENT</span><div class="jtabs" role="tablist">${[['2w','2 wk'],['1m','1 mo'],['all','All']].map(t=>`<button role="tab" data-a="jrange:${t[0]}" aria-selected="${jr===t[0]}">${t[1]}</button>`).join('')}</div></div>
+  const hp=bossHp(ng,tr,S),cleared=S.gates.length;
+  /* the gates are one thin rail: a notch for each, filled when cleared, taller for a boss; tap it for the whole campaign */
+  const rail=lad.map(g=>{const got=S.gates.includes(g.kg),nx=ng.next&&ng.next.kg===g.kg;return `<i class="${got?'got':''}${nx?' nx':''}${g.boss?' boss':''}"></i>`}).join('');
+  const paceTxt=Object.keys(S.weights).length?(ex.ahead>=.2?ex.ahead.toFixed(1)+' kg ahead of plan':ex.ahead<=-.2?Math.abs(ex.ahead).toFixed(1)+' kg behind plan':'on plan'):'weigh in to see your pace';
+  const sinceTxt=(Math.abs(lost)<.05?'':(lost>=0?'−':'+')+Math.abs(lost).toFixed(1)+' kg so far')+(Math.max(0,tr-cfg.goalW)>0?(Math.abs(lost)<.05?'':' · ')+Math.max(0,tr-cfg.goalW).toFixed(1)+' to go':'');
+  let h=`<div class="jn"><div class="jx-hero jn-hero rise" style="--i:0">
+      <div class="jx-big"><b id="trendNum">${tr.toFixed(1)}</b><span>kg trend</span></div>
+      <div class="jx-sub"><b class="${pace.c}">${esc(paceTxt)}</b>${sinceTxt?' · '+esc(sinceTxt):''}</div></div>
+    <div class="card jchartc jn-chart rise" style="--i:1"><div class="jct"><span class="jk">THE DESCENT</span><div class="jtabs" role="tablist">${[['2w','2 wk'],['1m','1 mo'],['all','All']].map(t=>`<button role="tab" data-a="jrange:${t[0]}" aria-selected="${jr===t[0]}">${t[1]}</button>`).join('')}</div></div>
     ${chartSvg()}
-    <div class="jleg"><span><b class="l1"></b>Trend</span><span><b class="l2"></b>Weigh-ins</span><span><b class="l3"></b>The plan</span><span><b class="l4"></b>Gate cleared</span></div>
-    <div class="jstats"><div><b>${best!=null?best.toFixed(1):'—'}</b><span>LOWEST KG</span></div><div><b>${ks.length}</b><span>WEIGH-INS</span></div><div><b>${kgWk}</b><span>KG THIS WEEK</span></div></div></div>
-  <div class="card jgates rise" style="--i:2"><div class="jct"><span class="jk">GATES · ${S.gates.length} OF ${lad.length} CLEARED</span></div>
-    <div class="duo"><div class="tile2"><span>NEXT GATE</span><b>${ng.next?ng.next.kg+' kg':'Done'}</b><small>${ng.next?ng.toNext.toFixed(1)+' kg to go':'Every gate cleared'}</small></div>
-    <div class="tile2 gold"><span>BOSS GATE</span><b>${ng.boss?ng.boss.kg+' kg':'Done'}</b><small>${ng.boss?ng.toBoss.toFixed(1)+' kg to go':'You did it'}</small></div></div>
-    ${ng.boss?`<div class="bosshp"><div class="hp"><i style="width:${hp}%"></i></div><small>Boss HP ${Math.round(hp)}%</small></div>`:''}
-    <div class="road" id="road"><div class="rin2"><div class="rnode start"><i></i><span>START<br>${S.startW}</span></div>
-    ${lad.map(g=>{const got=S.gates.includes(g.kg),nx=ng.next&&ng.next.kg===g.kg;return `<div class="rnode${got?' got':''}${nx?' nx':''}${g.boss?' boss':''}" ${nx?'id="rnext"':''}>${nx?'<em>YOU</em>':''}<i>${got?'✓':g.boss?'★':''}</i><span>${g.kg}</span></div>`}).join('')}</div></div></div>
-  <button class="jx-week rise${E.reviewDue()?' due':''}" style="--i:3" data-a="report"><div class="jx-wh"><span class="jk">THIS WEEK${E.reviewDue()?' <em class="nw">NEW</em>':''}</span><span class="jx-rl">Report<i class="chev">${IC.chev}</i></span></div>
-    <div class="jx-days">${wk.map(dayRing).join('')}</div>
-    <div class="jx-nums"><div><b>${rep.workouts}</b><span>workouts</span></div><div><b>${kgWk}</b><span>kg trend</span></div><div><b>${rep.kcalAvg!=null?fmt(rep.kcalAvg):'—'}</b><span>kcal a day</span></div></div></button>
-  <div class="jx-duo rise" style="--i:4"><button data-a="energy"><span class="jk">REAL BURN</span><b>${fmt(m.est)}</b><small>${m.ready?'kcal a day':'Learning'}</small></button>
-    <button data-a="health"><span class="jk">HEALTH</span><b>${hScore!=null?hScore+'%':'—'}</b><small>${hLow&&hScore!=null?'Lowest: '+esc(hLow.t):'Log meals to fill it'}</small></button></div>
-  <div class="mn-list rise" style="--i:5">
-    ${mrow('streaks','Daily streak',E.streak('spark')+' days')}
-    ${mrow('healthOpen','Samsung Health',hs.on&&d.hSteps?fmt(d.hSteps)+' steps':hs.on?'Connected':'Steps and sleep')}
-    ${mrow('recoveryOpen','Recovery and physio',greens+' green day'+(greens===1?'':'s'))}
-    ${mrow('disciplineOpen','Discipline',(E.fatigued()?'Fatigued':'Ready')+' · pass '+(E.passLeft()?'left':'used'))}
-    ${mrow('campaign','The whole campaign',pl.weeks+' weeks')}
-  </div>`;
+    <div class="jleg"><span><b class="l1"></b>Trend</span><span><b class="l2"></b>Weigh-ins</span><span><b class="l3"></b>The plan</span><span><b class="l4"></b>Gate cleared</span></div></div>
+  <button class="jn-gates rise" style="--i:2" data-a="campaign" aria-label="${cleared} of ${lad.length} gates cleared. ${ng.next?'Next gate '+ng.next.kg+' kilograms. ':''}Open the whole campaign.">
+    <div class="jn-gh"><span><b>${cleared}</b> of ${lad.length} gates</span><span>${ng.next?'Next <b>'+ng.next.kg+' kg</b> · '+ng.toNext.toFixed(1)+' to go':'Every gate cleared'}</span></div>
+    <div class="jn-rail">${rail}</div>
+    ${ng.boss?`<div class="jn-gf"><span>Boss at <b>${ng.boss.kg} kg</b></span><span class="jn-hp"><u style="width:${Math.round(hp)}%"></u></span><span>${ng.toBoss.toFixed(1)} kg to go</span></div>`:''}</button>
+  <button class="jx-week jn-week rise${E.reviewDue()?' due':''}" style="--i:3" data-a="report"><div class="jx-wh"><span class="jk">THIS WEEK${E.reviewDue()?' <em class="nw">NEW</em>':''}</span><span class="jx-rl">Weekly report<i class="chev">${IC.chev}</i></span></div>
+    <div class="jx-days">${wk.map(dayRing).join('')}</div></button>
+  <div class="jn-links rise" style="--i:4"><button data-a="recoveryOpen"><span>Rehab and physio</span><i class="chev">${IC.chev}</i></button><button data-a="disciplineOpen"><span>Rest pass and rules</span><i class="chev">${IC.chev}</i></button></div></div>`;
   $('#screen').innerHTML=h;
-  requestAnimationFrame(()=>{
-    const road=$('#road'),nx=$('#rnext');if(road&&nx)road.scrollLeft=Math.max(0,nx.offsetLeft-road.clientWidth/2+30);
-  });
 };
 
 /* ---------------- the doors ---------------- */
@@ -174,7 +155,7 @@ A.recoveryOpen=function(){
 };
 A.disciplineOpen=function(){
   const cfg=E.cfg(),fat=E.fatigued(),msg=E.contractMessage('missed a session');U.sh={type:'discipline'};F.play('nav');
-  U.openSheet('Discipline',`<div class="dis"><div><span>STATUS</span><b class="${fat?'bad':'ok'}">${fat?'FATIGUED':'READY'}</b></div><div><span>REST PASS</span><b>${E.passLeft()?'1 LEFT':'USED'}</b></div><div><span>RULES</span><b>${cap(cfg.strict).toUpperCase()}</b></div></div>
+  U.openSheet('Rest pass and rules',`<div class="dis"><div><span>STATUS</span><b class="${fat?'bad':'ok'}">${fat?'LEVEL LOCKED':'READY'}</b></div><div><span>REST PASS</span><b>${E.passLeft()?'1 LEFT':'USED'}</b></div><div><span>RULES</span><b>${cap(cfg.strict).toUpperCase()}</b></div></div>
     ${cfg.contract?'<div class="small">Contract: '+esc(cfg.contract)+'</div>':''}
     <a class="btn ghost lnk" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Tell my accountability partner</a>`,'<button class="btn ghost" data-a="close">Close</button>');
 };
@@ -238,24 +219,47 @@ A.rcopen=function(v){U.sh.open[v]=!U.sh.open[v];U.keepScroll(renderCampaign)};
 A.campaign=function(){F.play('nav');U.campaignSheet()};
 
 /* ---------------- weekly report ---------------- */
-/* the last seven days at a glance: the verdict, the days as rings, each pillar as seven dots, and three numbers */
-const PILLAR_NAMES={check:'Check-in',fuel:'Fuel',protein:'Protein',move:'Move',rehab:'Rehab',water:'Water'};
+/* the week as a WHOOP-style readout: the one takeaway first, four small charts (burned, gap, sleep, recovery), then the habits and the days that stood out */
+const WZ={green:'#7be0a8',yellow:'#ffd58a',red:'#ff8f9d'};
+function wbars(vals,o){
+  const max=o.max||Math.max.apply(null,vals.filter(v=>v!=null).concat([1]));
+  return `<div class="wr-b" aria-hidden="true">${vals.map((v,i)=>`<span class="${o.now===i?'now':''}"><u style="height:${v==null?0:Math.max(6,Math.min(100,v/max*100))}%;${o.color&&v!=null?'background:'+o.color(v,i):''}"></u></span>`).join('')}${o.line?`<s style="bottom:${Math.min(100,o.line/max*100)}%"></s>`:''}</div>`;
+}
 U.reportSheet=function(){
   U.sh={type:'report'};
-  const r=E.report(),wp=E.weekPillars(),days=wp.days;
-  const range=U.date(days[0].k)+' to '+U.date(days[6].k);
-  const kg=r.rate!=null?(Math.abs(r.rate)<.005?'0.00':(r.rate>=0?'−':'+')+Math.abs(r.rate).toFixed(2)):'—';
+  const R=E.weekReport(),days=R.days,now=days.findIndex(x=>x.today),dow=days.map(x=>`<i>${x.dow}</i>`).join('');
+  const rng=U.date(days[0].k)+' to '+U.date(days[6].k);
+  const burned=days.map(x=>x.burned),gapv=days.map(x=>x.gap==null?null:Math.max(0,-x.gap)),sl=days.map(x=>x.sleep),rc=days.map(x=>x.recovery);
+  const dots=(f)=>`<span class="wr-dots">${days.map(x=>`<i class="${f(x)?'on':''}${x.today?' now':''}"></i>`).join('')}</span>`;
+  const tile=(a,k,big,unit,sub,chart)=>`<button class="wr-t" data-a="${a}"><small>${k}</small><b>${big}<em>${unit}</em></b>${chart}<span>${sub}</span></button>`;
+  const avgBurn=R.burnedDays?Math.round(R.burned/R.burnedDays):null;
+  const gapTxt=R.gap==null?'—':fmt(Math.abs(R.gap));
+  const gapUnit=R.gap==null?'':(R.gap<=0?'under':'over');
+  const dn=x=>new Date(x.k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'}),best=R.best?dn(R.best):null,worst=R.worst?dn(R.worst):null;
+  const chg=R.change!=null?(Math.abs(R.change)<.05?'0.0':(R.change>0?'−':'+')+Math.abs(R.change).toFixed(1)):'—';
   U.openSheet('Your week',
-    `<div class="rp-range">${esc(range)} · ${wp.lit} of 7 days lit</div>
-    <div class="rp-adv ${r.advice.tone}"><b>${esc(r.advice.title)}</b><span>${esc(r.advice.text)}</span></div>
-    <div class="jx-days rp-days">${days.map(dayRing).join('')}</div>
-    <div class="rp-pl">${E.PILLAR_IDS.map(id=>`<div class="rp-row"><span>${PILLAR_NAMES[id]}</span><span class="rp-dots">${days.map(x=>{const p=x.pillars.find(q=>q.id===id);return `<i class="${p&&p.met?'on':''}${x.today?' now':''}"></i>`}).join('')}</span><b>${wp.tot[id]}</b></div>`).join('')}</div>
-    <div class="jx-nums rp-nums"><div><b>${kg}</b><span>kg trend</span></div><div><b>${r.kcalAvg!=null?fmt(r.kcalAvg):'—'}</b><span>kcal a day</span></div><div><b>${r.sleepAvg!=null?r.sleepAvg+' h':'—'}</b><span>sleep</span></div></div>
-    <div class="rp-more"><span>${r.workouts} workout${r.workouts===1?'':'s'}${r.skipped?' · '+r.skipped+' skipped':''}${r.cardio?' · '+r.cardio+' cardio':''} · ${r.weighIns} weigh-in${r.weighIns===1?'':'s'}</span><button class="rp-en" data-a="energyFromReport">Energy<i class="chev">${IC.chev}</i></button></div>`,
-    '<div class="rp-foot"><button class="btn good" data-a="shareWeek">Share</button><button class="btn ghost" data-a="close">Got it</button></div>');
+    `<div class="wr"><div class="wr-rng">${esc(rng)} · ${R.lit} of 7 days lit · ${R.streak}-day streak</div>
+    <div class="wr-tk"><small>FOR NEXT WEEK</small><b>${esc(R.takeaway.h)}</b><span>${esc(R.takeaway.t)}</span></div>
+    <div class="wr-g">
+      ${tile('energyFromReport','BURNED',R.burnedDays?fmt(R.burned):'—','kcal',avgBurn?fmt(avgBurn)+' a day':'Needs a few days',wbars(burned,{now:now}))}
+      ${tile('energyFromReport','AVERAGE GAP',gapTxt,gapUnit?'kcal '+gapUnit:'','ate against burned, a day',wbars(gapv,{now:now,color:(v,i)=>days[i].gap>0?'#ffd58a':'var(--glow)'}))}
+      ${tile('weekSleep','SLEEP',R.sleep!=null?U.fmtH(R.sleep):'—','',R.sleep!=null?'a night, you need '+U.fmtH(E.SLEEP_NEED):'Add last night’s sleep',wbars(sl,{now:now,max:Math.max(9,E.SLEEP_NEED+1),line:E.SLEEP_NEED,color:()=>'#b48cff'}))}
+      ${tile('weekRecovery','RECOVERY',R.recovery!=null?R.recovery:'—',R.recovery!=null?'%':'',R.recovery!=null?(R.recovery>=67?'Ready most days':R.recovery>=34?'Middling':'Run down'):'Needs your sleep',wbars(rc,{now:now,max:100,color:(v,i)=>WZ[days[i].zone]||'#7be0a8'}))}
+    </div>
+    <div class="wr-ax">${dow}</div>
+    <div class="wr-l">
+      <div><span>Weight trend</span><b>${chg} kg</b><em>${R.weight.toFixed(1)} kg now</em></div>
+      <div><span>Protein</span>${dots(x=>x.proteinHit)}<b>${R.proteinDays}/7</b></div>
+      <div><span>Water</span>${dots(x=>x.waterHit)}<b>${R.waterDays}/7</b></div>
+      <div><span>Sessions</span>${dots(x=>x.workout==='done')}<b>${R.sessions}</b></div>
+      ${best?`<div class="wr-bw"><span>Best day</span><b>${best}</b><span>Toughest</span><b>${worst||'—'}</b></div>`:''}
+    </div></div>`,
+    '<div class="rp-foot"><button class="btn good" data-a="shareWeek">Share</button><button class="btn ghost" data-a="close">Got it</button></div>',{full:true});
   E.reviewSeen();
 };
 A.energyFromReport=function(){U.closeSheetQuiet();A.energy()};
+A.weekSleep=function(){U.closeSheetQuiet();A.dial('sleep')};
+A.weekRecovery=function(){U.closeSheetQuiet();A.dial('rec')};
 A.report=function(){F.play('nav');U.reportSheet()};
 A.shareWeek=function(){
   const S=E.S(),r=E.report(),L=E.lv(),tr=E.trend(),n=S.cfg.name||'Hunter';

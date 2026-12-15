@@ -14,7 +14,7 @@ const JN={knee:'right knee',shoulder:'left shoulder',wrist:'left wrist',back:'lo
 const picks=sess=>E.sessionPicks(sess).map(id=>HS.LIFT_BY_ID[id]).filter(Boolean);
 const tier=t=>`<i class="tt t${t}">${t}</i>`;
 const liftRow=(l,extra)=>`<button class="lr" data-a="lift:${l.id}">${tier(l.tier)}<span><b>${esc(l.n)}</b><small>${esc(l.part)}${l.cap?' · your 40 kg limit':''}</small></span>${extra||'<em>›</em>'}</button>`;
-const penalty=()=>{const s=E.cfg().strict;return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 STR and fatigue.':'Skipping costs 60 XP and fatigue.'};
+const penalty=()=>{const s=E.cfg().strict;return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 Strength and fatigue.':'Skipping costs 60 XP and fatigue.'};
 
 U.gymSheet=function(){
   const d=E.day(),plan=E.planFor();

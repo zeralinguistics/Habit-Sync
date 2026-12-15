@@ -87,8 +87,9 @@ const SECS={
   widgets:{t:'Home-screen widgets',html:()=>{const W=HS.widget,nat=W&&W.available();return `<div class="wprev"><div class="wp1"><b>10</b><span>day streak</span></div><div class="wp2"><div><b>1,437</b><span>kcal left</span></div><div><b>79/140</b><span>g protein</span></div><div><b>1.8/3</b><span>L water</span></div></div></div>
       ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag <b>Streak</b>, <b>Streak week</b> or <b>Today</b> onto the screen.</li></ol>
         <div class="stack2"><button class="btn" data-a="widgetPush">Refresh the widgets now</button></div>`:'<div class="small">Widgets work in the Android app.</div>'}`}},
-  menu:{t:'Mess menu',html:()=>{const di=E.di();return `<div class="tg" style="margin-top:0;flex-wrap:wrap">${DAYN.map((n,i)=>`<button data-a="menuday:${i}" aria-pressed="${(U.sh.day==null?di:U.sh.day)===i}">${n.slice(0,3)}</button>`).join('')}</div>
-      ${(()=>{const d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);return ['breakfast','lunch','dinner'].map(k=>`<div class="sec">${cap(k)}</div><div class="menuchips">${mm[k].map(n=>{const f=E.food(n);return `<span>${HS.emoji(n)} ${esc(n)}<small>${f?f.kcal+' kcal':''}</small></span>`}).join('')}</div>`).join('')})()}`}},
+  menu:{t:'Mess menu',html:()=>{const di=E.di(),d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);
+    return `<div class="mm-days" role="group" aria-label="Day">${DAYN.map((n,i)=>`<button data-a="menuday:${i}" class="${i===di?'today':''}" aria-pressed="${d===i}">${n.slice(0,3)}</button>`).join('')}</div>
+      ${['breakfast','lunch','dinner'].map(k=>`<div class="mm-m"><b>${cap(k)}</b><p>${mm[k].map(n=>esc(n.split('|').join(' or '))).join(' · ')}</p></div>`).join('')}`}},
   backup:{t:'Backup and data',html:()=>`<div id="vaultWrap">${vaultHtml()}<div class="stack2"><button class="btn bad" data-a="reset" id="resetBtn">Reset everything</button></div></div>`}
 };
 function renderSetting(sec){
@@ -114,21 +115,28 @@ U.views.forge=function(){
   h+=`<button class="st-head rise" style="--i:0" data-a="set_:profile"><b>${esc(c.name||'PLAYER')}<i class="chev">${IC.chev}</i></b><span>Level ${L.L} · rank ${L.rank} · ${S.startW.toFixed(1)} → ${c.goalW.toFixed(1)} kg</span></button>
   <div class="mn-list rise" style="--i:1">
     ${row('set_:targets','Daily targets',fmt(c.kcal)+' kcal · '+c.protein+' g')}
-    ${row('set_:protein','Protein backup',bk?bk.name.replace(/\s*\(.*\)/,'').replace(/ Pro Clean Plant Protein/,''):'None')}
     ${row('set_:routine','Training routine','Push · Pull · Legs')}
-    ${row('set_:rules','Rules and teasing',cap(c.strict)+' · '+cap(c.roast))}
-    <div class="mn-gap"></div>
-    ${row('set_:samsung','Samsung Health',hs.on?'Connected':'Off')}
     ${row('set_:remind','Reminders',S.remind.on?'On':'Off')}
-    ${row('set_:widgets','Home-screen widgets','3')}
-    ${row('set_:menu','Mess menu',HS.MENU_MONTH||'')}
-    <div class="mn-gap"></div>
+    ${row('set_:samsung','Samsung Health',hs.on?'Connected':'Off')}
     ${row('set_:look','Look and sound',(c.theme==='auto'?'My realm':'Fixed')+' · '+(c.sound?'sound on':'sound off'))}
     ${row('set_:backup','Backup and data',due?'Back up now':E.dataInfo().days+' days',due?'!':'')}
-    ${row('help','How the game works','')}
+    ${row('more','More','Rules, menu, widgets')}
   </div>
   <div class="st-foot rise" style="--i:2">Habit Sync ${HS.VERSION||''}${HS.BUILD?' · build '+HS.BUILD:''}</div></section>`;
   $('#screen').innerHTML=h;
+};
+
+/* the rarely used settings live one tap away, so the main list stays short */
+A.more=function(){
+  U.sh={type:'more'};F.play('nav');
+  const c=E.cfg(),bk=E.backupFood();
+  const row=(a,t,v)=>`<button class="mn-row" data-a="${a}"><span>${esc(t)}</span><em>${esc(v)}</em><i class="chev">${IC.chev}</i></button>`;
+  U.openSheet('More',`<div class="mn-list">
+    ${row('set_:protein','Protein backup',bk?bk.name.replace(/\s*\(.*\)/,'').replace(/ Pro Clean Plant Protein/,''):'None')}
+    ${row('set_:rules','Rules and teasing',cap(c.strict)+' · '+cap(c.roast))}
+    ${row('set_:menu','Mess menu',HS.MENU_MONTH||'')}
+    ${row('set_:widgets','Home-screen widgets','3')}
+    ${row('help','How the game works','')}</div>`,'<button class="btn ghost" data-a="close">Close</button>');
 };
 
 /* ---------------- how the game works ---------------- */

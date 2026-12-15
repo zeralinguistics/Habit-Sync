@@ -11,7 +11,7 @@ const sandbox={console,Math,JSON,Object,Array,String,Number,Date:FD,Set,Map,isNa
   navigator:{},document:{addEventListener(){},hidden:false,visibilityState:'visible'},location:{href:'file:///x'}};
 sandbox.window=sandbox;sandbox.self=sandbox;
 vm.createContext(sandbox);
-['nutri-data.js','data.js','content.js','lifts.js','joint.js','engine.js','engine-plus.js','nutri.js','engine-v8.js','engine-insight.js'].forEach(f=>{
+['nutri-data.js','data.js','content.js','lifts.js','joint.js','engine.js','engine-plus.js','nutri.js','engine-v8.js','engine-insight.js','engine-whoop.js'].forEach(f=>{
   try{vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),sandbox,{filename:f})}catch(e){console.log('could not load',f,e.message);process.exit(1)}
 });
 const HS=sandbox.HS,E=HS.E,IX=HS.NUT_IX;
@@ -253,6 +253,87 @@ ok(typeof damaged.insight==='object'&&!Array.isArray(damaged.insight)&&Array.isA
  const w=E.weakStat();ok(w.k==='STR'||w.k==='VIT'||w.k==='AGI'||w.k==='SNS','the weakest stat is one of the four');
  const nm=E.statsNorm();ok(nm.every(x=>x.lv+x.pct>=w.lv+w.pct),'the weakest stat has the lowest level on the common scale ('+w.k+')');
  s13.stats={STR:0,VIT:0,AGI:0,SNS:0};ok(E.weakStat().k==='STR','a tie goes to the first stat');}
+
+/* ---- Recovery, Strain and Sleep: WHOOP style, from what happened before today ---- */
+{const sw=E.migrate({});E._set(sw);const today=E.dkey(),yk=E.addDays(today,-1);
+ const day=k=>{sw.days[k]=sw.days[k]||E.migrate({days:{[k]:{items:[],done:{}}}}).days[k];return sw.days[k]};
+ ok(E.recoveryOf(today).v===null&&E.recoveryOf(today).need==='sleep','no sleep logged: recovery is not guessed');
+ ok(E.whoop(today).line.indexOf('sleep')>0&&E.whoop(today).todo==='Add your sleep','without sleep the Today line asks for it');
+ day(today).sleep=8;day(yk).hAct=300;
+ const good=E.recoveryOf(today);
+ ok(good.v>=75&&good.v<=99&&good.zone==='green','a full night after an easy day reads green ('+good.v+')');
+ /* ticking today's habits never moves it */
+ const d0=day(today);d0.weighed=true;d0.done={breakfast:true,lunch:true,dinner:true};d0.water=3000;d0.waterHit=true;d0.workout='done';
+ ok(E.recoveryOf(today).v===good.v,'habits ticked today do not change recovery');
+ day(today).sleep=5;
+ const poor=E.recoveryOf(today);ok(poor.v<good.v&&poor.v<=70,'five hours of sleep lowers it ('+poor.v+')');
+ day(today).sleep=8;day(yk).hAct=1200;
+ const hard=E.recoveryOf(today);ok(hard.v<good.v,'a very hard yesterday lowers it ('+hard.v+' against '+good.v+')');
+ day(yk).hAct=300;
+ for(let i=2;i<=8;i++)day(E.addDays(today,-i)).hRhr=52;
+ day(today).hRhr=62;const hr=E.recoveryOf(today);ok(hr.v<good.v&&hr.parts.some(p=>p.id==='rhr'),'a resting heart rate well above its usual lowers it ('+hr.v+')');
+ day(today).hRhr=51;ok(E.recoveryOf(today).v>=good.v-1,'a normal resting heart rate does not');
+ ok(E.recoveryOf(today).v<=99,'recovery never shows 100');
+ /* strain */
+ const d1=day(today);d1.hAct=0;d1.burn=0;d1.hAct=null;
+ ok(E.strainOf(today).v===0,'a day with no movement has no strain');
+ d1.hAct=250;const s1=E.strainOf(today).v;d1.hAct=600;const s2=E.strainOf(today).v;d1.hAct=1200;const s3=E.strainOf(today).v;
+ ok(s1>0&&s1<s2&&s2<s3&&s3<21,'strain climbs with active energy and never reaches 21 ('+s1+', '+s2+', '+s3+')');
+ ok(s2>=9&&s2<=14,'about 600 active kcal is a moderate to high day ('+s2+')');
+ ok(E.strainBand('green')[0]>E.strainBand('yellow')[0]&&E.strainBand('red')[1]<=10,'the strain band to aim for follows recovery');
+ /* safety: pain and short nights cannot be averaged away */
+ day(today).sleep=8;day(today).hAct=null;day(yk).hAct=300;delete day(today).hRhr;
+ const base0=E.recoveryOf(today);ok(base0.v>=75&&base0.light===null,'a full night with no pain check reads green ('+base0.v+')');
+ day(today).reh={items:{},day:0,knee:7,back:0,sharp:false,done:false,n:0,checked:true};
+ const red=E.recoveryOf(today),wr0=E.whoop(today);
+ ok(red.zone==='red'&&red.v<=33&&red.light==='red','a red pain check turns recovery red whatever the sleep ('+red.v+')');
+ ok(/Rehab only/.test(wr0.line)&&/stop any set that hurts/.test(wr0.todo),'a red pain check says rehab only and stop any set that hurts');
+ day(today).reh={items:{},day:0,knee:4,back:0,sharp:false,done:false,n:0,checked:true};
+ const amb=E.recoveryOf(today);ok(amb.zone==='yellow'&&amb.v<=66,'an amber pain check holds recovery at yellow or lower ('+amb.v+')');
+ day(today).reh=null;
+ day(today).sleep=5.5;ok(E.recoveryOf(today).v<=66,'under six hours caps recovery at yellow');
+ day(today).sleep=4.5;ok(E.recoveryOf(today).v<=40,'under five hours caps it at 40');
+ day(today).sleep=8;
+ ok(E.strainBand('green',true)[1]<=10,'a rest day never asks for a hard strain, even with green recovery');
+ ok(!/full effort/.test(E.whoop(today).todo),'the green line does not tell anyone to go at full effort');
+ {const R={days:[],sleep:7.6,recovery:80,change:.5,gap:-300,proteinDays:6,waterDays:6,sessions:4,target:{protein:140,water:3000},report:{advice:{title:'On pace'}}};
+  for(let i=0;i<7;i++)R.days.push({today:i===6,proteinHit:true,waterHit:true,workout:'done'});
+  ok(E._takeaway(R).h==='Right on pace','losing half a kilo a week reads as right on pace (positive change is a loss)');
+  R.change=1.2;ok(E._takeaway(R).h==='Dropping fast','losing more than 0.9 kg a week is called out');
+  R.change=.5;R.gap=-900;ok(E._takeaway(R).h==='Eat your target','a very large average gap says to eat the target');
+  R.gap=-300;R.change=0;R.gap=-50;ok(E._takeaway(R).h==='The gap is too small','a flat trend with no gap says the gap is too small');
+  R.report={advice:{title:'Camp week'}};R.change=0;R.gap=-900;ok(E._takeaway(R).h==='Hold the camp','a camp week never says to cut more');
+  R.report={advice:{title:'On pace'}};R.gap=-300;R.change=.5;R.days.forEach((x,i)=>{x.proteinHit=i===6;x.workout=i<2?'done':null});
+  ok(E._takeaway(R).h==='Protein is the gap','the takeaway counts finished days (protein on 0 of 6 past days)');
+  R.days.forEach(x=>{x.proteinHit=true;x.workout=x.today?null:'pain'});R.days[0].workout=null;
+  ok(E._takeaway(R).h!=='Get the sessions in','pain days explain a low session count');}
+ /* sleep */
+ day(today).sleep=6;day(today).hSleepSt={deep:70,rem:80,light:200,awake:20};
+ const sl=E.sleepOf(today);ok(sl.h===6&&sl.pct===80&&sl.zone==='yellow'&&sl.short===1.5&&sl.stages.deep===70,'sleep is hours against the 7.5 h need ('+sl.pct+'%, short by '+sl.short+')');
+ ok(E.whoop(today).sleep.pct===80,'the Today bundle carries the same sleep');
+ /* the week */
+ for(let i=0;i<7;i++){const k=E.addDays(today,-i),dd=day(k);dd.done={breakfast:true,lunch:true,dinner:true};dd.items=[{name:'Chicken breast, cooked',g:300,meal:'lunch'}];dd.sleep=6+i%3;dd.hAct=400+i*80;dd.pAward=i%2===0;dd.waterHit=i%3===0}
+ E.save();const wr=E.weekReport();
+ ok(wr.days.length===7&&wr.days[6].today,'the weekly report has seven days, today last');
+ ok(wr.burned>0&&wr.burnedDays===7,'total calories burned adds up the week ('+wr.burned+')');
+ ok(wr.best&&wr.worst&&wr.best.k!==wr.worst.k,'a best and a worst day are named');
+ ok(wr.proteinDays===4&&wr.waterDays===3,'protein and water hit days are counted ('+wr.proteinDays+', '+wr.waterDays+')');
+ ok(wr.takeaway&&wr.takeaway.h&&wr.takeaway.t.length>20,'one takeaway for next week: '+wr.takeaway.h);
+ ok(!/\b(fat|obese|lazy|ugly)\b/i.test(JSON.stringify(wr.takeaway)),'the takeaway has no body words');
+ ok(Object.keys(E.STAT_INFO).length===4&&Object.keys(E.STAT_INFO).every(k=>E.STAT_INFO[k].name&&E.STAT_INFO[k].what&&E.STAT_INFO[k].grow),'every stat has a plain name, what it is and how to grow it');}
+
+/* ---- amounts said in units a person uses: "3 eggs", "2 chapati", "1½ katori" ---- */
+{const DB=HS.DB,q=(name,g)=>E.qty(DB[name],g);
+ ok(q('Boiled egg',150)==='3 eggs'&&q('Boiled egg',50)==='1 egg','eggs are counted ("3 eggs", "1 egg")');
+ ok(q('Chapati',80)==='2 chapati'&&q('Chapati',20)==='½ chapati','chapati stay chapati, with halves');
+ ok(q('Curd',225)==='1½ katori','a bowl food shows katori with a half');
+ ok(q('Milk',400)==='2 glasses','plurals are right ("2 glasses")');
+ ok(q('Egg white',66)==='2 egg whites','egg whites are counted');
+ ok(E.qtyStep(DB['Boiled egg'])===50&&E.qtyStep(DB['Chapati'])===40,'countable foods step by one whole item');
+ ok(E.qtyStep(DB['Curd'])===75,'a bowl food steps by half a serving');
+ const all=Object.values(DB),bad=all.filter(f=>/NaN|undefined|Infinity/.test(E.qty(f,f.ug)+E.qty(f,f.ug*1.5)+E.qty(f,f.ug*.5))||!(E.qtyStep(f)>0));
+ ok(bad.length===0,'every food in the table has a readable amount and a step ('+bad.length+' bad)');
+ ok(E.qty({name:'Custom',ug:100},150)!==''&&!/NaN/.test(E.qty(undefined,150)),'a custom or missing food never shows NaN');}
 
 console.log(n-fails+' passed, '+fails+' failed');
 process.exit(fails?1:0);

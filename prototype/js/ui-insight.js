@@ -14,14 +14,14 @@ const sgn=(n,dp)=>(n<0?'−':n>0?'+':'')+Math.abs(n).toFixed(dp==null?0:dp);
 function burnBox(m){
   if(!m.ready){
     const a=Math.min(1,m.logged/6),b=Math.min(1,m.weighIns/4),c=Math.min(1,m.days/10),w=Math.round(Math.min(a,b,c)*100);
-    return `<div class="ix-box"><div class="ix-h"><small>YOUR REAL BURN</small><span class="ix-cw">Learning</span></div>
+    return `<div class="ix-box"><div class="ix-h"><small>YOUR REAL BURN</small></div>
       <div class="ix-big"><b>${fmt(m.prior)}</b><span>kcal a day, from your height, age and weight</span></div>
       <div class="ix-bar"><i style="width:${w}%"></i></div>
       <p class="ix-p">${Math.min(m.logged,6)} of 6 logged days · ${Math.min(m.weighIns,4)} of 4 weigh-ins${m.days<10?' · day '+m.days+' of 10':''}. Log two meals a day and weigh in, and it learns what you really burn.</p></div>`;
   }
   const rows=[['Log and scale',m.est,'me'],m.samsung?['Samsung Health',m.samsung.avg,'']:null,['Formula',m.prior,'']].filter(Boolean);
   const mx=Math.max.apply(null,rows.map(r=>r[1]))*1.05;
-  return `<div class="ix-box"><div class="ix-h"><small>YOUR REAL BURN</small><span class="ix-cw ${m.conf}">${m.conf}</span></div>
+  return `<div class="ix-box"><div class="ix-h"><small>YOUR REAL BURN</small></div>
     <div class="ix-big"><b>${fmt(m.est)}</b><span>kcal a day</span></div>
     <div class="ix-rg">${fmt(m.est-m.spread)} to ${fmt(m.est+m.spread)} · ${m.logged} logged days, ${m.weighIns} weigh-ins since ${dm(m.from)}</div>
     <div class="ix-cmp">${rows.map(r=>`<div class="${r[2]}"><span>${r[0]}</span><i><u style="width:${Math.round(r[1]/mx*100)}%"></u></i><b>${fmt(r[1])}</b></div>`).join('')}</div>
@@ -38,10 +38,10 @@ function gapBox(m,g){
     <p class="ix-p">Hitting the target every day is about ${kg} kg a week to ${dir}. The target stays where it is: what you burn is not eaten back.</p>`;
 }
 function weeksBox(m){
-  const wk=E.weeklyEnergy(8).filter(w=>w.ate!=null||w.weighIns>0);
+  const wk=E.weeklyEnergy(8).filter(w=>w.ate!=null||w.weighIns>0).slice(innerHeight<700?-3:-4);
   if(wk.length<2)return '';
   const mx=Math.max(3000,Math.max.apply(null,wk.map(w=>w.ate||0))*1.08,(m.est||m.prior)*1.08),burn=m.ready?m.est:m.prior;
-  return `<div class="sec">Week by week<small class="sub">The bar is what you ate on logged days, the line is what you burn, the number is your trend.</small></div>
+  return `<div class="sec">Week by week<small class="sub">Bar: what you ate. Line: what you burn. Right: how your weight moved.</small></div>
     <div class="ix-wks">${wk.map(w=>`<div class="ix-wk"><span>${wlabel(w.from,w.to)}<em>${w.logged}/${w.days} logged</em></span>
       <div class="ix-wb">${w.ate!=null?`<u style="width:${Math.round(w.ate/mx*100)}%"></u>`:''}<s style="left:${Math.round(burn/mx*100)}%"></s>${w.ate!=null?`<b>${fmt(w.ate)}</b>`:''}</div>
       <span class="ix-dk ${w.dw<-.02?'dn':w.dw>.02?'up':''}">${sgn(Math.round(w.dw*10)/10,1)} kg</span></div>`).join('')}</div>`;
@@ -59,19 +59,45 @@ function flatBox(){
   }
   return `<div class="sec">When the scale stands still</div>${head}${body}`;
 }
-function renderEnergy(){
-  const d=E.day(),en=E.energyDay(),acts=E.actsOf(d),T=E.T(),gap=en.net,m=E.tdee(),g=E.gapPlan(m);
+/* the three numbers say what they mean in one tap; the rest is split in two short tabs so each fits one screen */
+let eTab='today',eHelp='';
+const EHELP={ate:'Food you have logged today.',burn:'What your body has used so far today: resting plus movement. It keeps growing until night.',gap:'Burned minus ate, so far today. Your eating target stays the same: do not eat the burn back.'};
+function realBurn(m,g){
+  if(!m.ready){
+    return `<div class="ix-box"><div class="ix-h"><small>YOUR NORMAL DAY</small></div>
+      <div class="ix-big"><b>${fmt(m.prior)}</b><span>kcal a day</span></div>
+      <p class="ix-p">From your height, age and weight. Log two meals a day and weigh in, and in a couple of weeks this becomes your real number.</p></div>`;
+  }
+  const kg=Math.abs(g.kgWeek).toFixed(1),dir=g.gap>0?'lose':'gain';
+  return `<div class="ix-box"><div class="ix-h"><small>YOUR NORMAL DAY</small></div>
+    <div class="ix-big"><b>${fmt(m.est)}</b><span>kcal a day</span></div>
+    <p class="ix-p">What you burn on an ordinary day, worked out from ${m.logged} logged days and your scale. Eating your target every day is about ${kg} kg a week to ${dir}.</p></div>`;
+}
+function energyToday(en,acts,T,m,g){
   const row=(l,v,s)=>`<div class="fr2"><span>${l}${s?'<small class="sb2">'+s+'</small>':''}</span><b>${v}</b></div>`;
+  const left=Math.max(0,T.kcal-en.eaten);
+  return `<div class="ix-today">${row('Resting',fmt(en.rest)+' kcal','your body at rest, so far today')}
+    ${row('Moving',fmt(en.act)+' kcal',en.src==='samsung'?'steps, lifting and sport':'your sessions and walking today')}
+    ${acts.slice(0,2).map(a=>row((E.ACTS[a.type]||E.ACTS.other).t,(a.min?a.min+' min · ':'')+fmt(a.kcal||0)+' kcal','')).join('')}
+    ${row('Left to eat',fmt(left)+' kcal','of '+fmt(T.kcal)+' today'+(T.camp?' · camp week':''))}</div>${realBurn(m,g)}`;
+}
+function energyWeeks(m){
+  return (weeksBox(m)||'<p class="ix-p">The weeks fill in as you log meals and weigh in.</p>')+flatBox();
+}
+function renderEnergy(){
+  const d=E.day(),en=E.energyDay(),acts=E.actsOf(d),T=E.T(),gap=en.net,m=E.tdee(),g=E.gapPlan(m),under=gap<=0;
+  const say=eHelp?EHELP[eHelp]:(under?`You have eaten ${fmt(Math.abs(gap))} kcal less than your body has used so far today.`:`You have eaten ${fmt(Math.abs(gap))} kcal more than your body has used so far today.`);
+  const tri=(k,l,v,cls)=>`<button class="${cls||''}${eHelp===k?' on':''}" data-a="enhelp:${k}" aria-pressed="${eHelp===k}"><small>${l}</small><b>${v}</b></button>`;
   U.openSheet('Energy',
-    `<div class="en3"><div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'':'+'}${fmt(Math.abs(gap))}</b></div></div>
-     <div class="ix-today">${row('Resting',fmt(en.rest)+' kcal',en.part?'so far today':'')}
-     ${row(en.src==='samsung'?'Active (Samsung Health)':'Active',fmt(en.act)+' kcal')}
-     ${acts.length?acts.map(a=>row((E.ACTS[a.type]||E.ACTS.other).t,(a.min?a.min+' min · ':'')+fmt(a.kcal||0)+' kcal',a.src==='samsung'?'from Samsung':'')).join(''):''}
-     ${row('Eat today',fmt(T.kcal)+' kcal',T.camp?'camp week':'')}${row('Left to eat',fmt(Math.max(0,T.kcal-en.eaten))+' kcal')}</div>
-     ${burnBox(m)}${gapBox(m,g)}${weeksBox(m)}${flatBox()}`,
+    `<div class="en3">${tri('ate','ATE',fmt(en.eaten))}${tri('burn','BURNED',fmt(en.out))}${tri('gap',under?'UNDER BY':'OVER BY',fmt(Math.abs(gap)),under?'g':'g over')}</div>
+     <p class="en-say ${eTab}" id="enSay">${esc(say)}</p>
+     <div class="hl-seg en-tabs" role="group" aria-label="Energy view"><button data-a="entab:today" aria-pressed="${eTab==='today'}">TODAY</button><button data-a="entab:weeks" aria-pressed="${eTab==='weeks'}">WEEKS</button></div>
+     ${eTab==='today'?energyToday(en,acts,T,m,g):energyWeeks(m)}`,
     '<button class="btn ghost" data-a="close">Close</button>',{full:true});
 }
-A.energy=function(){F.play('nav');U.sh={type:'energy'};renderEnergy()};
+A.enhelp=function(k){eHelp=eHelp===k?'':k;F.play('tick',110);U.keepScroll(renderEnergy)};
+A.entab=function(k){eTab=k==='weeks'?'weeks':'today';F.play('tick',100);renderEnergy()};
+A.energy=function(){F.play('nav');U.sh={type:'energy'};eHelp='';eTab='today';renderEnergy()};
 A.plq=function(id){
   const on=!E.plateauAnswers()[id];E.setPlateauAnswer(id,on);F.play('tick',100);F.vib(5);
   U.keepScroll(renderEnergy);
@@ -82,7 +108,7 @@ A.plq=function(id){
 const STATE={good:'#7be0a8',ok:'#ffd58a',low:'#ff8f9d',none:'#5c5578',prog:'#a58bff'};
 const AREA_SHORT={bones:'Bones',blood:'Blood',immune:'Immunity',muscle:'Muscle',heart:'Heart'};
 const amt=(x,u)=>(x>=100?fmt(x):x>=10?x.toFixed(0):x.toFixed(1).replace(/\.0$/,''))+' '+u;
-let hMode='week',hArea='',hNut='';
+let hMode='today',hArea='',hNut='';
 const stOf=(sh,max)=>sh==null?'none':sh>=.85?'good':sh>=.6?'ok':'low';
 function ring(a,on){
   const v=hMode==='week'?a.score:a.today,st=hMode==='week'?a.state:(a.today>=.9?'good':'prog'),C=2*Math.PI*21,pct=v==null?0:Math.min(1,v);
@@ -99,33 +125,47 @@ function cell(n,dim,sel){
     <span class="hl-nh"><b>${esc(n.name)}${n.kind==='max'?'<i>max</i>':''}</b><em>${Math.round((val||0)*100)}%</em></span>
     <span class="hl-bar"><u style="width:${w}%"></u>${n.kind==='max'?'<s></s>':''}</span></button>`;
 }
-function detail(n){
-  if(!n)return `<div class="hl-d empty">Log meals for a few days and this fills in.</div>`;
-  const r=n,wk=hMode==='week',st=wk?stOf(n.pw):(n.pt>=.9?'good':'prog'),word=wk?({good:'Strong',ok:'Fair',low:'Low',none:''}[st]):(n.pt>=.9?'Done':'So far');
-  const left=r.kind==='min'?Math.max(0,r.target-r.today):Math.max(0,r.target-r.today);
-  let src='';
-  if(r.kind==='min'){const fx=E.fixFoods(r.k,3);src=fx.length?'<b>Best sources</b> '+fx.map(f=>esc(f.name)+' <i>'+amt(f.x,r.u)+'</i>').join(' · '):''}
-  else{const top=(E.nutrients(E.day()).top[r.k]||[]).slice(0,3);src=top.length?'<b>Most of it today</b> '+top.map(t=>esc(t[0])+' <i>'+amt(t[1],r.u)+'</i>').join(' · '):'<b>Nothing logged with it today</b>'}
-  return `<div class="hl-d" style="--c:${STATE[st]}"><div class="hl-dh"><b>${esc(HS.RDA.find(x=>x.k===r.k).t)}</b><button class="hl-all" data-a="nutri">All<i class="chev">${IC.chev}</i></button><span><em>${word}</em>${Math.round(((wk?r.pw:r.pt)||0)*100)}%${r.kind==='max'?' of limit':''}</span></div>
-    <div class="hl-ds"><div><small>7-day avg</small><b>${amt(r.week,r.u)}</b></div><div><small>Today</small><b>${amt(r.today,r.u)}</b></div><div><small>${r.kind==='max'?'Room left':'Left today'}</small><b>${left>0?amt(left,r.u):'none'}</b></div><div><small>${r.kind==='max'?'Limit':'Target'}</small><b>${amt(r.target,r.u)}</b></div></div>
-    ${src?`<div class="hl-src">${src}</div>`:''}</div>`;
+const lcf=t=>/^[A-Z][a-z]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t;
+function fixLine(r){
+  const seen=new Set(),nm=E.fixFoods(r.k,6).map(f=>f.name.split(/[,(]/)[0].trim()).filter(x=>x&&!seen.has(x)&&seen.add(x)).slice(0,3).map(lcf);
+  if(!nm.length)return '';
+  return 'Add '+(nm.length>1?nm.slice(0,-1).join(', ')+' or '+nm[nm.length-1]:nm[0])+'.';
+}
+function detail(n,first){
+  if(!n)return `<div class="hl-d empty">Log a meal and this fills in.</div>`;
+  const r=n,wk=hMode==='week',sh=(wk?r.pw:r.pt)||0,st=wk?stOf(r.pw):(r.pt>=.9?'good':r.pt>=.5?'ok':'low');
+  const left=Math.max(0,r.target-r.today),nm=esc(HS.RDA.find(x=>x.k===r.k).t);
+  let head,body='';
+  if(r.kind==='min'){
+    head=st==='good'?nm+' is covered':st==='low'?'Low on '+nm:nm+': getting there';
+    body=st==='good'?'Nothing to fix here.':fixLine(r)||'Eat more of it today.';
+  }else{
+    const top=(E.nutrients(E.day()).top[r.k]||[]).slice(0,2).map(t=>lcf(esc(t[0].split(/[,(]/)[0].trim())));
+    const over=(wk?r.week:r.today)>r.target;   /* the share is capped at 1, so the limit is judged on the amounts */
+    head=over?nm+' is over the limit':nm+' is within the limit';
+    body=over?(top.length?'Most of it came from '+top.join(' and ')+'.':'Go lighter for the rest of the day.'):'Room left: '+amt(left,r.u)+'.';
+  }
+  return `<div class="hl-d ${st}" style="--c:${STATE[st]}">${first?'<small class="hl-fx">FIX FIRST</small>':''}<div class="hl-dh"><b>${head}</b><button class="hl-all" data-a="nutri">All<i class="chev">${IC.chev}</i></button></div>
+    <p class="hl-fix">${body}</p>
+    <div class="hl-ds"><div><small>${wk?'7-day avg':'Today'}</small><b>${amt(wk?r.week:r.today,r.u)}</b></div><div><small>${r.kind==='max'?'Room left':'Still needed'}</small><b>${left>0?amt(left,r.u):'none'}</b></div><div><small>${r.kind==='max'?'Limit':'Target'}</small><b>${amt(r.target,r.u)}</b></div></div></div>`;
 }
 U.views.health=function(){
   const areas=E.healthAreas(7),nuts=E.healthNutrients(7).sort((x,y)=>hMode==='week'?(x.pw||0)-(y.pw||0):(x.pt||0)-(y.pt||0)),days=areas[0].days;
-  const sel=nuts.find(n=>n.k===hNut)||nuts[0],supps=E.supps();
+  const all7=E.healthNutrients(7),fixN=all7.filter(n=>n.kind==='min'&&(n.pt||0)<.9).sort((x,y)=>(x.pw||0)-(y.pw||0))[0]||null;
+  const sel=nuts.find(n=>n.k===hNut)||(hMode==='today'&&fixN?nuts.find(n=>n.k===fixN.k):null)||nuts[0],supps=E.supps(),isFix=!!(fixN&&sel&&sel.k===fixN.k&&hMode==='today'&&!hNut);
   $('#screen').innerHTML=`<section class="hl">
     <header class="hl-top"><div><h1>HEALTH</h1><small>${hMode==='today'?'today so far':days?'7 days · '+days+' logged':'no meals logged yet'}</small></div>
-      <div class="hl-seg" role="group" aria-label="Period"><button data-a="hmode:week" aria-pressed="${hMode==='week'}">7 DAYS</button><button data-a="hmode:today" aria-pressed="${hMode==='today'}">TODAY</button></div></header>
+      <div class="hl-seg" role="group" aria-label="Period"><button data-a="hmode:today" aria-pressed="${hMode==='today'}">TODAY</button><button data-a="hmode:week" aria-pressed="${hMode==='week'}">7 DAYS</button></div></header>
     <div class="hl-rings">${areas.map(a=>ring(a,hArea===a.id)).join('')}</div>
     <div class="hl-grid">${nuts.map(n=>cell(n,hArea&&n.areas.indexOf(hArea)<0,sel&&sel.k===n.k)).join('')}</div>
-    ${detail(sel)}
+    ${detail(sel,isFix)}
     <div class="hl-sp" role="group" aria-label="Supplements today">${supps.map(sp=>`<button data-a="hsupp:${esc(sp.id)}" aria-pressed="${E.suppTaken(sp.id)}"><i>${E.suppTaken(sp.id)?'✓':'+'}</i>${esc(sp.t.replace('Calcium, magnesium, zinc, D3','Ca · Mg · Zn · D3').replace('Omega-3 fish oil','Omega-3').replace('Vitamin D3 + K2','D3 + K2'))}</button>`).join('')}<button class="hl-more" data-a="nutri">All</button></div>
   </section>`;
 };
 /* the Health tab is opened by name; U.healthSheet stays the Samsung Health sheet from ui-health.js (steps, sleep, burned) */
 U.healthTab=function(){if(U.sh)U.closeSheetQuiet();U.tab='health';U.render(true)};
 A.health=function(){U.healthTab()};
-A.hmode=function(v){hMode=v==='today'?'today':'week';F.play('tick',90);U.render()};
+A.hmode=function(v){hMode=v==='today'?'today':'week';hNut='';F.play('tick',90);U.render()};
 A.harea=function(v){
   hArea=hArea===v?'':v;
   if(hArea){const m=E.healthNutrients(7).filter(n=>n.areas.indexOf(hArea)>=0).sort((x,y)=>(x.pw||0)-(y.pw||0))[0];if(m)hNut=m.k}

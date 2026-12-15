@@ -217,4 +217,37 @@ E.addMessPlate=function(meal){const p=E.messPlate(meal);p.forEach(x=>E.addFood(x
 /* the day settles on its own when the app opens (a skipped day is already marked by the sweep) */
 const sweepBase=E.sweep;
 E.sweep=function(){const out=sweepBase();E.autoClose();return out};
+
+/* an amount in the words you would say it: "3 eggs", "2 chapati", "1½ katori", "200 g". E.qtyStep is one tap of the plus on a plate row. */
+const QF={1:'¼',2:'½',3:'¾'};
+const QPLURAL=/^(egg|banana|apple|orange|date|slice|bar|can|scoop|cup|glass|plate|bowl|piece|almond|walnut|cashew|biscuit|cookie|samosa|momo|roll|wrap|pack|sandwich|burger|cutlet|kebab|handful)$/;
+const QCOUNT=/^(pc|piece|slice|bar|can|egg|eggs|date|dates|slices)$/;
+const QT1=/(roll|wrap|sandwich|burger|momos?|vada pav)\b/,QT2=/(egg white|egg|roti|paratha|parotta|dosa|idli|vada|samosa|puri|appam|pakoda|jamun|chikki|biscuits?|banana|apple|orange|omelette|cutlet|kebab|pappad|phulka|chapati|bhatura|naan|kulcha|bread|pav)\b/;
+function qNoun(f,unit){
+  if(unit!=='pc'&&unit!=='piece')return /(ss|ch|sh)$/.test(unit)?unit:unit.replace(/s$/,'');
+  const nm=String(f.name||'').replace(/\(.*?\)/g,'').split(',')[0].trim().toLowerCase();
+  if(/^ice[- ]?cream/.test(nm))return 'scoop';
+  let a=QT1.exec(nm);if(!a){const re=new RegExp(QT2.source,'g');let m;while((m=re.exec(nm)))a=m}
+  if(a)return a[1].replace(/^momos$/,'momo').replace(/^biscuits$/,'biscuit');
+  return /^[a-z-]+$/.test(nm)?nm:'piece';
+}
+function qSplit(f){const m=/^(\d+)\s+(.+)$/.exec(f.unit||'');return m?{mult:+m[1],unit:m[2].trim().toLowerCase()}:{mult:1,unit:String(f.unit||'serving').trim().toLowerCase()}}
+E.qty=function(f,g){
+  g=+g||0;
+  if(!f||!(f.ug>0))return Math.round(g)+' g';
+  const u=qSplit(f);
+  if(/^(serving|half)$/.test(u.unit))return Math.round(g)+' g';
+  let n=g/f.ug*u.mult;
+  if(n<0.125)return Math.round(g)+' g';
+  n=n>=8?Math.round(n):n>=3?Math.round(n*2)/2:Math.round(n*4)/4;
+  const w=Math.floor(n+1e-9),fr=Math.round((n-w)*4);
+  const num=fr===0?String(w):(w?String(w):'')+QF[fr];
+  let noun=qNoun(f,u.unit);
+  if(n>1&&(QPLURAL.test(noun)||noun==='egg white'))noun+=/(ss|ch|sh|x)$/.test(noun)?'es':'s';
+  return num+' '+noun;
+};
+E.qtyStep=function(f){
+  const u=qSplit(f);
+  return QCOUNT.test(u.unit)?Math.max(1,Math.round(f.ug/u.mult)):Math.max(5,Math.round(f.ug/2/5)*5);
+};
 })();

@@ -9,34 +9,6 @@ const esc=U.esc,fmt=U.fmt,cap=U.cap,IC=U.IC,$=U.$,A=U.act;
 const EYE={eyes_ice:'#dff0ff',eyes_azure:'#5ec8ff',eyes_violet:'#b48cff',eyes_crimson:'#ff5a6e',eyes_gold:'#ffd76a'};
 const prev={};
 
-/* ---------------- the shadow hunter: one dark silhouette, rim-lit, eyes in the colour of the gaze you wear ---------------- */
-function shadow(eye,id){
-  return `<svg viewBox="0 0 220 380" class="hx-sil" aria-hidden="true"><defs>
-    <linearGradient id="cl${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1134"/><stop offset="1" stop-color="#05030c"/></linearGradient>
-    <linearGradient id="rm${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2d3ff"/><stop offset=".5" stop-color="var(--glow)"/><stop offset="1" stop-color="#3a2290"/></linearGradient>
-    <radialGradient id="ey${id}"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${eye}"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></radialGradient>
-    <filter id="bl${id}" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>
-  <path d="M150 150 C190 190 214 290 206 350 C190 330 176 350 160 340 C150 300 150 220 138 160 Z" fill="url(#cl${id})" stroke="url(#rm${id})" stroke-width="1.2"/>
-  <path d="M72 112 C52 150 30 250 22 352 C44 340 60 356 80 346 C96 356 120 356 138 346 C160 356 176 340 182 336 C176 250 156 150 140 112 Q106 96 72 112Z" fill="url(#cl${id})" stroke="url(#rm${id})" stroke-width="1.4"/>
-  <path d="M86 150 C80 220 72 290 70 344 M110 130 C112 220 112 290 110 350 M132 150 C138 220 148 290 152 344" fill="none" stroke="#6a45d6" stroke-opacity=".45"/>
-  <path d="M62 118 Q48 108 40 126 Q54 140 76 136Z" fill="#0d0820" stroke="url(#rm${id})" stroke-width="1.4"/><path d="M150 118 Q168 106 178 126 Q162 140 142 136Z" fill="#0d0820" stroke="url(#rm${id})" stroke-width="1.4"/>
-  <path d="M110 38 C96 38 86 48 86 62 C86 78 96 92 110 98 C124 92 134 78 134 62 C134 48 124 38 110 38Z" fill="#0a0618" stroke="url(#rm${id})" stroke-width="1.4"/>
-  <path d="M88 52 L80 22 L96 40 L110 14 L124 40 L140 22 L132 52" fill="#0a0618" stroke="url(#rm${id})" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M92 66 L106 70 L106 73 L93 70Z M128 66 L114 70 L114 73 L127 70Z" fill="${eye}"/><circle cx="99" cy="69" r="9" fill="url(#ey${id})" opacity=".9"/><circle cx="121" cy="69" r="9" fill="url(#ey${id})" opacity=".9"/>
-  <path d="M110 124 L120 140 L110 156 L100 140Z" fill="none" stroke="#b69bff" stroke-width="1.2"/>
-  <path d="M180 170 L196 352" stroke="var(--glow)" stroke-width="9" stroke-linecap="round" opacity=".35" filter="url(#bl${id})"/><path d="M180 170 L196 352" stroke="#e9dcff" stroke-width="2.4" stroke-linecap="round"/><path d="M172 166 L190 172" stroke="#b69bff" stroke-width="3" stroke-linecap="round"/></svg>`;
-}
-/* a partial ring (78 percent of a circle, open at the bottom) */
-function arc(r,w,pct,c){
-  const C=2*Math.PI*r,span=.78,len=C*span,rot='rotate(131 195 200)';
-  return `<circle cx="195" cy="200" r="${r}" fill="none" stroke="${c}" stroke-opacity=".16" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" transform="${rot}"/>
-    <circle class="hx-arc" cx="195" cy="200" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(len*Math.max(.005,pct)).toFixed(1)} ${C.toFixed(1)}" transform="${rot}" style="filter:drop-shadow(0 0 5px ${c})"/>`;
-}
-function ticks(){
-  let o='';
-  for(let i=0;i<90;i++){const a=i/90*Math.PI*2,r=168,l=i%5?3:7;o+=`<line x1="${(195+Math.cos(a)*r).toFixed(1)}" y1="${(200+Math.sin(a)*r).toFixed(1)}" x2="${(195+Math.cos(a)*(r+l)).toFixed(1)}" y2="${(200+Math.sin(a)*(r+l)).toFixed(1)}" stroke="#b69bff" stroke-opacity="${i%5?.16:.38}"/>`}
-  return o;
-}
 function streakChip(){
   const si=E.sparkInfo(),n=si.n,goal=E.sparkGoal(),met=E.pillarsMet(),lit=met>=goal;   /* the flame follows the pillars: taking food or water back can put it out again */
   return `<button class="hx-flame ${lit?'lit':n?'warm':'cold'}" data-a="streaks" id="skCard" aria-label="${n} day streak, ${si.freeLeft} free days left this week">${U.flame(lit||n?n:0)}<b>${n}</b></button>`;
@@ -80,52 +52,108 @@ function quickMessBtn(mv){
   const d=E.day();if(d.items.some(i=>i.meal===mv.id))return '';
   const p=E.messPlate(mv.id);if(!p.length)return '';
   const k=Math.round(p.reduce((a,x)=>a+E.nut(E.food(x.name),x.g).k,0));
-  return `<button class="hx-qm" data-a="quickMess:${mv.id}"><b>Today's mess plate</b><span>${p.length} dishes · ${fmt(k)} kcal</span></button>`;
+  return `<button class="td-qm" data-a="quickMess:${mv.id}" aria-label="Log today's mess plate, ${fmt(k)} calories"><b>Mess plate</b><span>${fmt(k)} kcal</span></button>`;
 }
 function ctaOf(mv){
-  const d=E.day(),sess=d.sess||E.planFor();
-  if(mv.id==='gym')return{l:E.planFor()==='Rest'&&!d.sess?'MOVE':'BEGIN',r:(HS.SESSION_PICKS[sess]||[]).length+' lifts'};
-  if(mv.id==='rehab')return{l:'COOLDOWN',r:E.rehabProgress().total+' moves'};
-  if(mv.id==='done')return{l:'ALL DONE',r:''};
-  return{l:mv.title.replace(/^Log /,'LOG ').toUpperCase(),r:mv.sub.length>22?'':mv.sub};
+  const d=E.day(),sess=d.sess||E.planFor(),rest=E.planFor()==='Rest'&&!d.sess;
+  if(mv.id==='gym')return{l:rest?'MOVE TODAY':'BEGIN '+String(sess).toUpperCase(),r:dayLine().s};
+  if(mv.id==='rehab')return{l:'COOLDOWN',r:E.rehabProgress().total+' moves to finish the session'};
+  if(mv.id==='done')return{l:'DAY COMPLETE',r:'Sleep is the last quest'};
+  return{l:mv.title.replace(/^Log /,'LOG ').toUpperCase(),r:mv.sub};
+}
+
+/* ---------------- the three dials: Recovery, Strain, Sleep ---------------- */
+const ZONE={green:'#7be0a8',yellow:'#ffd58a',red:'#ff7a8d'},STRAIN_C='#35e0ff',SLEEP_C='#b48cff';
+function dial(o){
+  const r=30,C=2*Math.PI*r,pct=o.pct==null?0:Math.max(0,Math.min(1,o.pct));
+  const band=o.band?`<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="${((o.band[1]-o.band[0])*100).toFixed(1)} 200" stroke-dashoffset="${(-o.band[0]*100).toFixed(1)}" transform="rotate(-90 40 40)"/>`:'';
+  return `<button class="td-dial${o.pct==null?' none':''}" data-a="dial:${o.id}" aria-label="${esc(o.aria)}">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${r}" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="6"/>${band}
+      <circle class="td-arc" cx="40" cy="40" r="${r}" fill="none" stroke="${o.color}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="${(pct*100).toFixed(1)} 100" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 4px ${o.color}88)"/></svg>
+    <span class="td-dn"><b>${o.num}</b>${o.unit?'<i>'+o.unit+'</i>':''}</span>
+    <em>${o.label}</em><small style="color:${o.subColor||'#a99bd6'}">${esc(o.sub)}</small></button>`;
+}
+function dialsHtml(W){
+  const rec=W.recovery,str=W.strain,sl=W.sleep,B=W.band;
+  const rz=rec.zone?ZONE[rec.zone]:'#6f6794';
+  const recSub=rec.v==null?'Needs your sleep':rec.light==='red'?'Rehab only':rec.zone==='green'?'Ready to push':rec.zone==='yellow'?'Train as planned':'Go easy today';
+  const strSub=W.over?'Past your range':rec.v==null?'So far today':'Aim '+B[0]+'–'+B[1];
+  const slSub=sl.h==null?'Add your sleep':sl.short>0?'Short by '+fmtH(sl.short):'Slept enough';
+  return `<div class="td-dials rise" style="--i:1">
+    ${dial({id:'rec',pct:rec.v==null?null:rec.v/100,color:rz,num:rec.v==null?'–':rec.v,unit:rec.v==null?'':'%',label:'RECOVERY',sub:recSub,subColor:rec.v==null?'#a99bd6':rz,aria:'Recovery '+(rec.v==null?'not known yet':rec.v+' percent')+'. '+recSub})}
+    ${dial({id:'str',pct:str.v/21,band:rec.v==null?null:[B[0]/21,B[1]/21],color:STRAIN_C,num:str.v.toFixed(1),unit:'',label:'STRAIN',sub:strSub,subColor:W.over?'#ffd58a':'#a99bd6',aria:'Strain '+str.v.toFixed(1)+' of 21. '+strSub})}
+    ${dial({id:'sleep',pct:sl.h==null?null:sl.pct/100,color:SLEEP_C,num:sl.h==null?'–':fmtHm(sl.h),unit:'',label:'SLEEP',sub:slSub,subColor:sl.h==null?'#a99bd6':sl.zone==='green'?ZONE.green:sl.zone==='yellow'?ZONE.yellow:ZONE.red,aria:'Sleep '+(sl.h==null?'not logged':fmtH(sl.h))+'. '+slSub})}
+  </div>`;
+}
+const fmtH=h=>{const m=Math.round(h*60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+const fmtHm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+U.fmtH=fmtH;U.fmtHm=fmtHm;U.ZONE=ZONE;
+
+/* ---------------- water: a bottle that fills ---------------- */
+const BOTTLE='M16 4h12v8c0 4 10 6 10 18v34a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V30c0-12 10-14 10-18z';
+const waterPct=()=>{const d=E.day(),c=E.cfg();return Math.max(0,Math.min(1,(d.water||0)/c.water))};
+function waterChip(){
+  const d=E.day(),c=E.cfg(),lv=waterPct(),y=70-lv*54,py=prev.wy!=null?prev.wy:70;
+  return `<button class="td-water${d.waterHit?' hit':''}" data-a="water" id="tdWater" aria-label="Drink 250 millilitres. ${fmt(d.water||0)} of ${fmt(c.water)} millilitres.">
+    <svg class="td-bot" viewBox="0 0 44 72" aria-hidden="true"><defs><clipPath id="tdclip"><path d="${BOTTLE}"/></clipPath></defs>
+      <g clip-path="url(#tdclip)"><g class="wlev" id="tdLev" style="transform:translateY(${py}px)"><path class="wwave" d="M-30 0q7.500-5 15 0t15 0t15 0t15 0t15 0t15 0t15 0t15 0V80H-30z"/><path class="wwave b" d="M-22 2q7.500-5 15 0t15 0t15 0t15 0t15 0t15 0t15 0t15 0V80H-22z"/></g></g>
+      <path class="botline" d="${BOTTLE}"/><rect class="botcap" x="17" y="1" width="10" height="4" rx="1.500"/></svg>
+    <span class="td-wt"><b id="tdWl">${((d.water||0)/1000).toFixed(1)}<i> / ${(c.water/1000).toFixed(1)} L</i></b><small id="tdWs">${d.waterHit?'Target hit':'Tap to add a glass'}</small></span></button>`;
+}
+function setWaterVisual(){
+  const d=E.day(),c=E.cfg(),y=70-waterPct()*54;
+  const lev=$('#tdLev');if(lev)lev.style.transform='translateY('+y+'px)';prev.wy=y;
+  const l=$('#tdWl');if(l)l.innerHTML=((d.water||0)/1000).toFixed(1)+'<i> / '+(c.water/1000).toFixed(1)+' L</i>';
+  const sm=$('#tdWs');if(sm)sm.textContent=d.waterHit?'Target hit':'Tap to add a glass';
+  const w=$('#tdWater');if(w){w.classList.toggle('hit',!!d.waterHit);w.classList.remove('splash');void w.offsetWidth;w.classList.add('splash')}
 }
 
 /* ---------------- the screen ---------------- */
 U.views.home=function(){
-  const S=E.S(),cfg=E.cfg(),L=E.lv(),fat=E.fatigued(),d=E.day(),R=E.rings(),en=E.energyDay(),mv=U.nextMove(),cta=ctaOf(mv),line=dayLine();
-  const eye=EYE[S.equip.eyes]||'#ff5a6e',meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,tot=E.totals(d),T=E.T();
-  const pct=x=>Math.round(x*100),gap=en.net,wt=d.water||0;
-  const chip=(a,ok,big,lab)=>`<button class="hx-c${ok?' ok':''}" data-a="${a}"><b>${big}</b><span>${lab}</span></button>`;
-  const h=`<div class="hx${fat?' fat':''}"><div class="hx-fog"></div><div class="hx-dots"></div>
-    <header class="hx-top rise" style="--i:0"><button class="hx-id" data-a="tab:armory" aria-label="Your hunter"><b>${esc(cfg.name||'PLAYER')}</b><small>LV ${L.L} · ${L.rank} RANK${L.locked?' · LOCKED':''}${fat?' · FATIGUED':''}</small></button>${streakChip()}</header>
-    <div class="hx-xp" role="img" aria-label="Level progress ${pct(L.pct)} percent"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
-    <section class="hx-halo rise" style="--i:1">
-      <svg viewBox="0 0 390 420" class="hx-rings" aria-hidden="true">${ticks()}${arc(150,5,R.move,'#35e0ff')}${arc(138,5,R.fuel,'#ffb23d')}${arc(126,5,R.recover,'#b48cff')}</svg>
-      <button class="hx-hunter" data-a="poke" aria-label="Poke your hunter">${shadow(eye,'h')}</button>
-      <div class="hx-leg" role="img" aria-label="Move ${pct(R.move)}, Fuel ${pct(R.fuel)}, Recover ${pct(R.recover)} percent"><span><i style="background:#35e0ff"></i>MOVE ${pct(R.move)}</span><span><i style="background:#ffb23d"></i>FUEL ${pct(R.fuel)}</span><span><i style="background:#b48cff"></i>RECOVER ${pct(R.recover)}</span></div>
-    </section>
-    <p class="hx-say info" id="bubble"></p>
-    <section class="hx-sheet rise" style="--i:2"><div class="hx-grab"></div>
-      <div class="hx-day"><small>TODAY</small><b>${esc(line.t)}</b><em>${esc(line.s)}</em>${E.canReopen()?'<button class="hx-undo" data-a="reopen">Take it back</button>':''}</div>
-      <button class="hx-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span>${esc(cta.l)}</span><i>${esc(cta.r)}</i></button>
-      <div class="hx-chips">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealOpen(),meals>=2,meals+'/3','Meals')}${chip('node:protein',d.pAward,Math.round(tot.p),'Protein g')}${chip('water',d.waterHit,(wt/1000).toFixed(1),'Water L')}</div>
-      ${quickMessBtn(mv)}
-      ${E.chestReady()?'<button class="hx-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/><path d="M30 26v12h4V26" class="b"/></svg><span>'+(E.chestScore()>=5?'Epic chest ready':'Rare chest ready \u00b7 '+(5-E.chestScore())+' more for Epic')+'</span><i>OPEN</i></button>':''}
-      <button class="hx-act" data-a="activity">+ Badminton, swimming or a walk${E.actMin(d)?' · '+E.actMin(d)+' min today':''}</button>
-      <button class="hx-en" data-a="energy" aria-label="Energy: eaten ${fmt(en.eaten)}, burned ${fmt(en.out)}, gap ${fmt(gap)}">
-        <div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g"><small>${gap<=0?'DEFICIT':'EXTRA'}</small><b>${gap<=0?'':'+'}${fmt(Math.abs(gap))}</b></div></button>
-    </section></div>`;
+  const S=E.S(),cfg=E.cfg(),L=E.lv(),fat=E.fatigued(),d=E.day(),en=E.energyDay(),mv=U.nextMove(),cta=ctaOf(mv),line=dayLine(),W=E.whoop();
+  const meals=Object.keys(d.done||{}).filter(m=>d.done[m]).length,tot=E.totals(d),pct=x=>Math.round(x*100),gap=en.net;
+  const chip=(a,ok,big,lab)=>`<button class="td-c${ok?' ok':''}" data-a="${a}"><b>${big}</b><span>${lab}</span></button>`;
+  const qm=quickMessBtn(mv);
+  const undoHtml=E.canReopen()?`<span>${esc(line.t)}: ${esc(line.s.toLowerCase())}.</span> <button class="td-undo" data-a="reopen">Take it back</button>`:'';
+  const chestHtml=E.chestReady()?`<button class="td-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/></svg><span>${E.chestScore()>=5?'Epic chest ready':'Chest ready'}</span><i>OPEN</i></button>`:'';
+  const sayHtml=undoHtml+chestHtml;   /* a skipped day with three pillars lit offers both: take it back, and the chest */
+  const h=`<div class="td${fat?' fat':''}">
+    <header class="td-top rise" style="--i:0"><button class="td-id" data-a="tab:armory" aria-label="Your hunter"><b>${esc(cfg.name||'PLAYER')}</b><small>LEVEL ${L.L} · RANK ${L.rank}${L.locked||fat?' · LEVEL LOCKED':''}</small></button>${streakChip()}</header>
+    <div class="td-xp" role="img" aria-label="Level progress ${pct(L.pct)} percent"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
+    ${dialsHtml(W)}
+    <button class="td-hero rise" style="--i:2" data-a="poke" aria-label="Poke your hunter">${HS.avatar.svg(S.equip,{mood:E.mood()})}</button>
+    <p class="td-say" id="bubble">${sayHtml||''}</p>
+    <div class="td-cta rise" style="--i:3"><button class="td-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span><b>${esc(cta.l)}</b><small>${esc(cta.r)}</small></span><i>${IC.chev}</i></button>${qm}</div>
+    <div class="td-chips rise" style="--i:4">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealOpen(),meals>=2,meals+'/3','Meals')}${chip('node:protein',d.pAward,Math.round(tot.p),'Protein g')}${waterChip()}</div>
+    <button class="td-en rise" style="--i:5" data-a="energy" aria-label="Ate ${fmt(en.eaten)} calories, burned ${fmt(en.out)}, ${gap<=0?'under':'over'} by ${fmt(Math.abs(gap))}. Tap to see what these mean.">
+      <div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g${gap>0?' over':''}"><small>${gap<=0?'UNDER BY':'OVER BY'}</small><b>${fmt(Math.abs(gap))}</b></div></button>
+  </div>`;
   $('#screen').innerHTML=h;
-  U.bubble();
-  requestAnimationFrame(()=>{const x=$('#xpFill');if(!x)return;x.style.width=(L.pct*100)+'%';prev.xp=L.pct*100});
+  if(!sayHtml)U.bubble();
+  requestAnimationFrame(()=>{const x=$('#xpFill');if(x){void x.getBoundingClientRect();x.style.width=(L.pct*100)+'%';prev.xp=L.pct*100}const lv=$('#tdLev');if(lv){void lv.getBoundingClientRect();const y=70-waterPct()*54;lv.style.transform='translateY('+y+'px)';prev.wy=y}});
 };
+/* the line under the hunter says how the day is going: what the body is ready for, or a voice line when you poke it */
+let bubT=null;
 U.bubble=function(txt,tone){
   const b=$('#bubble');if(!b)return;
-  const l=txt?{t:txt,tone:tone||'info'}:U.bubbleLine();
-  b.className='hx-say '+l.tone;b.textContent=l.t;
+  if(b.querySelector('.td-chest,.td-undo'))return;   /* the buttons in this line are not replaced by a voice line */
+  clearTimeout(bubT);
+  let l;
+  if(txt)l={t:txt,tone:tone||'info'};
+  else{const W=E.whoop();l={t:W.line,tone:W.recovery.zone==='green'?'good':'info'}}
+  b.className='td-say '+l.tone;b.textContent=l.t;
   b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+  if(txt&&$('#bubble')&&!E.canReopen())bubT=setTimeout(()=>{if(U.tab==='home'&&!U.sh&&$('#bubble'))U.bubble()},7000);
 };
-
+A.poke=function(){
+  F.play('tap');F.vib(8);
+  const hero=$('.td-hero svg');if(hero){hero.classList.remove('hop');void hero.offsetWidth;hero.classList.add('hop')}
+  const d=E.day();pokes=pokes.filter(t=>Date.now()-t<8000);pokes.push(Date.now());
+  if(pokes.length>=7&&!d.poked){d.poked=true;pokes=[];E.addAura(5);E.save();U.bubble('Okay okay, you are persistent. +5 XP. Now go do a quest.','good');F.burstCenter(30);return}
+  if(Math.random()<.5){const k=E.situation();const t=k&&U.say('roast',k);if(t){U.bubble(t,'bad');return}}
+  const qp=HS.VOICE.quips;U.bubble(qp[Math.floor(Math.random()*qp.length)],'info');
+};
+let pokes=[];
 /* a skip, a pain day or a rest day tapped by mistake: one tap takes it back, and everything it cost comes back with it */
 A.reopen=function(v){
   const k=v||E.dkey();
@@ -137,12 +165,16 @@ A.reopen=function(v){
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.id==='screen')document.body.classList.toggle('scrolled',t.scrollTop>24)},true);
 /* ---------------- water: a tap adds 250 ml, with an undo ---------------- */
 let barT=null;
+/* with a sheet open the bar sits just above the sheet's buttons, so Done stays free to tap; call it again if the buttons change height */
+U.undoPlace=function(){
+  const el=$('#undoBar');if(!el)return;
+  const sh=$('#sheet'),ft=$('#shFoot');el.style.bottom=sh&&sh.classList.contains('on')&&ft&&ft.offsetHeight?Math.round(sh.getBoundingClientRect().bottom-ft.getBoundingClientRect().top+8)+'px':'';   /* the sheet sits on the bottom edge; measured this way it holds while the sheet slides in */
+};
 U.undoToast=function(msg,fn){
   let el=$('#undoBar');
   if(!el){el=document.createElement('div');el.id='undoBar';el.setAttribute('role','status');el.innerHTML='<span></span><button data-a="undoDo">Undo</button>';document.body.appendChild(el)}
   el.firstChild.textContent=msg;U.undoFn=fn;
-  /* with a sheet open the bar sits just above the sheet's buttons, so Done stays free to tap */
-  const sh=$('#sheet'),ft=$('#shFoot');el.style.bottom=sh&&sh.classList.contains('on')&&ft&&ft.offsetHeight?Math.round(sh.getBoundingClientRect().bottom-ft.getBoundingClientRect().top+8)+'px':'';   /* the sheet sits on the bottom edge; measured this way it holds while the sheet slides in */
+  U.undoPlace();
   el.classList.add('on');
   clearTimeout(barT);barT=setTimeout(()=>{el.classList.remove('on');U.undoFn=null},8000);
 };
@@ -152,9 +184,12 @@ A.water=function(){
   if(hit){U.sys(U.hype('water')+' Water target done.','good',true);F.burstCenter(40,['#7fe3ff','#ffffff','#3aa8ff'])}
   F.play('tick',80);F.vib(8);
   U.undoToast('+250 ml \u00B7 '+((E.day().water||0)/1000).toFixed(2)+' L today',()=>{E.addWater(-250);U.render()});
-  U.render();
+  U.render();splash();
 };
+/* the bottle gives a small hop and a drop falls into it */
+function splash(){const w=$('#tdWater');if(!w)return;w.classList.remove('splash');void w.offsetWidth;w.classList.add('splash')}
 A.waterUndo=function(){E.addWater(-250);F.play('tick',60);U.render()};
+void setWaterVisual;
 
 /* the energy window (what you ate, what you burn, the weeks) is in ui-insight.js */
 
