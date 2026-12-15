@@ -20,7 +20,7 @@ const dkey=E.dkey=(d)=>{d=d||E.now();return d.getFullYear()+'-'+String(d.getMont
 /* defined this early because migrate() reads a saved game while this file is still loading */
 E.daysBetween=function(a,b){const f=s=>{const x=s.split('-').map(Number);return Date.UTC(x[0],x[1]-1,x[2])/864e5};return Math.round(f(b)-f(a))};
 const CFG0={name:'PLAYER',kcal:2050,protein:140,goalW:70,gateStep:.5,bossEvery:4,stepGoal:0,strict:'standard',theme:'auto',volume:.8,haptics:true,sound:true,contract:'',partner:'',
-  height:166,age:21,deficit:530,water:3000,roast:'playful',camp:true,autoKcal:true,dayStart:3,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)'};
+  height:166,age:21,deficit:530,water:3000,roast:'playful',nudgeSound:'system',camp:true,autoKcal:true,dayStart:3,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)'};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
@@ -110,6 +110,7 @@ function migrate(p){
   if(Array.isArray(st.supps))st.supps=st.supps.filter(e=>e&&typeof e==='object'&&typeof e.id==='string'&&e.v&&typeof e.v==='object');
   /* numbers that a damaged or hand-edited backup can carry as text or nonsense fall back to their defaults (0.9) */
   Object.keys(CFG0).forEach(k=>{if(typeof CFG0[k]!=='number')return;const v=+st.cfg[k];st.cfg[k]=isFinite(v)?v:CFG0[k]});
+  if(['system','koto','taiko','blade','spark'].indexOf(st.cfg.nudgeSound)<0)st.cfg.nudgeSound='system';   /* the reminder sound pack */
   if(!(st.cfg.kcal>=800))st.cfg.kcal=CFG0.kcal;if(!(st.cfg.protein>0))st.cfg.protein=CFG0.protein;
   if(st.cfg.water!=null){const w=+st.cfg.water;if(w>0)st.cfg.water=w;else delete st.cfg.water}
   if(st.startW!=null){const w=+st.startW;st.startW=w>20&&w<400?w:(d.startW!=null?d.startW:84)}

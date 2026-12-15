@@ -4,13 +4,13 @@
 'use strict';
 const HS=window.HS=window.HS||{};
 const E=HS.E,N=HS.notify={};
-N.MSG=null;N.DEFAULT={weigh:'08:00',lunch:'13:00',dinner:'20:00',rehab:'18:30',spark:'21:00',clear:'21:30',water:'16:00'};
+N.MSG=null;N.DEFAULT={weigh:'08:00',lunch:'13:00',dinner:'20:00',rehab:'18:30',spark:'21:00',clear:'21:30',water:'16:00',breakfast:'09:15',gym:'17:30',midwater:'11:30'};
 const LN=()=>HS.native&&HS.native.plugin('LocalNotifications');
 N.available=()=>!!(HS.native&&HS.native.native()&&LN());
-const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water'];
+const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water','breakfast','gym','midwater'];
 /* each reminder says in its title what it is for and wears its own small picture (drawables in the Android project); tapping it opens exactly that screen */
-const TITLE={weigh:'Morning weigh-in',lunch:'Log your lunch',dinner:'Log your dinner',rehab:'Rehab time',spark:'Keep your streak',clear:'Finish your day',water:'Drink some water'};
-const ICON={weigh:'ic_stat_weigh',lunch:'ic_stat_meal',dinner:'ic_stat_meal',rehab:'ic_stat_rehab',spark:'ic_stat_flame',clear:'ic_stat_day',water:'ic_stat_water'};
+const TITLE={weigh:'Morning weigh-in',lunch:'Log your lunch',dinner:'Log your dinner',rehab:'Rehab time',spark:'Keep your streak',clear:'Finish your day',water:'Drink some water',breakfast:'Log your breakfast',gym:'Gym time',midwater:'Water check'};
+const ICON={weigh:'ic_stat_weigh',lunch:'ic_stat_meal',dinner:'ic_stat_meal',rehab:'ic_stat_rehab',spark:'ic_stat_flame',clear:'ic_stat_day',water:'ic_stat_water',breakfast:'ic_stat_meal',gym:'ic_stat_gym',midwater:'ic_stat_water'};
 N.TITLE=TITLE;N.ICON=ICON;   /* new slots go at the end: a slot's place is part of its reminder id */
 const MSG={
   weigh:{nice:['Morning, {n}. Scale first, then food. 15 XP waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
@@ -33,13 +33,49 @@ const MSG={
     savage:['The day is almost over. The quest list is not. Fix one.','Midnight is when "tomorrow" lies best. Finish one more.','Open quests, closed chest. Your call.']},
   water:{nice:['Water check: a glass now keeps the afternoon steady.','Halfway through the day. How is the water going?','Two glasses before dinner and the water pillar is close.'],
     playful:['Your bottle called. It misses you.','Water pillar, still waiting. One tap per glass.','Hydration quest: drink, tap, done.'],
-    savage:['The water target will not drink itself.','Your bottle is full and your log is empty. Fix one of them.','Drink a glass. Then tap. That is the whole quest.']}
+    savage:['The water target will not drink itself.','Your bottle is full and your log is empty. Fix one of them.','Drink a glass. Then tap. That is the whole quest.']},
+  breakfast:{nice:['Breakfast window is open. Protein first, then everything else.','Log breakfast while it is fresh. Ten seconds.','Start the day fed: eggs, curd or soya, then log it.'],
+    playful:['Breakfast will not log itself. Tap, tap, plate.','Your protein bar is empty and the day has just started.','Skipped meals get logged too. The System sees everything.'],
+    savage:['Breakfast is open. Your protein target will not fill on vibes.','Log it or admit you ate air.','The first meal sets the day. Do not hand it away.']},
+  gym:{nice:['Session time. The warm-up is half the work.','Today’s session is open. Start it and the rest follows.','Your session is waiting. One set to begin.'],
+    playful:['The bar misses you. Show up.','Session open. The gym is only far until you start.','Quest board says: lift. Tap to begin.'],
+    savage:['The session is open and so is the excuse. Pick one.','Nobody ever regretted the lift. Go.','Skipped sessions cost XP. Start one.']},
+  midwater:{nice:['Midday water check: a glass now sets up the afternoon.','Two glasses by lunch keeps the water pillar close.','Quick sip break. Log it.'],
+    playful:['Your bottle called. It misses you.','Hydration quest, part one: drink, tap, done.','Water pillar says hi. Say hi back with a glass.'],
+    savage:['Half the morning gone and your bottle is still full.','The water target will not drink itself.','Drink a glass. Then tap. That is the whole quest.']}
 };
 N.MSG=MSG;
 const SPARK_GEN={nice:['Your streak is waiting for tonight. A couple of pillars and today is lit.','Light today before it ends: a meal logged, water, a weigh-in.'],playful:['Your flame is flickering. Light it before the day ends.','The streak is looking at the clock. So should you.'],savage:['Streaks end quietly, at night, when nobody is watching. Be watching.','Light the day. The flame does not care about your excuses.']};
 const pick=(arr,seed)=>arr[seed%arr.length];
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 
+/* the sound of a nudge: one pack chosen in Settings (js/chimes.js), four kinds. Android fixes a channel's sound when the channel is made, so each
+   pack and kind has its own channel; the unused packs' channels are removed. */
+const CH=()=>HS.chimes;
+N.pack=()=>{const k=E.cfg().nudgeSound;return CH()&&CH().PACKS[k]?k:'system'};
+N.kindOf=slot=>(CH()&&CH().CAT_OF_SLOT[slot])||'day';
+N.channelOf=slot=>CH().channel(N.pack(),N.kindOf(slot));
+N.soundOf=slot=>CH().file(N.pack(),N.kindOf(slot));
+let chans='';
+N.channels=async function(force){
+  const p=LN(),C=CH();if(!p||!C)return;
+  const pack=N.pack();if(!force&&chans===pack)return;
+  try{
+    for(const cat of C.CATS){
+      try{await p.createChannel({id:C.channel(pack,cat.id),name:cat.nudge,description:'Reminders from the System, '+C.PACKS[pack].name+' sound',sound:C.file(pack,cat.id),importance:4,visibility:1,vibration:true})}catch(e){}
+    }
+    chans=pack;
+  }catch(e){}
+};
+/* after the reminders have moved to the new channels: forget the other packs' channels and the old shared one */
+N.tidyChannels=async function(){
+  const p=LN(),C=CH();if(!p||!C||typeof p.deleteChannel!=='function')return;
+  const pack=N.pack();
+  try{
+    for(const k of C.ORDER){if(k===pack)continue;for(const cat of C.CATS){try{await p.deleteChannel({id:C.channel(k,cat.id)})}catch(e){}}}
+    try{await p.deleteChannel({id:'hs-nudges'})}catch(e){}
+  }catch(e){}
+};
 N.enable=async function(){
   const p=LN();
   if(!p)return{ok:false,msg:'Reminders work in the Android app.'};
@@ -47,7 +83,7 @@ N.enable=async function(){
     let st=await p.checkPermissions();
     if(st.display!=='granted')st=await p.requestPermissions();
     if(st.display!=='granted')return{ok:false,msg:'Notifications are blocked. Allow them in Android Settings, Apps, Habit Sync, Notifications.'};
-    try{await p.createChannel({id:'hs-nudges',name:'Quest reminders',description:'Daily nudges from the System',importance:4,visibility:1,vibration:true})}catch(e){}
+    await N.channels(true);
     setTimeout(N.schedule,50);
     return{ok:true};
   }catch(e){return{ok:false,msg:'Could not turn on reminders: '+((e&&e.message)||e)}}
@@ -63,18 +99,24 @@ N.schedule=async function(){
   try{
     const lvl=S.cfg.roast==='off'?'nice':S.cfg.roast,name=S.cfg.name||'Hunter',today=E.dkey(),d=S.days[today]||{};
     const ms=m=>!!(d.done&&d.done[m])||!!(d.skip&&d.skip[m]);
-    const done={water:!!d.waterHit,weigh:!!d.weighed,lunch:ms('lunch'),dinner:ms('dinner'),rehab:!!(d.reh&&d.reh.done),spark:!!d.spark||!(E.sparkInfo().n>=2),clear:!!d.closed};
+    const mc=E.moodCtx?E.moodCtx():null,wT=E.cfg().water||0;
+    const done={water:!!d.waterHit,weigh:!!d.weighed,lunch:ms('lunch'),dinner:ms('dinner'),rehab:!!(d.reh&&d.reh.done),spark:!!d.spark||!(E.sparkInfo().n>=2),clear:!!d.closed,
+      breakfast:ms('breakfast'),midwater:!!d.waterHit||(d.water||0)>=wT*.4,gym:mc?!mc.liftOpen:false};
+    /* a session reminder only makes sense for the next few days, and never on a rest day */
+    const skipDay=(slot,k,day)=>slot==='gym'&&(day>2||E.planFor(k)==='Rest');
+    await N.channels();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
     for(let day=0;day<14;day++){
       const k=E.addDays(today,day);
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
+        if(skipDay(slot,k,day))return;
         const t=(rm[slot]||N.DEFAULT[slot]).split(':'),at=new Date(k+'T00:00:00');at.setHours(+t[0],+t[1],0,0);
         if(at.getTime()<=now+30000)return;
         const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
         const body=pick(bank,hash(k+slot)).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
-        list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',iconColor:'#35E0FF',channelId:'hs-nudges',schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
+        list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
       });
     }
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
@@ -82,6 +124,7 @@ N.schedule=async function(){
     const keep=new Set(list.map(x=>x.id)),pend=await p.getPending();
     const stale=(pend.notifications||[]).filter(n=>!keep.has(n.id));
     if(stale.length)await p.cancel({notifications:stale});
+    await N.tidyChannels();
   }catch(e){}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)N.schedule()});
@@ -91,12 +134,12 @@ N.open=function(slot){
   try{
     if(U.sh)U.closeSheetQuiet&&U.closeSheetQuiet();
     if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
-    if(slot==='lunch'||slot==='dinner')U.plateSheet(slot);
+    if(slot==='lunch'||slot==='dinner'||slot==='breakfast')U.plateSheet(slot);
     else if(slot==='weigh')U.weighSheet();
     else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown('full');
     else if(slot==='spark')U.act.streaks&&U.act.streaks();
     else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();
-    else if(slot==='water'){const w=document.getElementById('tdWater');if(w){w.classList.remove('ping');void w.offsetWidth;w.classList.add('ping')}}
+    else if(slot==='water'||slot==='midwater'){const w=document.getElementById('tdWater');if(w){w.classList.remove('ping');void w.offsetWidth;w.classList.add('ping')}}
   }catch(e){}
 };
 let tapOn=false;

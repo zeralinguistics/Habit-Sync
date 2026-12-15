@@ -73,6 +73,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_info" />
         </receiver>
+        <!-- Swaps the widgets (and the pinned icon) to the next mood of the day, at the times the app worked out. -->
+        <receiver
+            android:name=".MoodReceiver"
+            android:exported="false" />
     </application>
 
     <!-- Permissions -->

@@ -14,6 +14,17 @@
         android:scaleType="fitCenter"
         android:src="@drawable/widget_blank_today" />
 
+    <!-- the loop: a short loop of pictures, each fading in over the last (frames are added by WidgetData.apply) -->
+    <ViewFlipper
+        android:id="@+id/w_flip"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="170"
+        android:inAnimation="@anim/w_in"
+        android:outAnimation="@anim/w_hold"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/w_water_btn"
         android:layout_width="76dp"

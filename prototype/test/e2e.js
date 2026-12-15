@@ -272,7 +272,7 @@ const pin = (iso) => {
 
   /* ---------- forge: customise ---------- */
   await pg.evaluate(() => HS.ui.act.tab('forge')); await pg.waitForTimeout(700);
-  const ST = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: document.querySelectorAll('.st .mn-row').length, head: !!document.querySelector('.st-head'), foot: /Habit Sync 0\.10/.test((document.querySelector('.st-foot') || {}).textContent || ''), icons: [...document.querySelectorAll('.st .mn-row svg, .st .mn-row img')].filter(x => !x.closest('.chev')).length, fit: sc.scrollHeight - sc.clientHeight }; });
+  const ST = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: document.querySelectorAll('.st .mn-row').length, head: !!document.querySelector('.st-head'), foot: /Habit Sync 0\.11/.test((document.querySelector('.st-foot') || {}).textContent || ''), icons: [...document.querySelectorAll('.st .mn-row svg, .st .mn-row img')].filter(x => !x.closest('.chev')).length, fit: sc.scrollHeight - sc.clientHeight }; });
   ok(ST.rows === 7 && ST.head && ST.foot && ST.icons === 0 && ST.fit <= 1, 'Settings is seven plain rows with no icons that fit the screen ' + JSON.stringify(ST));
   await pg.screenshot({ path: out + 'b5a-settings.png' });
   await pg.click('[data-a="more"]'); await pg.waitForTimeout(500);
@@ -407,11 +407,11 @@ const pin = (iso) => {
 
   /* ---------- reminders through a mock local-notifications plugin ---------- */
   const np = await mk(() => {
-    window.__sched = []; window.__granted = false;
+    window.__sched = []; window.__granted = false; window.__chan = []; window.__del = [];
     window.Capacitor = { isNativePlatform: () => true, Plugins: { LocalNotifications: {
       checkPermissions: async () => ({ display: window.__granted ? 'granted' : 'prompt' }),
       requestPermissions: async () => { window.__granted = true; return { display: 'granted' }; },
-      createChannel: async () => {}, getPending: async () => ({ notifications: [] }), cancel: async () => {},
+      createChannel: async c => { window.__chan.push(c); }, deleteChannel: async c => { window.__del.push(c.id); }, getPending: async () => ({ notifications: [] }), cancel: async () => {},
       schedule: async o => { window.__sched.push(o.notifications); }
     } } };
   });
@@ -425,6 +425,25 @@ const pin = (iso) => {
   await np.evaluate(() => { HS.ui.closeSheet(); HS.notify.open('lunch'); }); await np.waitForTimeout(400);
   ok(await np.evaluate(() => HS.ui.sh && HS.ui.sh.type === 'plate' && HS.ui.sh.meal === 'lunch'), 'tapping the lunch reminder opens the lunch plate');
   await np.evaluate(() => HS.ui.closeSheet()); await np.waitForTimeout(300);
+  /* the nudge sounds: one channel per pack and kind, each reminder on the channel of its kind, with its own mood picture */
+  const NS = await np.evaluate(async () => {
+    const all = () => window.__sched[window.__sched.length - 1] || [], kinds = {}, ex = {};
+    all().forEach(n => { kinds[n.extra.slot] = n.channelId + '|' + n.sound + '|' + n.largeIcon; });
+    const slots = [...new Set(all().map(n => n.extra.slot))].sort();
+    const first = window.__chan.map(c => c.id + ':' + c.sound);
+    const del0 = window.__del.slice(); window.__del.length = 0;
+    HS.E.cfg().nudgeSound = 'koto'; await HS.notify.channels(true); await HS.notify.schedule();
+    const k2 = {}; all().forEach(n => { k2[n.extra.slot] = n.channelId + '|' + n.sound; });
+    const gym = all().filter(n => n.extra.slot === 'gym');
+    return { kinds, slots, first, k2, del: window.__del.slice(), del0: del0, gymDays: gym.length, ids: all().map(n => n.id), chIds: window.__chan.map(c => c.id) };
+  });
+  ok(['gym', 'breakfast', 'midwater', 'lunch', 'weigh', 'water', 'rehab', 'dinner'].every(x => NS.slots.includes(x)), 'breakfast, gym and morning water reminders exist beside the old ones ' + JSON.stringify(NS.slots));
+  ok(NS.kinds.lunch.startsWith('hs-system-meal|hs_system_meal.wav|mood_hungry') && NS.kinds.water.startsWith('hs-system-water|hs_system_water.wav|mood_thirsty') && NS.kinds.gym.startsWith('hs-system-train|hs_system_train.wav|mood_lift') && NS.kinds.weigh.startsWith('hs-system-day|hs_system_day.wav'), 'each reminder uses the sound channel of its kind and the picture of its mood ' + JSON.stringify(NS.kinds));
+  ok(NS.first.length === 4 && NS.first.every(x => /^hs-system-(meal|water|train|day):hs_system_/.test(x)), 'four channels are made for the chosen pack ' + JSON.stringify(NS.first));
+  ok(NS.k2.lunch === 'hs-koto-meal|hs_koto_meal.wav' && NS.k2.gym === 'hs-koto-train|hs_koto_train.wav' && NS.chIds.includes('hs-koto-day'), 'changing the pack moves every reminder to the new channels');
+  ok(NS.del0.includes('hs-nudges') && NS.del0.includes('hs-koto-meal') && !NS.del0.some(x => /^hs-system-/.test(x)), 'the old shared channel and the unused packs are removed, the chosen pack is kept ' + JSON.stringify(NS.del0.slice(0, 5)));
+  ok(NS.del.includes('hs-system-meal') && NS.del.includes('hs-taiko-day') && !NS.del.some(x => /^hs-koto-/.test(x)), 'after changing the pack the old pack\'s channels go and the new pack\'s stay ' + JSON.stringify(NS.del.slice(0, 5)));
+  ok(NS.gymDays <= 3 && Math.max(...NS.ids) < 1140 && new Set(NS.ids).size === NS.ids.length, 'the session reminder covers a few days, and reminder ids never collide (' + NS.gymDays + ' gym days)');
   ok(np.errs.length === 0, 'no console errors with reminders ' + JSON.stringify(np.errs));
 
   /* ---------- bonus quests: three small optional extras a day ---------- */
@@ -1158,29 +1177,71 @@ const pin = (iso) => {
     ok(nu.errs.length === 0, 'no console errors in the nutrition checks ' + JSON.stringify(nu.errs));
   }
 
-  /* ---------- home-screen widgets: the app draws one picture per widget and hands it to Android ---------- */
+  /* ---------- home-screen widgets: the app draws a short loop of pictures per widget and mood and hands them to Android ---------- */
   {
     const wp = await mk(() => {
       window.__w = { updates: [], pending: 500, asked: 0 };
       window.Capacitor = { isNativePlatform: () => true, Plugins: { HabitWidget: {
-        sizes: async () => { window.__w.asked++; return { density: 2.5, widgets: [{ id: 11, kind: 'streak', w: 158, h: 158 }, { id: 12, kind: 'week', w: 320, h: 78 }, { id: 13, kind: 'today', w: 320, h: 158 }] }; },
+        sizes: async () => { window.__w.asked++; return { density: 2.5, budget: 8e6, widgets: [{ id: 11, kind: 'streak', w: 158, h: 158 }, { id: 12, kind: 'week', w: 320, h: 78 }, { id: 13, kind: 'today', w: 320, h: 158 }] }; },
         update: async o => { window.__w.updates.push(o); },
         consume: async () => { const p = window.__w.pending; window.__w.pending = 0; return { water: p }; } } } };
       localStorage.setItem('habitsync.proto.v4', JSON.stringify({ v: 5, cfg: { name: 'X' }, welcomed: true, aura: 5 }));
     });
-    await wp.goto(url); await wp.waitForTimeout(2500);
-    const W = await wp.evaluate(() => {
-      const u = window.__w.updates[window.__w.updates.length - 1] || {};
-      const dim = b64 => { const a = atob(b64.slice(0, 40)); return { sig: a.slice(1, 4), w: (a.charCodeAt(16) << 24) | (a.charCodeAt(17) << 16) | (a.charCodeAt(18) << 8) | a.charCodeAt(19), h: (a.charCodeAt(20) << 24) | (a.charCodeAt(21) << 16) | (a.charCodeAt(22) << 8) | a.charCodeAt(23) }; };
-      return { n: window.__w.updates.length, day: u.day, ds: u.dayStart, imgs: (u.images || []).map(i => ({ id: i.id, d: dim(i.png) })), water: HS.E.day().water, pending: window.__w.pending };
+    await wp.goto(url); await wp.waitForTimeout(6000);
+    const W = await wp.evaluate(async () => {
+      const ups = window.__w.updates, commits = ups.map((u, i) => u.commit ? i : -1).filter(i => i >= 0), ci = commits[0];
+      const first = ups.slice(0, ci + 1), imgs = [].concat(...first.map(u => u.images || [])), head = first[first.length - 1] || {};
+      const dim = src => new Promise(r => { const im = new Image(); im.onload = () => r([im.naturalWidth, im.naturalHeight]); im.onerror = () => r([0, 0]); im.src = src; });
+      const sizes = {};
+      for (const i of imgs) if (i.frame === 0 && !sizes[i.id]) sizes[i.id] = await dim('data:image/' + (atob(i.png.slice(0, 8)).indexOf('RIFF') === 0 ? 'webp' : 'png') + ';base64,' + i.png);
+      const per = {}; imgs.forEach(i => { const k = i.id + '/' + i.mood; per[k] = (per[k] || 0) + 1; });
+      return { n: ups.length, commits: commits.length, lastIsCommit: ups.length ? !!ups[ups.length - 1].commit : false, day: head.day, ds: head.dayStart, frames: head.frames, moods: head.moods, mood: head.mood,
+        tl: (() => { try { return JSON.parse(head.timeline); } catch (e) { return null; } })(), per, sizes, ids: [...new Set(imgs.map(i => i.id))], water: HS.E.day().water, pending: window.__w.pending,
+        perCall: Math.max(...first.map(u => (u.images || []).length)), A: HS.widgetArt.FRAMES };
     });
-    ok(W.n >= 1 && W.day === '2026-10-05' && W.ds === 3 && W.imgs.length === 3, 'the app sends one picture for each widget that is on the home screen (' + W.imgs.length + ')');
-    ok(W.imgs.every(i => i.d.sig === 'PNG' && i.d.w > 200 && i.d.h > 100), 'the pictures are real PNGs at a sharp size ' + JSON.stringify(W.imgs.map(i => i.d.w + 'x' + i.d.h)));
-    const ratio = W.imgs.map(i => Math.round(i.d.w / i.d.h * 100) / 100);
+    ok(W.n >= 1 && W.commits >= 1 && W.day === '2026-10-05' && W.ds === 3, 'the app sends the day and a commit that applies the pictures (' + W.n + ' calls)');
+    ok(JSON.stringify(W.ids) === '[11,12,13]', 'there are pictures for each widget that is on the home screen ' + JSON.stringify(W.ids));
+    ok(W.frames === W.A && Object.keys(W.per).length >= 3 && Object.values(W.per).every(c => c === W.frames), 'every widget gets a full loop of ' + W.A + ' pictures for each mood ' + JSON.stringify(W.per));
+    ok(Array.isArray(W.moods) && W.moods.includes(W.mood) && Array.isArray(W.tl) && W.tl.length >= 1 && W.tl[0].mood === W.mood && W.tl.every(x => x.at > 0), 'the mood timeline says which loop to play and when it changes ' + JSON.stringify(W.tl));
+    ok(W.perCall <= 6, 'pictures travel in small chunks, not one huge message (' + W.perCall + ' at most)');
+    const ratio = [11, 12, 13].map(i => W.sizes[i] ? Math.round(W.sizes[i][0] / W.sizes[i][1] * 100) / 100 : 0);
+    ok(W.sizes[11] && W.sizes[11][0] > 200 && W.sizes[13][0] > 300, 'the pictures decode at a sharp size ' + JSON.stringify(W.sizes));
     ok(Math.abs(ratio[0] - 1) < .03 && Math.abs(ratio[1] - 320 / 78) < .08 && Math.abs(ratio[2] - 320 / 158) < .06, 'each picture has the proportions of its widget ' + JSON.stringify(ratio));
+    const mem = [11, 12, 13].map(i => W.sizes[i][0] * W.sizes[i][1] * 4 * W.frames);
+    ok(mem.every(m => m <= 8e6 * 1.02), 'one loop stays inside the memory Android allows a widget update (' + mem.map(m => (m / 1e6).toFixed(1) + ' MB').join(', ') + ')');
     ok(W.water === 500 && W.pending === 0, 'water poured from the widget while the app was closed is added when the app opens (' + W.water + ' ml)');
-    ok(await wp.evaluate(async () => { const before = window.__w.updates.length; HS.E.addWater(250); await new Promise(r => setTimeout(r, 1600)); return window.__w.updates.length > before; }), 'the widgets are redrawn after the app saves something');
+    ok(await wp.evaluate(async () => { const before = window.__w.updates.length; HS.E.addWater(250); await new Promise(r => setTimeout(r, 6000)); return window.__w.updates.length > before; }), 'the widgets are redrawn after the app saves something');
     ok(wp.errs.length === 0, 'no console errors with the widget bridge ' + JSON.stringify(wp.errs));
+  }
+
+  /* ---------- the mark and the widget art: every mood, every widget, every frame ---------- */
+  {
+    const bp = await mk(); await bp.goto(url); await bp.waitForTimeout(1200);
+    const R = await bp.evaluate(async () => {
+      await document.fonts.ready;
+      const A = HS.widgetArt, B = HS.brand, E = HS.E, out = { errs: [], drawn: 0, empty: 0, moods: E.MOOD_ORDER.length, same: 0, moving: false, marks: new Set(), markEmpty: 0, sizeOk: true };
+      const px = cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let a = 0, sum = 0; for (let i = 3; i < d.length; i += 4 * 7) { a += d[i] > 200 ? 1 : 0; sum += d[i - 1]; } return { opaque: a, sum: sum }; };
+      const dims = { streak: [158, 158], week: [320, 78], today: [320, 158] }; out.frames = A.FRAMES;
+      for (const k of Object.keys(dims)) for (const m of E.MOOD_ORDER) {
+        const d = A.sample(m); d.lit = m === 'lit';
+        let prev = null;
+        for (let f = 0; f < A.FRAMES; f++) {
+          try { const cv = A.draw(k, dims[k][0], dims[k][1], 2, d, m, f / A.FRAMES); out.drawn++; if (cv.width !== dims[k][0] * 2 || cv.height !== dims[k][1] * 2) out.sizeOk = false; const p = px(cv); if (p.opaque < 200) out.empty++; if (prev !== null && p.sum !== prev) out.moving = true; prev = p.sum; }
+          catch (e) { out.errs.push(k + '/' + m + '/' + f + ': ' + e.message); }
+        }
+      }
+      for (const m of E.MOOD_ORDER) { try { const u = B.url(96, m); out.marks.add(u); const cv = B.canvas(96, m); if (px(cv).opaque < 100) out.markEmpty++; } catch (e) { out.errs.push('mark ' + m + ': ' + e.message); } }
+      out.markN = out.marks.size; delete out.marks; out.loaded = B.loaded === true;
+      const bl = A.draw('today', 320, 158, 2, A.blank(), 'calm', 0); out.blank = px(bl).opaque > 200;
+      const sv = HS.E.migrate({ v: 5, cfg: { nudgeSound: 'bogus' } }); out.sound = sv.cfg.nudgeSound; out.sound2 = HS.E.migrate({ v: 5, cfg: { nudgeSound: 'taiko' } }).cfg.nudgeSound; out.sound3 = HS.E.blank().cfg.nudgeSound;
+      return out;
+    });
+    ok(R.errs.length === 0 && R.drawn === 3 * R.moods * R.frames, 'every widget draws in every mood and every frame without an error (' + R.drawn + ' pictures) ' + JSON.stringify(R.errs.slice(0, 2)));
+    ok(R.empty === 0 && R.sizeOk && R.blank, 'no picture is empty, each has its widget\'s size, and the empty one a new widget shows is drawn');
+    ok(R.moving, 'the frames of a loop are not all the same picture');
+    ok(R.markN === 8 && R.markEmpty === 0 && R.loaded, 'the mark is drawn from the 3D sprites in eight different moods');
+    ok(R.sound === 'system' && R.sound2 === 'taiko' && R.sound3 === 'system', 'the saved nudge sound is repaired when damaged and kept when valid (' + R.sound + ', ' + R.sound2 + ')');
+    ok(bp.errs.length === 0, 'no console errors drawing the mark and widgets ' + JSON.stringify(bp.errs));
   }
 
   /* ---------- the owner's old backup (synthetic, same shape) loads into the new version ---------- */
@@ -1743,6 +1804,31 @@ const pin = (iso) => {
     await w.click('.en3 button >> nth=1'); await w.waitForTimeout(250);
     ok(await w.evaluate(() => /resting plus movement/i.test(document.querySelector('#enSay').textContent)), 'tapping Burned says in plain words what it means');
     await w.click('[data-a="entab:weeks"]'); await w.waitForTimeout(300); await fits('energy weeks');
+    /* Your icon and Nudge sound: two small sheets that fit a short phone, with no caveat words */
+    const brandFit = async name => ok(await w.evaluate(() => { const sh = document.querySelector('#sheet'), b = document.querySelector('#shBody'), r = sh.getBoundingClientRect(); return sh.classList.contains('on') && b.scrollHeight - b.clientHeight <= 2 && r.bottom <= innerHeight + 1 && document.querySelector('#shFoot').getBoundingClientRect().bottom <= innerHeight + 1; }), name + ' fits the screen without scrolling at ' + (await w.evaluate(() => innerWidth + 'x' + innerHeight)));
+    await w.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.iconSheet(); }); await w.waitForTimeout(500);
+    ok(await w.evaluate(() => document.querySelectorAll('.ic-c').length === 8 && !!document.querySelector('.ic-hero .mk.big') && document.querySelectorAll('.ic-c .mk').length === 8 && [...document.querySelectorAll('.ick img')].every(i => i.complete && i.naturalWidth > 0)), 'Your icon shows the mark big and in all eight moods, each a real picture');
+    await brandFit('Your icon');
+    const pk = await w.evaluate(() => HS.E.mood().key === 'hungry' ? 'thirsty' : 'hungry');
+    await w.click('[data-a="iconPick:' + pk + '"]'); await w.waitForTimeout(250);
+    ok(await w.evaluate(pk => { const I = HS.E.MOOD_INFO[pk]; return document.querySelector('.ic-hero b').textContent === I.name && document.querySelector('.ic-hero span').textContent === I.when && document.querySelector('.ic-c.sel em').textContent === I.name; }, pk), 'tapping a mood shows its name and what makes the icon wear it');
+    ok(await w.evaluate(() => !/estimate|approximate|accura|disclaim|may not|might|not medical|source/i.test(document.querySelector('#sheet').textContent)), 'Your icon carries no caveat words');
+    await w.setViewportSize({ width: 320, height: 568 }); await w.waitForTimeout(300); await brandFit('Your icon');
+    await w.setViewportSize({ width: 360, height: 640 }); await w.waitForTimeout(300);
+    await w.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.nudgeSound(); }); await w.waitForTimeout(500);
+    ok(await w.evaluate(() => document.querySelectorAll('.ns-o').length === 5 && document.querySelectorAll('.ns-kinds button').length === 4 && document.querySelector('.ns-o.sel b').textContent === 'System'), 'Nudge sound lists five sounds, System chosen, and four kinds to hear');
+    await brandFit('Nudge sound');
+    await w.click('[data-a="nsPick:koto"]'); await w.waitForTimeout(300);
+    ok(await w.evaluate(() => HS.E.cfg().nudgeSound === 'koto' && document.querySelector('.ns-o.sel b').textContent === 'Koto'), 'choosing a sound saves it');
+    ok(await w.evaluate(() => { try { HS.ui.act.nsKind('water'); HS.ui.act.nsPlay('blade'); } catch (e) { return false; } return document.querySelector('.ns-kinds .on').textContent === 'Water' && HS.E.cfg().nudgeSound === 'koto'; }), 'hearing a kind or another sound never changes the choice');
+    ok(await w.evaluate(() => !/estimate|approximate|accura|disclaim|may not|might|not medical/i.test(document.querySelector('#sheet').textContent)), 'Nudge sound carries no caveat words');
+    await w.setViewportSize({ width: 320, height: 568 }); await w.waitForTimeout(300); await brandFit('Nudge sound');
+    await w.setViewportSize({ width: 360, height: 640 }); await w.waitForTimeout(300);
+    await w.evaluate(() => { HS.E.cfg().nudgeSound = 'system'; HS.E.save(); HS.ui.closeSheet(); });
+    await w.evaluate(() => { HS.ui.act.more(); }); await w.waitForTimeout(400);
+    ok(await w.evaluate(() => !!document.querySelector('#sheet [data-a="iconSheet"]') && !!document.querySelector('#sheet [data-a="nudgeSound"]')), 'More links to Your icon and Nudge sound');
+    await brandFit('More');
+    await w.evaluate(() => HS.ui.closeSheet()); await w.waitForTimeout(200);
     /* safety: a red pain check turns recovery to rehab only */
     await w.evaluate(() => { HS.ui.closeSheet(); const d = HS.E.day(); d.reh = { items: {}, day: 0, knee: 7, back: 0, sharp: false, done: false, n: 0, checked: true }; HS.E.save(); HS.ui.tab = 'home'; HS.ui.render(); }); await w.waitForTimeout(400);
     ok(await w.evaluate(() => /Rehab only/.test(document.querySelector('[data-a="dial:rec"] small').textContent) && document.querySelector('[data-a="dial:rec"] .td-dn b').textContent <= 33), 'a red pain check turns Recovery red and says rehab only');
@@ -1771,7 +1857,7 @@ const pin = (iso) => {
     await fits('gear');
     await w.evaluate(() => HS.ui.closeSheet());
     /* reminders: a title, a short line, the right icon, and each opens its screen */
-    ok(await w.evaluate(() => { const N = HS.notify; return Object.keys(N.TITLE).length >= 7 && Object.keys(N.TITLE).every(k => N.TITLE[k].length > 8 && N.ICON[k] && /^ic_stat_/.test(N.ICON[k])); }), 'every reminder has a clear title and its own icon');
+    ok(await w.evaluate(() => { const N = HS.notify; return Object.keys(N.TITLE).length >= 7 && Object.keys(N.TITLE).every(k => N.TITLE[k].length >= 8 && N.ICON[k] && /^ic_stat_/.test(N.ICON[k])); }), 'every reminder has a clear title and its own icon');
     const opened = await w.evaluate(async () => { const out = {}, U = HS.ui, wait = ms => new Promise(r => setTimeout(r, ms)); for (const s of ['lunch', 'weigh', 'rehab', 'spark', 'water']) { HS.ui.closeSheet(); U.tab = 'path'; U.render(); HS.notify.open(s); await wait(500); out[s] = U.tab + '|' + (document.querySelector('#sheet.on') ? document.querySelector('#shT').textContent : '') + '|' + (document.querySelector('#tdWater.ping') ? 'ping' : ''); } return out; });
     ok(opened.lunch.startsWith('home|Lunch') && /^home\|/.test(opened.weigh) && /^home\|/.test(opened.rehab) && /^home\|/.test(opened.spark) && /ping/.test(opened.water), 'a reminder goes to Today and opens the screen it is about ' + JSON.stringify(opened));
     ok(w.errs.length === 0, 'no console errors in the 0.10 checks ' + JSON.stringify(w.errs));

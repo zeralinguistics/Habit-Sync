@@ -9,32 +9,59 @@ const P=()=>HS.native&&HS.native.plugin('HabitWidget');
 W.available=()=>!!(HS.native&&HS.native.native()&&P());
 /* what the pictures need to know */
 W.data=function(){
-  const d=E.day(),T=E.T(),tot=E.totals(d),cfg=E.cfg(),si=E.sparkInfo(),met=E.pillarsMet(),mv=HS.ui&&HS.ui.nextMove?HS.ui.nextMove():null;
-  return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.sparkInfo().freeLeft,hour:Math.floor(E.nowMin()/6)/10,
+  const d=E.day(),T=E.T(),tot=E.totals(d),cfg=E.cfg(),si=E.sparkInfo(),met=E.pillarsMet(),mv=HS.ui&&HS.ui.nextMove?HS.ui.nextMove():null,mo=E.mood?E.mood():{key:'calm',line:''};
+  return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.sparkInfo().freeLeft,hour:Math.floor(E.nowMin()/6)/10,mood:mo.key,
     kcal:Math.round(tot.k),kcalT:T.kcal,protein:Math.round(tot.p),proteinT:T.protein,water:d.water||0,waterT:cfg.water,steps:+d.hSteps||+d.steps||0,
     next:mv?mv.title:'',week:E.sparkWeek().map(x=>({st:x.st,d:x.d,today:x.today}))};
 };
-let last='',t=null,fontsReady=false;
-/* The widgets are pictures drawn here, in the app's own fonts, at the exact size of each widget on your home screen.
-   Only widgets that exist are drawn. They show what the app last knew, so they refresh whenever you use the app. */
+let last='',t=null,fontsReady=false,busy=false,again=false;
+const F=()=>(HS.widgetArt&&HS.widgetArt.FRAMES)||6;
+/* Each widget is a short loop of pictures (anime "on twos": a few hard cuts, not smooth tweening). The native side flips through them,
+   and swaps the whole loop at the times in the mood timeline, even while the app is closed. Memory for a widget's pictures is capped,
+   because Android refuses a widget update whose bitmaps are too big. */
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const pack=cv=>{let u=cv.toDataURL('image/webp',.9);if(u.indexOf('data:image/webp')!==0)u=cv.toDataURL('image/png');return u.split(',')[1]};
+/* the moods worth drawing now: the current one and every one coming before the day ends (never more than five) */
+W.plan=function(){
+  const tl=(E.moodTimeline?E.moodTimeline():[]).slice(0,5),moods=[];
+  tl.forEach(x=>{if(moods.indexOf(x.mood)<0)moods.push(x.mood)});
+  if(!moods.length)moods.push('calm');
+  return{timeline:tl.map(x=>({at:x.at,mood:x.mood})),moods:moods};
+};
+W.scale=function(w,h,dpr,frames,budget){return Math.max(1,Math.min(dpr,Math.sqrt((budget||5e6)/(4*frames*Math.max(1,w*h)))))};
 W.push=async function(force){
   if(!W.available())return false;
+  if(busy){again=true;return true}
+  busy=true;
   try{
     const sz=await P().sizes();
     const list=(sz&&sz.widgets)||[];
     if(!list.length)return true;
-    const data=W.data(),key=JSON.stringify([data,list]);
+    const data=W.data(),pl=W.plan(),key=JSON.stringify([data,list,pl]);
     if(!force&&key===last)return true;
-    if(!fontsReady){try{await document.fonts.load('700 20px "Exo 2"');await document.fonts.load('700 12px "Rajdhani"');await document.fonts.ready}catch(e){}fontsReady=true}
-    const dpr=Math.min(3,Math.max(1.5,sz.density||2)),images=[];
-    list.forEach(w=>{
-      const sc=Math.min(dpr,900/Math.max(w.w,1)),cv=HS.widgetArt.draw(w.kind,w.w,w.h,sc,data);
-      images.push({id:w.id,png:cv.toDataURL('image/png').split(',')[1]});
-    });
-    const cfg=E.cfg();
-    await P().update({day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,images:images});
+    if(!fontsReady){try{await document.fonts.load('600 20px "Exo 2"');await document.fonts.load('700 20px "Rajdhani"');await document.fonts.ready;if(HS.brand&&HS.brand.ready)await HS.brand.ready}catch(e){}fontsReady=true}
+    const dpr=Math.min(3,Math.max(1.5,sz.density||2)),cfg=E.cfg(),frames=F();
+    const head={day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,frames:frames,timeline:JSON.stringify(pl.timeline),mood:pl.moods[0]};
+    let chunk=[];
+    const flush=async last_=>{
+      await P().update(Object.assign({},head,{images:chunk,commit:!!last_,moods:pl.moods}));
+      chunk=[];
+    };
+    for(const w of list){
+      const sc=W.scale(w.w,w.h,dpr,frames,sz.budget);
+      for(const m of pl.moods){
+        for(let k=0;k<frames;k++){
+          const cv=HS.widgetArt.draw(w.kind,w.w,w.h,sc,Object.assign({},data,{mood:m}),m,k/frames);
+          chunk.push({id:w.id,mood:m,frame:k,png:pack(cv)});
+          if(chunk.length>=6)await flush(false);
+          else await tick();
+        }
+      }
+    }
+    await flush(true);
     last=key;return true;
   }catch(e){return false}
+  finally{busy=false;if(again){again=false;W.schedule()}}
 };
 W.schedule=function(){clearTimeout(t);t=setTimeout(()=>{W.push()},900)};
 /* water poured from a widget while the app was closed */

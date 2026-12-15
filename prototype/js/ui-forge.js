@@ -83,8 +83,13 @@ const SECS={
       <div class="stack2"><button class="btn ghost" data-a="healthOpen2">See today’s data</button></div>`}},
   remind:{t:'Reminders',html:()=>{const N=HS.native;if(!(N&&N.native()))return '<div class="small" style="margin-top:0">Reminders work in the Android app.</div>';const rm=E.S().remind;
     return `<label class="fr"><span>Daily nudges</span>${seg('remind',[[1,'On'],[0,'Off']],rm.on?1:0)}</label>
-      ${rm.on?['weigh','lunch','water','rehab','dinner','spark','clear'].map(k=>`<label class="fr"><span>${{weigh:'Weigh-in',lunch:'Lunch',water:'Water',dinner:'Dinner',rehab:'Rehab',spark:'Streak at risk',clear:'Evening wrap-up'}[k]}</span><input type="time" data-rm="${k}" value="${esc(rm[k]||HS.notify.DEFAULT[k])}"></label>`).join(''):''}`}},
-  widgets:{t:'Home-screen widgets',html:()=>{const W=HS.widget,nat=W&&W.available();return `<div class="wprev"><div class="wp1"><b>10</b><span>day streak</span></div><div class="wp2"><div><b>1,437</b><span>kcal left</span></div><div><b>79/140</b><span>g protein</span></div><div><b>1.8/3</b><span>L water</span></div></div></div>
+      ${rm.on?`<div class="rmg">${['weigh','breakfast','midwater','lunch','water','gym','rehab','dinner','spark','clear'].map(k=>`<label><span>${{weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Water AM',lunch:'Lunch',water:'Water PM',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak',clear:'Wrap-up'}[k]}</span><input type="time" data-rm="${k}" value="${esc(rm[k]||HS.notify.DEFAULT[k])}" aria-label="${esc({weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Morning water',lunch:'Lunch',water:'Afternoon water',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak at risk',clear:'Evening wrap-up'}[k])}"></label>`).join('')}
+        <button class="rmt" data-a="nudgeSound"><span>Sound</span><b>${esc(HS.chimes.PACKS[E.cfg().nudgeSound]?HS.chimes.PACKS[E.cfg().nudgeSound].name:'System')}</b></button>
+        <button class="rmt" data-a="iconSheet"><span>Icon</span><b>${esc(E.MOOD_INFO[E.mood().key].name)}</b></button></div>`:''}`}},
+  widgets:{t:'Home-screen widgets',html:()=>{const W=HS.widget,nat=W&&W.available();
+    const A=HS.widgetArt,mk=E.mood().key,d=A.sample(mk);d.lit=mk==='lit';d.preview=true;
+    const im=(k,w,h)=>{try{return `<img class="wshow-${k}" alt="" src="${A.draw(k,w,h,2,d,mk,1/A.FRAMES).toDataURL('image/webp',.9)}">`}catch(e){return ''}};
+    return `<div class="wshow">${im('streak',158,158)}${im('today',320,158)}</div>
       ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag <b>Streak</b>, <b>Streak week</b> or <b>Today</b> onto the screen.</li></ol>
         <div class="stack2"><button class="btn" data-a="widgetPush">Refresh the widgets now</button></div>`:'<div class="small">Widgets work in the Android app.</div>'}`}},
   menu:{t:'Mess menu',html:()=>{const di=E.di(),d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);
@@ -136,6 +141,8 @@ A.more=function(){
     ${row('set_:rules','Rules and teasing',cap(c.strict)+' · '+cap(c.roast))}
     ${row('set_:menu','Mess menu',HS.MENU_MONTH||'')}
     ${row('set_:widgets','Home-screen widgets','3')}
+    ${row('iconSheet','Your icon',E.MOOD_INFO[E.mood().key].name)}
+    ${row('nudgeSound','Nudge sound',HS.chimes.PACKS[c.nudgeSound]?HS.chimes.PACKS[c.nudgeSound].name:'System')}
     ${row('help','How the game works','')}</div>`,'<button class="btn ghost" data-a="close">Close</button>');
 };
 

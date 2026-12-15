@@ -15,6 +15,9 @@ jobs:
         run: |
           node prototype/test/calories.js
           node prototype/test/insight.js
+          node prototype/test/mood.js
+          node prototype/test/sound.js
+          node prototype/test/brand.js
       - name: Install Playwright
         run: |
           npm init -y >/dev/null

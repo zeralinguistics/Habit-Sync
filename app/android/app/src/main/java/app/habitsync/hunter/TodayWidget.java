@@ -22,7 +22,7 @@ public class TodayWidget extends AppWidgetProvider {
 
     @Override
     public void onDeleted(Context ctx, int[] ids) {
-        for (int id : ids) WidgetData.imgFile(ctx, id).delete();
+        WidgetData.deleteFiles(ctx, ids);
     }
 
     @Override
