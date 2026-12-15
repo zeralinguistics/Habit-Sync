@@ -1932,37 +1932,45 @@ button.clearbar:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.
 .hn-bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
 .hn-bar i{display:block;height:100%;border-radius:3px;background:var(--glow);box-shadow:0 0 8px var(--glow)}
 .hn-bar.lk i{background:#ffd58a;box-shadow:none;opacity:.7}
-.hn-ladder{display:flex;align-items:center;gap:6px;margin-top:9px}
-.hn-ladder span{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:700 11px var(--display);color:#6f6794;border:1px solid rgba(182,155,255,.16)}
-.hn-ladder span.got{color:#cdbcff;background:rgba(var(--acr),.14);border-color:rgba(var(--acr),.3)}
-.hn-ladder span.now{color:#fff;background:rgba(var(--acr),.45);border-color:var(--glow);box-shadow:0 0 10px rgba(var(--acr),.5)}
-.hn-ladder em{margin-left:auto;font:600 11.5px var(--body);font-style:normal;color:#8b83ad;white-space:nowrap}
-.hn-stats{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.hn-st{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border-radius:16px;background:#150f26;border:1px solid rgba(182,155,255,.14);color:#cfc4ee;text-align:left}
-.hn-sh{display:flex;justify-content:space-between;align-items:baseline}
-.hn-sh b{font:600 13px var(--body);color:#e8defc}.hn-sh em{font:700 16px var(--display);font-style:normal;color:#fff;font-variant-numeric:tabular-nums}
-.hn-sb{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}.hn-sb i{display:block;height:100%;border-radius:2px;background:#6a58b8}
-.hn-st small{display:flex;align-items:center;gap:6px;font:500 11px var(--body);color:#8b83ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hn-dot{flex:none;width:6px;height:6px;border-radius:50%;background:rgba(182,155,255,.22)}
-.hn-st.fed{border-color:rgba(var(--acr),.4)}.hn-st.fed .hn-sb i{background:var(--glow);box-shadow:0 0 6px var(--glow)}.hn-st.fed .hn-dot{background:#7be0a8;box-shadow:0 0 6px #7be0a8}
-.hn-next{flex:none;display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:18px;background:linear-gradient(#1b1530,#150f26);border:1px solid rgba(182,155,255,.2);color:#cfc4ee;text-align:left}
-.hn-np{flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,rgba(var(--acr),.22),transparent 70%)}
-.hn-np svg{width:100%;height:100%}.hn-np .ttl{font-size:8px}
-.hn-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.hn-nm small{font:700 9.5px var(--display);letter-spacing:.24em;color:#8b83ad}
-.hn-nm b{font:600 14px var(--body);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hn-nm em{font:500 11px var(--body);font-style:normal;color:#a99bd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hn-doors{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.hn-doors button{position:relative;min-width:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px 0 14px;border-radius:14px;background:#150f26;border:1px solid rgba(182,155,255,.16);color:#e8defc;text-align:left}
-.hn-doors button{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 30px 6px 14px}
-.hn-doors b{display:flex;align-items:center;gap:5px;font:700 10px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#8b83ad}
-.hn-doors span{max-width:100%;font:600 13px var(--body);color:#e8defc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hn-doors .chev{position:absolute;right:12px;top:50%;margin-top:-7px}
-.hn-doors .hn-new{position:static;width:6px;height:6px}
-.hn-doors .chev{width:14px;height:14px;opacity:.5;display:flex}.hn-doors .chev svg{width:100%;height:100%}
-.hn-new{position:absolute;top:7px;left:7px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
-@media (max-height:700px){.hn{gap:8px}.hn-st{padding:8px 11px;gap:5px}.hn-next{padding:6px 12px 6px 6px}.hn-np{width:44px;height:44px}}
-@media (max-height:620px){.hn-st small{display:none}.hn-ladder{margin-top:6px}.hn-doors button{min-height:40px}.hn-lh{margin-bottom:4px}}
+.hn-rl{margin-top:7px;font:600 11.5px var(--body);color:#8b83ad}
+.hn-lt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.hn-lt b{font:700 10px var(--display);letter-spacing:.2em;text-transform:uppercase;color:#a99bd6}
+.hn-lt b em{margin-left:6px;font:600 11px var(--body);font-style:normal;letter-spacing:0;color:#6f6794}
+.hn-lt button{display:flex;align-items:center;gap:2px;min-height:30px;padding:0 0 0 8px;background:none;border:0;color:#cfc4ee;font:600 12.5px var(--body);max-width:55%;white-space:nowrap}
+.hn-lt button .chev{width:14px;height:14px;opacity:.55;display:flex}.hn-lt button .chev svg{width:100%;height:100%}
+.hn-ld{flex:none}
+.hn-slots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.hn-sl{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:none;border:0;color:#8b83ad}
+.hn-sp{position:relative;width:100%;aspect-ratio:1;max-width:50px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,rgba(var(--acr),.24),transparent 72%),#150f26;border:1px solid rgba(182,155,255,.2)}
+.hn-sp svg{width:100%;height:100%;display:block}
+.hn-sp .ttl{font:700 15px var(--display);padding:0;letter-spacing:0}
+.hn-sl small{font:600 9.5px var(--body);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hn-sl:active .hn-sp{border-color:var(--glow)}
+.hn-new{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.hn-sts{flex:none}
+.hn-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(182,155,255,.12);border-bottom:1px solid rgba(182,155,255,.12)}
+.hn-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 9px;background:none;border:0;color:#cfc4ee}
+.hn-st+.hn-st{border-left:1px solid rgba(182,155,255,.12)}
+.hn-st b{font:700 10px var(--display);letter-spacing:.18em;color:#8b83ad}
+.hn-st em{font:700 20px/1 var(--display);font-style:normal;color:#fff;font-variant-numeric:tabular-nums}
+.hn-sb{display:block;width:62%;height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.hn-sb i{display:block;height:100%;border-radius:2px;background:#6a58b8}
+.hn-st.fed .hn-sb i{background:var(--glow);box-shadow:0 0 6px var(--glow)}
+.hn-st.fed b::after{content:'';display:inline-block;width:5px;height:5px;margin-left:5px;border-radius:50%;background:#7be0a8;vertical-align:1px}
+.hn-st.weak em{color:#ffd58a}
+.hn-wk{margin:7px 0 0;font:500 12px var(--body);color:#8b83ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hn-wk b{color:#ffd58a;font-weight:600}
+.hn-ch{flex:none}
+.hn-nx{width:100%;display:flex;align-items:center;gap:10px;padding:6px 0;background:none;border:0;border-top:1px solid rgba(182,155,255,.1);color:#fff;text-align:left}
+.hn-nx:first-of-type{border-top:0}
+.hn-np{flex:none;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,rgba(var(--acr),.2),transparent 70%),#150f26;border:1px solid rgba(182,155,255,.16)}
+.hn-np svg{width:100%;height:100%}.hn-np .ttl{font-size:8px;padding:0}
+.hn-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hn-nm b{font:600 14px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hn-nm em{font:500 11.5px var(--body);font-style:normal;color:#a99bd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hn-nm .hn-bar{height:4px}
+@media (max-height:760px){.hn{gap:8px}.hn-st{padding:6px 2px 7px}.hn-np{width:36px;height:36px}.hn-wk{margin-top:5px}}
+@media (max-height:660px){.hn-nx+.hn-nx{display:none}.hn-rl{display:none}.hn-lt{margin-bottom:4px}}
+@media (max-height:590px){.hn-wk{display:none}.hn-ch{display:none}.hn-sl small{display:none}}
 
 /* ---------- Journey ---------- */
 .card.jchartc,.card.jgates{background:linear-gradient(#1b1530,#140f26);border:1px solid rgba(182,155,255,.18);box-shadow:0 3px 0 rgba(0,0,0,.3);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -5260,6 +5268,19 @@ E.statToday=function(){
     SNS:{fed:!!d.sleepAward||!!d.weighed||reh||d.workout==='pain',next:reh?'Fed today by your rehab':d.weighed?'Fed today by your weigh-in':d.sleepAward?'Fed today by your sleep':d.workout==='pain'?'Fed today: you listened to the pain':'Weigh in, log sleep or do rehab'}
   };
 };
+/* the closest locked pieces of gear, nearest first: what to chase next and what it asks for */
+E.nextUnlocks=function(n){
+  const c=E.counters(),out=[];
+  HS.ITEMS.forEach(it=>{if(S().owned[it.id])return;const p=E.reqProgress(it,c);if(p.need>0&&p.text)out.push({it:it,p:p})});
+  out.sort((a,b)=>b.p.pct-a.p.pct);
+  return out.slice(0,n||2);
+};
+/* the stat that is furthest behind (a tie goes to the first in the list): what the Hunter tab points at */
+E.weakStat=function(){
+  const st=E.statsNorm();let w=st[0];
+  st.forEach(x=>{if(x.lv+x.pct<w.lv+w.pct)w=x});
+  return w;
+};
 })();
 
 </script>
@@ -6153,7 +6174,7 @@ A.svg=function(equip,o){
   const eq=Object.assign({},HS.EQUIP_DEFAULT,equip||{});
   const mood=o.mood||'idle',eye=EYE()[eq.eyes]||'#fff';
   const hasCape=!!CAPE[eq.body],mist=eq.aura==='aura_mist';
-  let s='<svg class="av m-'+mood+(o.cls?' '+o.cls:'')+(o.zoom==='head'?' zh':'')+'" viewBox="'+(o.zoom==='head'?'22 -22 116 100':o.wide?'-34 -24 228 272':'0 0 160 220')+'" aria-hidden="true" style="--eye:'+eye+'">';
+  let s='<svg class="av m-'+mood+(o.cls?' '+o.cls:'')+(o.zoom==='head'?' zh':'')+'" viewBox="'+(o.vb||(o.zoom==='head'?'22 -22 116 100':o.wide?'-34 -24 228 272':'0 0 160 220'))+'" aria-hidden="true" style="--eye:'+eye+'">';
   s+=(AURA[eq.aura]||AURA.aura_none)();
   s+=(PET[eq.pet]||PET.pet_none)();
   if(hasCape)s+=CAPE[eq.body]();
@@ -6168,10 +6189,10 @@ A.svg=function(equip,o){
   return s+'</svg>';
 };
 /* an armory card: the hunter with one item swapped in, drawn wide so auras and companions fit */
-A.thumb=function(item,equip){
+A.thumb=function(item,equip,vb){
   const eq=Object.assign({},HS.EQUIP_DEFAULT,equip||{});
   if(item&&item.slot!=='title')eq[item.slot]=item.id;
-  return A.svg(eq,{wide:true,cls:'thumb',zoom:item&&(item.slot==='eyes'||item.slot==='hood')?'head':''});
+  return A.svg(eq,{wide:true,cls:'thumb',vb:vb||'',zoom:item&&(item.slot==='eyes'||item.slot==='hood')?'head':''});
 };
 
 /* ---------------- the shadow army: silhouettes that stand behind the hunter ---------------- */
@@ -7040,9 +7061,10 @@ A.realm=function(v){
 
 </script>
 <script>
-/* ui-hunter.js: the Hunter tab of version 0.9. One screen that answers "what is my hunter, and what grows it":
-   name and title, the rank badge, the hunter, the level and the rank ladder, the four stats on one scale (each says what feeds it and lights up
-   when today fed it), the closest unlock with its bar, and two doors: the gear and the realms. Nothing to scroll.
+/* ui-hunter.js: the Hunter tab of version 0.9. One screen with a job: change what the hunter wears and see what to chase.
+   Name, title and rank badge, the hunter, the level bar, the LOADOUT (one small picture per slot, tap one to change it, the realm sits on the
+   same line), the four stats on one scale in a single row (the weakest one is named with what grows it), and the two closest unlocks.
+   No rank ladder and no stat cards. Nothing to scroll.
    Loads after ui-armory.js and takes over the armory view; the gear and realm lists live in sheets. */
 (function(){
 'use strict';
@@ -7056,28 +7078,35 @@ function badge(r){
     <text x="24" y="35" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" style="font-family:var(--display)">${r}</text></svg>`;
 }
 function itemThumb(it,eq){return it.slot==='title'?'<div class="ttl sm">« '+esc(it.name)+' »</div>':HS.avatar.thumb(it,eq)}
+/* the loadout tiles crop to the part of the hunter the slot changes, so the six pictures do not look alike */
+const CROP={body:'14 36 132 120',weapon:'66 -16 118 132',aura:'-8 104 176 124',pet:'-34 112 112 116'};
+function slotThumb(it,eq){return it.slot==='title'?'<div class="ttl">« »</div>':HS.avatar.thumb(it,eq,CROP[it.slot])}
 
 U.views.armory=function(){
   const S=E.S(),cfg=E.cfg(),L=E.lv(),R=E.rankInfo(),eq=S.equip,fat=E.fatigued();
   const title=(HS.ITEM_BY_ID[eq.title]||{}).name||'Rookie Hunter';
-  const st=E.statsNorm(),fed=E.statToday(),top=Math.max.apply(null,st.map(x=>x.lv));
-  const nu=E.nextUnlock(),owned=HS.ITEMS.filter(i=>S.owned[i.id]).length,realm=E.realm(),fresh=S.newItems.length;
+  const st=E.statsNorm(),fed=E.statToday(),weak=E.weakStat(),chase=E.nextUnlocks(2);
+  const owned=HS.ITEMS.filter(i=>S.owned[i.id]).length,realm=E.realm(),fresh=S.newItems;
   const lvLine=L.locked?'Level locked · train to unlock it':fmt(Math.max(0,L.need-L.have))+' XP to level '+(L.L+1);
-  const rankLine=R.next?'Rank '+R.next+' at level '+R.nextLevel:'Top rank';
+  const rankLine='Rank '+R.rank+(R.next?' · '+R.next+' at level '+R.nextLevel:' · top rank');
+  const slot=s=>{
+    const it=HS.ITEM_BY_ID[eq[s[0]]],isNew=fresh.some(id=>(HS.ITEM_BY_ID[id]||{}).slot===s[0]);
+    return `<button class="hn-sl" data-a="gear:${s[0]}" aria-label="${esc(s[1])}: ${esc(it?it.name:'empty')}. Tap to change."><span class="hn-sp">${it?slotThumb(it,eq):''}${isNew?'<i class="hn-new"></i>':''}</span><small>${esc(s[1]==='Companion'?'Pet':s[1])}</small></button>`;
+  };
   $('#screen').innerHTML=`<section class="hn${fat?' fat':''}">
     <header class="hn-top rise" style="--i:0"><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
       <div class="hn-rk" role="img" aria-label="Rank ${R.rank}">${badge(R.rank)}</div></header>
     <div class="hn-hero rise" style="--i:1">${HS.avatar.svg(eq,{mood:E.mood()})}</div>
     <div class="hn-lv rise" style="--i:2"><div class="hn-lh"><b>Level ${L.L}</b><span class="${L.locked?'lk':''}">${esc(lvLine)}</span></div>
       <div class="hn-bar${L.locked?' lk':''}"><i style="width:${Math.round((L.locked?1:L.pct)*100)}%"></i></div>
-      <div class="hn-ladder" aria-label="${esc(rankLine)}">${R.ranks.map((r,i)=>`<span class="${i<R.idx?'got':i===R.idx?'now':''}">${r}</span>`).join('')}<em>${esc(rankLine)}</em></div></div>
-    <div class="hn-stats rise" style="--i:3">${st.map(x=>`<button class="hn-st${fed[x.k].fed?' fed':''}" data-a="hstat:${x.k}" aria-label="${esc(x.name)} level ${x.lv}${fed[x.k].fed?', fed today':''}">
-        <span class="hn-sh"><b>${esc(x.name)}</b><em>${x.lv}</em></span><span class="hn-sb"><i style="width:${Math.max(4,Math.round((top?x.lv+x.pct:x.pct)/Math.max(1,top+1)*100))}%"></i></span>
-        <small><i class="hn-dot"></i>${esc(x.how)}</small></button>`).join('')}</div>
-    ${nu?`<button class="hn-next rise" style="--i:4" data-a="gear:${nu.it.slot}"><span class="hn-np">${itemThumb(nu.it,eq)}</span>
-      <span class="hn-nm"><small>NEXT UNLOCK</small><b>${esc(nu.it.name)}</b><span class="hn-bar"><i style="width:${Math.round(nu.p.pct*100)}%"></i></span><em>${esc(nu.p.text)} · ${nu.p.have} / ${nu.p.need}</em></span></button>`:''}
-    <div class="hn-doors rise" style="--i:5"><button data-a="gear"><b>Gear${fresh?'<i class="hn-new"></i>':''}</b><span>${owned} / ${HS.ITEMS.length}</span><i class="chev">${IC.chev}</i></button>
-      <button data-a="realms"><b>Realm</b><span>${esc(realm.name)}</span><i class="chev">${IC.chev}</i></button></div>
+      <div class="hn-rl">${esc(rankLine)}</div></div>
+    <div class="hn-ld rise" style="--i:3"><div class="hn-lt"><b>Loadout <em>${owned} / ${HS.ITEMS.length}</em></b><button data-a="realms">${esc(realm.name)}<i class="chev">${IC.chev}</i></button></div>
+      <div class="hn-slots">${HS.SLOTS.map(slot).join('')}</div></div>
+    <div class="hn-sts rise" style="--i:4"><div class="hn-row">${st.map(x=>`<button class="hn-st${fed[x.k].fed?' fed':''}${x.k===weak.k?' weak':''}" data-a="hstat:${x.k}" aria-label="${esc(x.name)} level ${x.lv}${fed[x.k].fed?', fed today':''}">
+        <b>${esc(x.name.slice(0,3).toUpperCase())}</b><em>${x.lv}</em><i class="hn-sb"><i style="width:${Math.round(Math.max(.06,x.pct)*100)}%"></i></i></button>`).join('')}</div>
+      <p class="hn-wk">Grow <b>${esc(weak.name)}</b> next: ${esc(weak.how.toLowerCase())}.</p></div>
+    ${chase.length?`<div class="hn-ch rise" style="--i:5"><div class="hn-lt"><b>Next unlocks</b></div>${chase.map(c=>`<button class="hn-nx" data-a="gear:${c.it.slot}"><span class="hn-np">${slotThumb(c.it,eq)}</span>
+      <span class="hn-nm"><b>${esc(c.it.name)}</b><em>${esc(c.p.text)} · ${c.p.have} / ${c.p.need}</em><span class="hn-bar"><i style="width:${Math.round(c.p.pct*100)}%"></i></span></span></button>`).join('')}</div>`:''}
   </section>`;
 };
 A.hstat=function(k){
