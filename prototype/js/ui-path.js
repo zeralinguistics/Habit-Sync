@@ -30,12 +30,14 @@ function chartData(){
 }
 function chartSvg(){
   const D=chartData(),S=D.S,W=340,H=214,pl=38,pr=14,pt=16,pb=26,pw=W-pl-pr,ph=H-pt-pb;
-  const fut=jr==='all'?Math.max(3,Math.round(D.span*.18)):2,totalDays=D.span+fut;
+  const wa=D.ks.length?E.weightAhead():null,fut=wa&&wa.losing?(jr==='all'?Math.max(14,Math.min(42,Math.round(D.span*.34))):jr==='1m'?12:7):jr==='all'?Math.max(3,Math.round(D.span*.18)):2,totalDays=D.span+fut;
   const X=d=>pl+d/totalDays*pw,dayOf=k=>E.daysBetween(D.lo,k);
   const wts=D.ks.map(k=>S.weights[k]),trs=D.ks.map(k=>D.tmap[k]),ng=E.nextGates(),lad=E.ladder();
   const hasData=D.ks.length>0;
   let vmin=hasData?Math.min.apply(null,wts.concat(trs)):S.startW-1,vmax=hasData?Math.max.apply(null,wts.concat(trs)):S.startW+.3;
   if(ng.next)vmin=Math.min(vmin,ng.next.kg-.15);
+  /* where the trend is heading if the last weeks go on: a dotted line inside the range past weeks have missed by */
+  const lastK=D.ks[D.ks.length-1],ah=[];if(wa&&wa.losing){const n0=dayOf(lastK),t0=D.tmap[lastK];for(let i=0;i<=6;i++){const h=(totalDays-n0)*i/6,v=t0+wa.at(h)-wa.level;ah.push([n0+h,v,h?wa.band(h):0])}vmin=Math.min(vmin,ah[6][1]-ah[6][2]*.6)}
   const plan=E.plan();const pAt=d=>{const wk=(E.daysBetween(S.start,D.lo)+d)/7,nodes=[{w:0,kg:S.startW}];plan.gates.forEach(g=>{nodes.push({w:g.week,kg:g.kg});if(g.camp)nodes.push({w:g.camp,kg:g.kg})});for(let i=1;i<nodes.length;i++){if(wk<=nodes[i].w){const a=nodes[i-1],b=nodes[i],f=b.w===a.w?1:(wk-a.w)/(b.w-a.w);return a.kg+(b.kg-a.kg)*f}}return S.cfg.goalW};
   const planPts=[];for(let d=0;d<=totalDays;d+=Math.max(1,Math.round(totalDays/24)))planPts.push([d,pAt(d)]);
   planPts.forEach(p=>{vmin=Math.min(vmin,p[1]);vmax=Math.max(vmax,p[1])});
@@ -78,6 +80,7 @@ function chartSvg(){
     <defs><linearGradient id="jgl" x1="0" x2="1"><stop offset="0" stop-color="var(--glow-d)"/><stop offset="1" stop-color="var(--glow)"/></linearGradient><linearGradient id="jga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--glow)" stop-opacity=".34"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></linearGradient></defs>
     ${g}${ax}
     <path class="jplan" d="${planPath}"/>
+    ${ah.length?`<path class="jfan" d="M${ah.map(a=>X(a[0]).toFixed(1)+' '+Math.max(pt,Y(a[1]+a[2])).toFixed(1)).join('L')}L${ah.slice().reverse().map(a=>X(a[0]).toFixed(1)+' '+Math.min(pt+ph,Y(a[1]-a[2])).toFixed(1)).join('L')}Z"/><path class="jahead" d="M${ah.map(a=>X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('L')}"/><text class="jend" x="${W-pr}" y="${(Y(ah[6][1])-7).toFixed(1)}" text-anchor="end">${ah[6][1].toFixed(1)}</text>`:''}
     ${hasData?`<path class="jarea" d="${area}"/><path class="jline jdraw" d="${line}" pathLength="1"/>`:''}
     ${flags}${dots}${me}
     <g id="jtip" class="jtip" hidden><line class="jtl" y1="${pt}" y2="${pt+ph}"/><g id="jtb"><rect rx="7" width="116" height="34"/><text class="jt1" x="8" y="14"></text><text class="jt2" x="8" y="27"></text></g></g>
@@ -124,7 +127,7 @@ U.views.path=function(){
   const S=E.S(),cfg=E.cfg(),tr=E.trend(),pr=E.progress(),ex=E.expected(),ng=E.nextGates(),lad=E.ladder(),pace=paceCopy(ex);
   const rep=E.report(),lost=S.startW-tr,wk=E.weekDays(),pd=E.painDays(7),greens=pd.filter(x=>E.light(x.r)==='green').length;
   const kgWk=rep.rate!=null?(Math.abs(rep.rate)<.005?'0.00':(rep.rate>=0?'−':'+')+Math.abs(rep.rate).toFixed(2)):'—';
-  const hp=bossHp(ng,tr,S),cleared=S.gates.length;
+  const hp=bossHp(ng,tr,S),cleared=S.gates.length,ga=E.gateAhead();
   /* the gates are one thin rail: a notch for each, filled when cleared, taller for a boss; tap it for the whole campaign */
   const rail=lad.map(g=>{const got=S.gates.includes(g.kg),nx=ng.next&&ng.next.kg===g.kg;return `<i class="${got?'got':''}${nx?' nx':''}${g.boss?' boss':''}"></i>`}).join('');
   const paceTxt=Object.keys(S.weights).length?(ex.ahead>=.2?ex.ahead.toFixed(1)+' kg ahead of plan':ex.ahead<=-.2?Math.abs(ex.ahead).toFixed(1)+' kg behind plan':'on plan'):'weigh in to see your pace';
@@ -134,15 +137,16 @@ U.views.path=function(){
       <div class="jx-sub"><b class="${pace.c}">${esc(paceTxt)}</b>${sinceTxt?' · '+esc(sinceTxt):''}</div></div>
     <div class="card jchartc jn-chart rise" style="--i:1"><div class="jct"><span class="jk">THE DESCENT</span><div class="jtabs" role="tablist">${[['2w','2 wk'],['1m','1 mo'],['all','All']].map(t=>`<button role="tab" data-a="jrange:${t[0]}" aria-selected="${jr===t[0]}">${t[1]}</button>`).join('')}</div></div>
     ${chartSvg()}
-    <div class="jleg"><span><b class="l1"></b>Trend</span><span><b class="l2"></b>Weigh-ins</span><span><b class="l3"></b>The plan</span><span><b class="l4"></b>Gate cleared</span></div></div>
+    <div class="jleg"><span><b class="l1"></b>Trend</span>${E.weightAhead()&&E.weightAhead().losing?'<span><b class="l5"></b>Ahead</span>':''}<span><b class="l2"></b>Weigh-ins</span><span><b class="l3"></b>The plan</span></div></div>
   <button class="jn-gates rise" style="--i:2" data-a="campaign" aria-label="${cleared} of ${lad.length} gates cleared. ${ng.next?'Next gate '+ng.next.kg+' kilograms. ':''}Open the whole campaign.">
-    <div class="jn-gh"><span><b>${cleared}</b> of ${lad.length} gates</span><span>${ng.next?'Next <b>'+ng.next.kg+' kg</b> · '+ng.toNext.toFixed(1)+' to go':'Every gate cleared'}</span></div>
+    <div class="jn-gh"><span><b>${cleared}</b> of ${lad.length} gates</span><span>${ng.next?'Next <b>'+ng.next.kg+' kg</b> · '+(ga&&ga.next?ga.next.say:ng.toNext.toFixed(1)+' to go'):'Every gate cleared'}</span></div>
     <div class="jn-rail">${rail}</div>
-    ${ng.boss?`<div class="jn-gf"><span>Boss at <b>${ng.boss.kg} kg</b></span><span class="jn-hp"><u style="width:${Math.round(hp)}%"></u></span><span>${ng.toBoss.toFixed(1)} kg to go</span></div>`:''}</button>
+    ${ng.boss?`<div class="jn-gf"><span>Boss at <b>${ng.boss.kg} kg</b></span><span class="jn-hp"><u style="width:${Math.round(hp)}%"></u></span><span>${ga&&ga.boss?esc(ga.boss.say):ng.toBoss.toFixed(1)+' kg to go'}</span></div>`:''}</button>
   <button class="jx-week jn-week rise${E.reviewDue()?' due':''}" style="--i:3" data-a="report"><div class="jx-wh"><span class="jk">THIS WEEK${E.reviewDue()?' <em class="nw">NEW</em>':''}</span><span class="jx-rl">Weekly report<i class="chev">${IC.chev}</i></span></div>
     <div class="jx-days">${wk.map(dayRing).join('')}</div></button>
-  <div class="jn-links rise" style="--i:4"><button data-a="recoveryOpen"><span>Rehab and physio</span><i class="chev">${IC.chev}</i></button><button data-a="disciplineOpen"><span>Rest pass and rules</span><i class="chev">${IC.chev}</i></button></div></div>`;
-  $('#screen').innerHTML=h;
+  ${U.insightCard?U.insightCard():''}
+  <div class="jn-links rise" style="--i:5"><button data-a="trends"><span>Trends</span><i class="chev">${IC.chev}</i></button><button data-a="recoveryOpen" aria-label="Rehab and physio"><span>Rehab</span><i class="chev">${IC.chev}</i></button><button data-a="disciplineOpen" aria-label="Rest pass and rules"><span>Rest pass</span><i class="chev">${IC.chev}</i></button></div></div>`;
+  U.paint(h);
 };
 
 /* ---------------- the doors ---------------- */
@@ -208,7 +212,7 @@ function renderCampaign(){
   const palace=HS.REALMS[HS.REALMS.length-1];
   U.openSheet('The campaign',
     `<div class="dis"><div><span>GATES</span><b>${pl.gates.length}</b></div><div><span>WEEKS</span><b>${pl.weeks}</b></div><div><span>CAMP WEEKS</span><b>${camps}</b></div></div>
-    <div class="note">At plan pace you cross the finish line around <b>${U.dateY(pl.finish)}</b>. Right now you are ${ex.ahead>=.2?ex.ahead.toFixed(1)+' kg ahead of plan':ex.ahead<=-.2?Math.abs(ex.ahead).toFixed(1)+' kg behind plan':'on plan'}.</div>
+    <div class="note">At plan pace you cross the finish line around <b>${U.dateY(pl.finish)}</b>.${E.gateAhead()&&E.gateAhead().goal?' At your own pace: <b>'+esc(E.gateAhead().goal.say)+'</b>.':''} Right now you are ${ex.ahead>=.2?ex.ahead.toFixed(1)+' kg ahead of plan':ex.ahead<=-.2?Math.abs(ex.ahead).toFixed(1)+' kg behind plan':'on plan'}.</div>
     <div class="sec">The realms</div>
     ${pl.realms.map(realmCard).join('')}
     <div class="rc2 final"><div class="rch"><b>FINAL FORM</b><span>${S.gates.indexOf(S.cfg.goalW)>=0?'REACHED':'THE END'}</span></div><div class="rcn">${esc(palace.name)}</div><div class="rcw">Reach ${S.cfg.goalW} kg and the palace opens: gold light, the Halo, the Regalia and the title Shadow Monarch.</div></div>

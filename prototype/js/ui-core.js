@@ -165,11 +165,57 @@ U.act.close=function(){if(U.settlePlate)U.settlePlate(U.sh);if(U.settleRehab)U.s
 U.keepScroll=function(fn){const y=$('#shBody').scrollTop;fn();$('#shBody').scrollTop=y};
 
 /* ---------------- navigation and rendering ---------------- */
+/* U.paint puts a screen in place. A new tab is drawn whole; the same tab drawn again (after a tap, a sync, the minute tick) keeps every element that has
+   not changed and touches only the ones that have, so the hunter never restarts, a ring moves on from where it was, and a tap costs a few milliseconds. */
+let painted='';
+const calm=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+U.calm=calm;
+/* a changed number rolls to its new value, at most 24 steps a second */
+const numOf=t=>/^[−-]?[\d,]*\.?\d+$/.test(t)?parseFloat(t.replace(/,/g,'').replace('−','-')):null;
+function roll(node,to){
+  const a=numOf(node.data),b=numOf(to);
+  if(a==null||b==null||a===b||calm()||document.hidden){node.data=to;return}
+  const dec=(to.split('.')[1]||'').length,sep=Math.abs(b)>=1000,t0=performance.now(),dur=Math.min(520,260+Math.abs(b-a)*4);let last=0;node._to=to;
+  const f=t=>{if(node._to!==to||!node.isConnected)return;const u=Math.min(1,(t-t0)/dur);
+    if(u>=1){node.data=to;return}
+    if(t-last>40){last=t;const v=a+(b-a)*(1-Math.pow(1-u,3));node.data=sep?v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}):v.toFixed(dec)}
+    requestAnimationFrame(f)};
+  requestAnimationFrame(f);
+}
+const same=(a,b)=>a.nodeType===b.nodeType&&a.nodeName===b.nodeName&&(a.id||'')===(b.id||'')&&(a.nodeType!==1||(a.getAttribute('data-a')||'').split(':')[0]===(b.getAttribute('data-a')||'').split(':')[0]);
+function patch(a,b){
+  if(a.nodeType===3){const now=a._to||a.data;if(now!==b.data){if(a.parentNode&&a.parentNode.hasAttribute&&a.parentNode.hasAttribute('data-roll'))roll(a,b.data);else{a._to=null;a.data=b.data}}return}
+  if(a.nodeType!==1)return;
+  const k=b.getAttribute('data-key');if(k!=null&&k===a.getAttribute('data-key'))return;   /* a big drawing says itself when it is the same one */
+  if(k!=null||/^(INPUT|SELECT|TEXTAREA|CANVAS)$/.test(a.nodeName)){if(k!=null||!a.isEqualNode(b)||a.value!==b.value)a.replaceWith(b);return}
+  for(let i=a.attributes.length-1;i>=0;i--){const n=a.attributes[i].name;if(!b.hasAttribute(n))a.removeAttribute(n)}
+  for(let i=0;i<b.attributes.length;i++){const at=b.attributes[i];if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value)}
+  kids(a,b);
+}
+function kids(a,b){
+  const x=Array.from(a.childNodes),y=Array.from(b.childNodes);let i=0;
+  y.forEach(n=>{
+    let j=i;while(j<x.length&&j<i+4&&!same(x[j],n))j++;
+    if(j<x.length&&j<i+4&&same(x[j],n)){while(i<j)x[i++].remove();patch(x[i++],n)}
+    else a.insertBefore(n,x[i]||null);
+  });
+  while(i<x.length)x[i++].remove();
+}
+U.paint=function(h){
+  const sc=$('#screen');
+  if(painted!==U.tab||fresh||!sc.firstElementChild){sc.innerHTML=h;painted=U.tab;return}
+  const t=document.createElement('template');t.innerHTML=h;kids(sc,t.content);
+};
+let fresh=true,enteredAt=0;
+/* play a small motion on an element without forcing the page to be measured */
+U.play=function(el,frames,ms,ease){if(el&&el.animate&&!calm())try{el.animate(frames,{duration:ms||240,easing:ease||'cubic-bezier(.2,.9,.2,1)'})}catch(e){}};
 const TABS=['home','armory','path','health','forge'];
 U.render=function(anim){
   F.applyTheme();
   /* a plain re-render (after logging something) must not replay the whole entrance; only tab switches and boot do */
-  $('#screen').classList.toggle('quiet',!anim);
+  fresh=!!anim;if(anim)enteredAt=Date.now();
+  const entering=Date.now()-enteredAt<700;   /* a sync that lands while the screen is still arriving must not cut its entrance short */
+  $('#screen').classList.toggle('quiet',!entering);$('#screen').classList.toggle('in',entering);
   /* the Health and Hunter screens fill the space above the dock and only scroll if a large system font needs it */
   $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory'||U.tab==='forge');$('#screen').classList.toggle('tdx',U.tab==='home');$('#screen').classList.toggle('jnx',U.tab==='path');
   const v=U.views[U.tab];if(v)v();
@@ -181,7 +227,8 @@ U.render=function(anim){
   U.dockDots(dots);
   const sb=$('#sndBtn');sb.innerHTML=E.cfg().sound?IC.on:IC.off;sb.className=E.cfg().sound?'':'off';
   const sc=$('#screen');
-  if(anim){sc.classList.remove('in');void sc.offsetWidth;sc.classList.add('in')}
+  if(anim)U.play(sc,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],200);
+  fresh=false;
 };
 const DOTS={armory:['New gear. Open it.'],path:['Your weekly report is ready. Open it.'],forge:['Something is waiting in Settings. Open it.']};
 U.dockDots=function(dots){
@@ -199,7 +246,7 @@ U.act.dkdot=function(t){
     else if(U.update&&U.update.url)window.open(U.update.url,'_blank','noopener');
   }
 };
-U.act.tab=function(v){if(v===U.tab)return;U.tab=v;F.play('nav');F.vib(8);U.render(true);$('#screen').scrollTop=0};
+U.act.tab=function(v){if(v===U.tab)return;$('#screen').scrollTop=0;U.tab=v;F.play('nav');F.vib(8);U.render(true)};   /* scrolled back first: asking after the redraw would make the browser lay the page out twice */
 U.act.sound=function(){
   const c=E.cfg();c.sound=!c.sound;E.save();
   if(c.sound){F.unlock();F.play('pick')}
@@ -362,6 +409,9 @@ U.boot=function(){
   const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{})};
   hAuto();document.addEventListener('visibilitychange',()=>{if(!document.hidden)hAuto()});
   if(HS.widget)HS.widget.start();
+  /* what the first tap would otherwise wait for: the sound engine and the long sums, done while nothing is happening */
+  const idle=window.requestIdleCallback||(f=>setTimeout(f,300));
+  setTimeout(()=>{[()=>F.warm&&F.warm(),()=>E.gateAhead(),()=>E.weekdayOdds(),()=>E.works(),()=>E.muscles()].forEach(f=>idle(()=>{try{f()}catch(e){}}))},1600);
   if(E.unreadable)setTimeout(()=>U.sys(E.recovered?'Your saved data could not be read, so yesterday\u2019s automatic copy was restored. The unreadable text is kept aside.':'Your saved data could not be read. The text is kept aside and nothing was overwritten. In Settings, Backup and data, \u201cRestore yesterday\u2019s automatic copy\u201d may help.','bad'),900);
   if(sw.length){
     const missed=sw.filter(x=>!x.pass).length,pass=sw.filter(x=>x.pass).length;

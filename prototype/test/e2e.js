@@ -7,6 +7,9 @@ const out = process.argv[2] || '/tmp/';
 const url = process.env.HS_URL || ('file://' + path.resolve(__dirname, '..', 'index.html'));
 const seedSrc = require('./seed.js').src;
 const TODAY = '2026-10-05';
+/* E2E_PART=2/4 runs one of four independent parts, so the suite can run in parallel (test/all.sh and the CI matrix do); without it everything runs */
+const PART = +String(process.env.E2E_PART || '0').split('/')[0];
+const part = n => !PART || PART === n;
 let failed = 0, passed = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (c) passed++; else failed++; };
 const S = pg => pg.evaluate(() => JSON.parse(JSON.stringify(HS.E.S())));
@@ -31,6 +34,7 @@ const pin = (iso) => {
     return pg;
   };
   const clr = pg => pg.evaluate(() => { HS.ui.clearCele(); document.getElementById('sys').className = ''; });
+  if (part(1)) {
   const pg = await mk();
   await pg.goto(url); await pg.waitForTimeout(900);
 
@@ -162,6 +166,7 @@ const pin = (iso) => {
   }
   await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => HS.E.rehabProgress().done) === 15, 'all 15 rehab moves are ticked after the guided session');
+  await clr(pg);   /* the last move can bring a level-up card, which covers the button until it is tapped away */
   await pg.click('[data-a="rehabFinish"]'); await pg.waitForTimeout(600);
   s = await S(pg);
   ok(s.days[TODAY].reh.done === true, 'rehab quest is cleared at 80% or more'); await clr(pg);
@@ -242,7 +247,7 @@ const pin = (iso) => {
   await pg.screenshot({ path: out + 'b4-path.png' });
   const JX = await pg.evaluate(() => ({ chart: !!document.querySelector('.jchartc svg'), plan: !!document.querySelector('.jplan'), rail: !!document.querySelector('.jn-rail[data-a="campaign"], [data-a="campaign"] .jn-rail, [data-a="campaign"]'), hero: !!document.querySelector('#trendNum'),
     rings: document.querySelectorAll('.jn-week .jx-d').length, links: document.querySelectorAll('.jn-links button').length, text: document.querySelector('#screen').textContent }));
-  ok(JX.chart && JX.plan && JX.rail && JX.hero && JX.rings === 7 && JX.links === 2, 'the journey keeps the weight chart, adds the gates as one rail, this week (seven day rings) and two plain links ' + JSON.stringify({ chart: JX.chart, plan: JX.plan, rail: JX.rail, hero: JX.hero, rings: JX.rings, links: JX.links }));
+  ok(JX.chart && JX.plan && JX.rail && JX.hero && JX.rings === 7 && JX.links === 3, 'the journey keeps the weight chart, adds the gates as one rail, this week (seven day rings) and three plain links ' + JSON.stringify({ chart: JX.chart, plan: JX.plan, rail: JX.rail, hero: JX.hero, rings: JX.rings, links: JX.links }));
   ok(await pg.evaluate(() => { const sp = HS.E.sparkStates().map; return [...document.querySelectorAll('.jn-week .jx-d')].every((el, i) => { const k = HS.E.weekDays()[i]; return el.classList.contains(k.state) && (sp[k.k] ? sp[k.k] === k.state : true); }); }), 'the week rings show the same verdict as the streak for each day');
   ok(!/Samsung|Real burn|learning|Rough|Solid/.test(JX.text), 'the Journey has no Samsung Health or Real burn section and no confidence word');
   await pg.evaluate(() => HS.ui.healthSheet()); await pg.waitForTimeout(500);
@@ -272,7 +277,7 @@ const pin = (iso) => {
 
   /* ---------- forge: customise ---------- */
   await pg.evaluate(() => HS.ui.act.tab('forge')); await pg.waitForTimeout(700);
-  const ST = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: document.querySelectorAll('.st .mn-row').length, head: !!document.querySelector('.st-head'), foot: /Habit Sync 0\.11/.test((document.querySelector('.st-foot') || {}).textContent || ''), icons: [...document.querySelectorAll('.st .mn-row svg, .st .mn-row img')].filter(x => !x.closest('.chev')).length, fit: sc.scrollHeight - sc.clientHeight }; });
+  const ST = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: document.querySelectorAll('.st .mn-row').length, head: !!document.querySelector('.st-head'), foot: /Habit Sync 0\.12/.test((document.querySelector('.st-foot') || {}).textContent || ''), icons: [...document.querySelectorAll('.st .mn-row svg, .st .mn-row img')].filter(x => !x.closest('.chev')).length, fit: sc.scrollHeight - sc.clientHeight }; });
   ok(ST.rows === 7 && ST.head && ST.foot && ST.icons === 0 && ST.fit <= 1, 'Settings is seven plain rows with no icons that fit the screen ' + JSON.stringify(ST));
   await pg.screenshot({ path: out + 'b5a-settings.png' });
   await pg.click('[data-a="more"]'); await pg.waitForTimeout(500);
@@ -608,8 +613,9 @@ const pin = (iso) => {
   await cb.evaluate(() => { window.__clipOk = true; HS.ui.act.bkCopy(); }); await cb.waitForTimeout(400);
   ok(await cb.evaluate(() => HS.E.S().lastBackup > 0 && /Copied to the clipboard/.test(document.querySelector('#bkMsg').textContent)), 'a real copy counts as a backup');
 
+  }
   /* ---------- review fixes: rules that gave wrong results ---------- */
-  {
+  if (part(2)) {
     const rp = await mk(() => {
       /* count the timers that are alive, to catch one that never stops */
       const live = new Set(), si = window.setInterval, ci = window.clearInterval;
@@ -760,7 +766,7 @@ const pin = (iso) => {
     ok(rp.errs.length === 0, 'no console errors in the rules checks ' + JSON.stringify(rp.errs));
   }
 
-  {
+  if (part(2)) {
     /* the rest pass belongs to the week of the missed day, and a Chill day is settled for good */
     const mkSave = strict => `() => { const st = { v: 5, cfg: { name: 'X', strict: '${strict}' }, welcomed: true, start: '2026-09-20', aura: 500, weights: {}, cycles: [{ a: '2026-10-04', i: 0 }], cycle: { a: '2026-10-04', i: 0 }, days: {}, swept: { '2026-10-02': 1, '2026-10-03': 1 } }; if (!localStorage.getItem('habitsync.proto.v4')) localStorage.setItem('habitsync.proto.v4', JSON.stringify(st)); }`;
     const pp = await mk(eval(mkSave('standard')));
@@ -775,7 +781,7 @@ const pin = (iso) => {
     ok(CH.n === 0 && CH.aura === 500 && !CH.fat && CH.sw >= 3, 'switching from Chill to Standard never punishes the days that passed under Chill');
   }
 
-  {
+  if (part(4)) {
     const dst = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
     await dst.addInitScript(pin, '2026-03-08T12:20:00');
     const dp = await dst.newPage(); dp.errs = [];
@@ -786,7 +792,7 @@ const pin = (iso) => {
     await dst.close();
   }
 
-  {
+  if (part(3)) {
     const ha = await mk(() => {
       window.__q = 0;
       window.Capacitor = { isNativePlatform: () => true, Plugins: { Health: {
@@ -801,7 +807,7 @@ const pin = (iso) => {
     ok(ha.errs.length === 0, 'no console errors with the automatic Samsung Health refresh ' + JSON.stringify(ha.errs));
   }
 
-  {
+  if (part(3)) {
     /* the phone's Back button must close a sheet, never leave the app, even when a sheet opens right as the delayed Back fires */
     const bad = [];
     for (let gap = 116; gap <= 130; gap += 2) {
@@ -823,7 +829,7 @@ const pin = (iso) => {
     ok(bad.length === 0, 'Back closes a sheet that opened at any moment around the delayed Back ' + JSON.stringify(bad));
   }
 
-  {
+  if (part(2)) {
     /* a backup copied as text (the only option inside embedded viewers) can be pasted into another copy of the app */
     const cp1 = await mk();
     await cp1.goto(url); await cp1.waitForTimeout(700);
@@ -847,7 +853,7 @@ const pin = (iso) => {
   }
 
   /* ---------- second review: regressions and edge cases ---------- */
-  {
+  if (part(4)) {
     /* an older save with a single training anchor keeps its week (the first fix once reset it to Push) */
     const lc = await mk(() => { const st = { v: 5, cfg: { name: 'X' }, welcomed: true, start: '2026-09-20', aura: 500, cycle: { a: '2026-09-28', i: 1 }, days: {}, swept: { '2026-10-02': 1, '2026-10-03': 1, '2026-10-04': 1 } }; if (!localStorage.getItem('habitsync.proto.v4')) localStorage.setItem('habitsync.proto.v4', JSON.stringify(st)); });
     await lc.goto(url); await lc.waitForTimeout(900);
@@ -857,7 +863,7 @@ const pin = (iso) => {
     ok(im === 'Legs', 'a backup file written before the cycle anchors existed restores its training week');
     ok(lc.errs.length === 0, 'no console errors ' + JSON.stringify(lc.errs));
   }
-  {
+  if (part(4)) {
     const qa = await mk();
     await qa.goto(url); await qa.waitForTimeout(800);
     await qa.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.closeSheet(); });
@@ -875,7 +881,7 @@ const pin = (iso) => {
     ok(Math.abs(QB.a - 350) <= 10 && Math.abs(QB.db - 350) <= 10, 'a bare number after a custom food is kcal every time, not grams the second time (' + QB.a + ', +' + QB.db + ')');
     ok(QB.c === 0 && /Add a name/.test(QB.t1) && /Add a name/.test(QB.t2) && QB.d === 0 && /zero/.test(QB.t3), 'a missing name or a zero amount is refused with a reason');
   }
-  {
+  if (part(2)) {
     const zs = await mk(() => {
       window.Capacitor = { isNativePlatform: () => true, Plugins: { Health: {
         isAvailable: async () => ({ available: true }), requestAuthorization: async o => ({ readAuthorized: o.read }),
@@ -887,7 +893,7 @@ const pin = (iso) => {
     const zr = await zs.evaluate(() => { const d = HS.E.day(), S = HS.E.S(); return { steps: d.steps, h: d.hSteps, ids: HS.E.bonusToday().map(b => b.id).join(), claimed: Object.keys(S.claimed).filter(k => /^bonus:/.test(k)).length, goal: HS.E.goalHave({ id: 'g_steps' }) }; });
     ok(zr.h === 0 && !zr.steps && zr.claimed === 0 && zr.goal === 0, 'a Samsung sync that reads 0 steps does not count as a logged day (' + zr.ids + ')');
   }
-  {
+  if (part(4)) {
     const wq = await mk();
     await wq.goto(url); await wq.waitForTimeout(800);
     await wq.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.weighSheet(); }); await wq.waitForTimeout(500);
@@ -901,7 +907,7 @@ const pin = (iso) => {
     const nl = await wq.evaluate(() => { HS.E.S().welcomed = true; const n = HS.E.S(); n.cfg.name = 'WWWWWWWWWWWWWW'; HS.ui.tab = 'home'; HS.ui.render(true); const who = document.querySelector('.td-id b').getBoundingClientRect(), chip = document.querySelector('#skCard').getBoundingClientRect(); return who.right <= chip.left + 1; });
     ok(nl, 'a 14-letter wide name stays clear of the streak chip');
   }
-  {
+  if (part(3)) {
     const bf = await mk();
     await bf.goto(url); await bf.waitForTimeout(800);
     const BF = await bf.evaluate(() => {
@@ -916,7 +922,7 @@ const pin = (iso) => {
     });
     ok(BF.ids1 === BF.ids2 && BF.ticked, 'the three bonus quests are frozen for the day: a later check-in cannot swap one you already ticked');
   }
-  {
+  if (part(3)) {
     const ro = await mk(null, '2026-10-05T23:40:00');
     await ro.goto(url); await ro.waitForTimeout(900);
     await ro.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.E.S().start = HS.E.addDays(HS.E.dkey(), -3); HS.ui.rehabSheet('today'); }); await ro.waitForTimeout(400);
@@ -924,7 +930,7 @@ const pin = (iso) => {
     const RO = await ro.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); const closed = !HS.ui.sh && !document.querySelector('#sheet').classList.contains('on'); let thrown = ''; try { HS.ui.rehabSheet('today'); HS.ui.act.rguide(); HS.ui.closeSheet(); } catch (e) { thrown = e.message; } return { closed: closed, day: HS.E.dkey(), thrown: thrown }; });
     ok(RO.closed && RO.day === '2026-10-06' && RO.thrown === '', 'a sheet left open overnight is closed when the new day starts, and rehab opens cleanly');
   }
-  {
+  if (part(4)) {
     const sc = await mk();
     await sc.goto(url); await sc.waitForTimeout(800);
     const SC = await sc.evaluate(() => {
@@ -947,7 +953,7 @@ const pin = (iso) => {
     });
     ok(CH.n === 2 && CH.aura, 'a second tap on the chest does not replay the reveal (' + CH.n + ' cards)');
   }
-  {
+  if (part(2)) {
     const rm = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     await rm.addInitScript(pin, '2026-10-05T12:30:00');
     const rp2 = await rm.newPage(); rp2.errs = [];
@@ -957,7 +963,7 @@ const pin = (iso) => {
     ok(/^✓\|/.test(RM) && !/[1-9]/.test(RM.split('|')[1].replace(/0\.?0*s/g, '0')), 'with "remove animations" on, the check-in tick is still drawn and the rings do not animate (' + RM + ')');
     await rm.close();
   }
-  {
+  if (part(3)) {
     const pc = await mk();
     await pc.goto(url); await pc.waitForTimeout(800);
     const PC = await pc.evaluate(() => {
@@ -969,7 +975,7 @@ const pin = (iso) => {
     });
     ok(PC.n > 10 && PC.inside, 'the plan chart keeps every weigh-in inside the frame when the weight goes up');
   }
-  {
+  if (part(2)) {
     const nq = await mk(() => {
       window.__order = [];
       window.Capacitor = { isNativePlatform: () => true, Plugins: { LocalNotifications: {
@@ -986,7 +992,7 @@ const pin = (iso) => {
     ok(NQ.length >= 2 && NQ[0][0] === 'schedule' && NQ[0][1].length > 30 && NQ[1][0] === 'cancel' && NQ[1][1].join() === '5,6', 'reminders are scheduled first and only the stale ones are cancelled afterwards, so the phone is never left with none');
   }
 
-  {
+  if (part(3)) {
     /* third review: a first install after midnight, silent gates, a slider after the day changed */
     const nf = await mk(null, '2026-10-06T01:00:00');
     await nf.goto(url); await nf.waitForTimeout(900);
@@ -1030,7 +1036,7 @@ const pin = (iso) => {
 
 
   /* ---------- the training rotation: Push, Pull, Legs, Rest by what you finish, not by the weekday ---------- */
-  {
+  if (part(2)) {
     const rt = await mk();
     await rt.goto(url); await rt.waitForTimeout(800);
     const RO = await rt.evaluate(() => {
@@ -1066,7 +1072,7 @@ const pin = (iso) => {
   }
 
   /* ---------- rest-day cardio: typed minutes and distance, speed and calories worked out, yesterday ---------- */
-  {
+  if (part(2)) {
     const cd = await mk();
     await cd.goto(url); await cd.waitForTimeout(800);
     await cd.evaluate(() => { const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-20); S.rot = { i: 3, from: E.dkey() }; E.day(E.keyOffset(-1)).plan = 'Rest'; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); });
@@ -1108,7 +1114,7 @@ const pin = (iso) => {
   }
 
   /* ---------- the daily spark and its two free days ---------- */
-  {
+  if (part(3)) {
     const sp = await mk();
     await sp.goto(url); await sp.waitForTimeout(800);
     const SP = await sp.evaluate(() => {
@@ -1139,7 +1145,7 @@ const pin = (iso) => {
   }
 
   /* ---------- rehab: one-sided moves are counted per side ---------- */
-  {
+  if (part(4)) {
     const rh = await mk();
     await rh.goto(url); await rh.waitForTimeout(800);
     await rh.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.rehabSheet('today'); }); await rh.waitForTimeout(600);
@@ -1158,7 +1164,7 @@ const pin = (iso) => {
   }
 
   /* ---------- nutrition: protein backup, food facts, the label form ---------- */
-  {
+  if (part(3)) {
     const nu = await mk(null, '2026-10-05T20:30:00');
     await nu.goto(url); await nu.waitForTimeout(800);
     const NU = await nu.evaluate(() => {
@@ -1178,74 +1184,82 @@ const pin = (iso) => {
   }
 
   /* ---------- home-screen widgets: the app draws a short loop of pictures per widget and mood and hands them to Android ---------- */
-  {
+  if (part(4)) {
     const wp = await mk(() => {
-      window.__w = { updates: [], pending: 500, asked: 0 };
+      window.__w = { updates: [], pending: 500, have: [] };
       window.Capacitor = { isNativePlatform: () => true, Plugins: { HabitWidget: {
-        sizes: async () => { window.__w.asked++; return { density: 2.5, budget: 8e6, widgets: [{ id: 11, kind: 'streak', w: 158, h: 158 }, { id: 12, kind: 'week', w: 320, h: 78 }, { id: 13, kind: 'today', w: 320, h: 158 }] }; },
-        update: async o => { window.__w.updates.push(o); },
+        sizes: async () => ({ density: 2.5, budget: 8e6, have: window.__w.have.slice(), widgets: [{ id: 11, kind: 'streak', w: 158, h: 158 }, { id: 12, kind: 'week', w: 320, h: 78 }, { id: 13, kind: 'today', w: 320, h: 158 }, { id: 14, kind: 'ahead', w: 320, h: 158 }] }),
+        update: async o => { window.__w.updates.push(o); (o.images || []).forEach(i => { if (window.__w.have.indexOf(i.name) < 0) window.__w.have.push(i.name); }); },
         consume: async () => { const p = window.__w.pending; window.__w.pending = 0; return { water: p }; } } } };
       localStorage.setItem('habitsync.proto.v4', JSON.stringify({ v: 5, cfg: { name: 'X' }, welcomed: true, aura: 5 }));
     });
-    await wp.goto(url); await wp.waitForTimeout(6000);
+    await wp.goto(url); await wp.waitForFunction(() => window.__w.updates.some(u => u.commit), null, { timeout: 20000 }).catch(() => {});
     const W = await wp.evaluate(async () => {
-      const ups = window.__w.updates, commits = ups.map((u, i) => u.commit ? i : -1).filter(i => i >= 0), ci = commits[0];
-      const first = ups.slice(0, ci + 1), imgs = [].concat(...first.map(u => u.images || [])), head = first[first.length - 1] || {};
-      const dim = src => new Promise(r => { const im = new Image(); im.onload = () => r([im.naturalWidth, im.naturalHeight]); im.onerror = () => r([0, 0]); im.src = src; });
-      const sizes = {};
-      for (const i of imgs) if (i.frame === 0 && !sizes[i.id]) sizes[i.id] = await dim('data:image/' + (atob(i.png.slice(0, 8)).indexOf('RIFF') === 0 ? 'webp' : 'png') + ';base64,' + i.png);
-      const per = {}; imgs.forEach(i => { const k = i.id + '/' + i.mood; per[k] = (per[k] || 0) + 1; });
-      return { n: ups.length, commits: commits.length, lastIsCommit: ups.length ? !!ups[ups.length - 1].commit : false, day: head.day, ds: head.dayStart, frames: head.frames, moods: head.moods, mood: head.mood,
-        tl: (() => { try { return JSON.parse(head.timeline); } catch (e) { return null; } })(), per, sizes, ids: [...new Set(imgs.map(i => i.id))], water: HS.E.day().water, pending: window.__w.pending,
-        perCall: Math.max(...first.map(u => (u.images || []).length)), A: HS.widgetArt.FRAMES };
+      const ups = window.__w.updates, ci = ups.findIndex(u => u.commit), first = ups.slice(0, ci + 1), imgs = [].concat(...first.map(u => u.images || [])), head = first[first.length - 1] || {};
+      const dim = i => new Promise(r => { const im = new Image(); im.onload = () => r([im.naturalWidth, im.naturalHeight]); im.onerror = () => r([0, 0]); im.src = 'data:image/' + (atob(i.png.slice(0, 8)).indexOf('RIFF') === 0 ? 'webp' : 'png') + ';base64,' + i.png; });
+      const pics = {}; for (const i of imgs) pics[i.name] = await dim(i);
+      const sc = (head.scenes || []).map(s => ({ id: s.id, mood: s.mood, o: JSON.parse(s.json) }));
+      return { n: ups.length, day: head.day, ds: head.dayStart, moods: head.moods, mood: head.mood, tl: (() => { try { return JSON.parse(head.timeline); } catch (e) { return null; } })(), pics, sc,
+        water: HS.E.day().water, pending: window.__w.pending, perCall: Math.max(...first.map(u => (u.images || []).length)), motions: Object.keys(HS.widgetArt.MOTION), badName: imgs.filter(i => !/^[a-z0-9_.]{1,80}$/.test(i.name)).map(i => i.name) };
     });
-    ok(W.n >= 1 && W.commits >= 1 && W.day === '2026-10-05' && W.ds === 3, 'the app sends the day and a commit that applies the pictures (' + W.n + ' calls)');
-    ok(JSON.stringify(W.ids) === '[11,12,13]', 'there are pictures for each widget that is on the home screen ' + JSON.stringify(W.ids));
-    ok(W.frames === W.A && Object.keys(W.per).length >= 3 && Object.values(W.per).every(c => c === W.frames), 'every widget gets a full loop of ' + W.A + ' pictures for each mood ' + JSON.stringify(W.per));
-    ok(Array.isArray(W.moods) && W.moods.includes(W.mood) && Array.isArray(W.tl) && W.tl.length >= 1 && W.tl[0].mood === W.mood && W.tl.every(x => x.at > 0), 'the mood timeline says which loop to play and when it changes ' + JSON.stringify(W.tl));
+    ok(W.n >= 1 && W.day === '2026-10-05' && W.ds === 3, 'the app sends the day and a commit that applies the pictures (' + W.n + ' calls)');
+    ok(JSON.stringify([...new Set(W.sc.map(s => s.id))]) === '[11,12,13,14]' && W.sc.length === 4 * W.moods.length, 'there is a scene for each of the four widgets and each mood still to come (' + W.sc.length + ')');
+    ok(W.sc.every(s => W.pics[s.o.base] && s.o.layers.length >= 1 && s.o.layers.every(l => W.pics[l.p] && W.motions.includes(l.m))), 'every scene has its still picture, and every layer a picture and a motion Android knows');
+    ok(W.sc.every(s => s.o.layers.every(l => l.x >= 0 && l.y >= 0 && l.x + l.w <= s.o.w + .1 && l.y + l.h <= s.o.h + .1)), 'every layer lies inside its widget');
+    ok(W.sc.every(s => { const b = W.pics[s.o.base]; return Math.abs(b[0] - s.o.w * s.o.s) <= 1 && Math.abs(b[1] - s.o.h * s.o.s) <= 1 && s.o.s >= 2.4; }), 'the still pictures are as sharp as the screen');
+    ok(!W.badName.length, 'picture names are safe file names ' + W.badName.join());
+    ok(Array.isArray(W.moods) && W.moods.includes(W.mood) && Array.isArray(W.tl) && W.tl.length >= 1 && W.tl[0].mood === W.mood && W.tl.every(x => x.at > 0), 'the mood timeline says which scene to show and when it changes ' + JSON.stringify(W.tl));
     ok(W.perCall <= 6, 'pictures travel in small chunks, not one huge message (' + W.perCall + ' at most)');
-    const ratio = [11, 12, 13].map(i => W.sizes[i] ? Math.round(W.sizes[i][0] / W.sizes[i][1] * 100) / 100 : 0);
-    ok(W.sizes[11] && W.sizes[11][0] > 200 && W.sizes[13][0] > 300, 'the pictures decode at a sharp size ' + JSON.stringify(W.sizes));
-    ok(Math.abs(ratio[0] - 1) < .03 && Math.abs(ratio[1] - 320 / 78) < .08 && Math.abs(ratio[2] - 320 / 158) < .06, 'each picture has the proportions of its widget ' + JSON.stringify(ratio));
-    const mem = [11, 12, 13].map(i => W.sizes[i][0] * W.sizes[i][1] * 4 * W.frames);
-    ok(mem.every(m => m <= 8e6 * 1.02), 'one loop stays inside the memory Android allows a widget update (' + mem.map(m => (m / 1e6).toFixed(1) + ' MB').join(', ') + ')');
+    const mem = W.sc.map(s => [s.o.base].concat(s.o.layers.map(l => l.p)).reduce((a, n) => a + W.pics[n][0] * W.pics[n][1] * 4, 0));
+    ok(Math.max(...mem) <= 8e6, 'one widget stays inside the memory Android allows an update (' + (Math.max(...mem) / 1e6).toFixed(1) + ' MB at most)');
     ok(W.water === 500 && W.pending === 0, 'water poured from the widget while the app was closed is added when the app opens (' + W.water + ' ml)');
-    ok(await wp.evaluate(async () => { const before = window.__w.updates.length; HS.E.addWater(250); await new Promise(r => setTimeout(r, 6000)); return window.__w.updates.length > before; }), 'the widgets are redrawn after the app saves something');
+    await wp.waitForTimeout(2500);
+    const W2 = await wp.evaluate(async () => {
+      const from = window.__w.updates.length; HS.E.addWater(250); const t0 = Date.now();
+      while (Date.now() - t0 < 12000 && !window.__w.updates.slice(from).some(u => u.commit)) await new Promise(r => setTimeout(r, 100));
+      const names = [].concat(...window.__w.updates.slice(from).map(u => (u.images || []).map(i => i.name))); return { commit: window.__w.updates.slice(from).some(u => u.commit), names };
+    });
+    ok(W2.commit, 'the widgets are redrawn after the app saves something');
+    ok(W2.names.length >= 1 && !W2.names.some(n => /_(body|eyes|glow|bits)/.test(n)), 'a glass of water sends only what changed, never the figure again (' + W2.names.length + ' pictures)');
     ok(wp.errs.length === 0, 'no console errors with the widget bridge ' + JSON.stringify(wp.errs));
   }
 
   /* ---------- the mark and the widget art: every mood, every widget, every frame ---------- */
-  {
+  if (part(3)) {
     const bp = await mk(); await bp.goto(url); await bp.waitForTimeout(1200);
     const R = await bp.evaluate(async () => {
       await document.fonts.ready;
       const A = HS.widgetArt, B = HS.brand, E = HS.E, out = { errs: [], drawn: 0, empty: 0, moods: E.MOOD_ORDER.length, same: 0, moving: false, marks: new Set(), markEmpty: 0, sizeOk: true };
       const px = cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let a = 0, sum = 0; for (let i = 3; i < d.length; i += 4 * 7) { a += d[i] > 200 ? 1 : 0; sum += d[i - 1]; } return { opaque: a, sum: sum }; };
-      const dims = { streak: [158, 158], week: [320, 78], today: [320, 158] }; out.frames = A.FRAMES;
-      for (const k of Object.keys(dims)) for (const m of E.MOOD_ORDER) {
-        const d = A.sample(m); d.lit = m === 'lit';
-        let prev = null;
-        for (let f = 0; f < A.FRAMES; f++) {
-          try { const cv = A.draw(k, dims[k][0], dims[k][1], 2, d, m, f / A.FRAMES); out.drawn++; if (cv.width !== dims[k][0] * 2 || cv.height !== dims[k][1] * 2) out.sizeOk = false; const p = px(cv); if (p.opaque < 200) out.empty++; if (prev !== null && p.sum !== prev) out.moving = true; prev = p.sum; }
-          catch (e) { out.errs.push(k + '/' + m + '/' + f + ': ' + e.message); }
-        }
+      const dims = { streak: [158, 158], week: [320, 78], today: [320, 158], ahead: [320, 158] };
+      for (const k of A.KINDS) for (const m of E.MOOD_ORDER) {
+        const d = A.sample(m); d.lit = m === 'lit'; let prev = null;
+        try {
+          const sc = A.scene(k, dims[k][0], dims[k][1], 2, d, m);
+          for (const ms of [null, 0, 900, 2100, 3390]) {
+            const cv = A.still(sc, ms), p = px(cv); out.drawn++;
+            if (cv.width !== dims[k][0] * 2 || cv.height !== dims[k][1] * 2) out.sizeOk = false;
+            if (p.opaque < 200) out.empty++; if (prev !== null && p.sum !== prev) out.moving = true; prev = p.sum;
+          }
+          sc.layers.forEach(l => { if (px(l.cv).sum === 0) out.errs.push(k + '/' + m + '/' + l.m + ' is empty'); });
+        } catch (e) { out.errs.push(k + '/' + m + ': ' + e.message); }
       }
       for (const m of E.MOOD_ORDER) { try { const u = B.url(96, m); out.marks.add(u); const cv = B.canvas(96, m); if (px(cv).opaque < 100) out.markEmpty++; } catch (e) { out.errs.push('mark ' + m + ': ' + e.message); } }
       out.markN = out.marks.size; delete out.marks; out.loaded = B.loaded === true;
-      const bl = A.draw('today', 320, 158, 2, A.blank(), 'calm', 0); out.blank = px(bl).opaque > 200;
+      const bl = A.draw('today', 320, 158, 2, A.blank(), 'calm'); out.blank = px(bl).opaque > 200;
       const sv = HS.E.migrate({ v: 5, cfg: { nudgeSound: 'bogus' } }); out.sound = sv.cfg.nudgeSound; out.sound2 = HS.E.migrate({ v: 5, cfg: { nudgeSound: 'taiko' } }).cfg.nudgeSound; out.sound3 = HS.E.blank().cfg.nudgeSound;
       return out;
     });
-    ok(R.errs.length === 0 && R.drawn === 3 * R.moods * R.frames, 'every widget draws in every mood and every frame without an error (' + R.drawn + ' pictures) ' + JSON.stringify(R.errs.slice(0, 2)));
+    ok(R.errs.length === 0 && R.drawn === 4 * R.moods * 5, 'every widget draws in every mood and at every moment without an error (' + R.drawn + ' pictures) ' + JSON.stringify(R.errs.slice(0, 2)));
     ok(R.empty === 0 && R.sizeOk && R.blank, 'no picture is empty, each has its widget\'s size, and the empty one a new widget shows is drawn');
-    ok(R.moving, 'the frames of a loop are not all the same picture');
+    ok(R.moving, 'the layers move');
     ok(R.markN === 8 && R.markEmpty === 0 && R.loaded, 'the mark is drawn from the 3D sprites in eight different moods');
     ok(R.sound === 'system' && R.sound2 === 'taiko' && R.sound3 === 'system', 'the saved nudge sound is repaired when damaged and kept when valid (' + R.sound + ', ' + R.sound2 + ')');
     ok(bp.errs.length === 0, 'no console errors drawing the mark and widgets ' + JSON.stringify(bp.errs));
   }
 
   /* ---------- the owner's old backup (synthetic, same shape) loads into the new version ---------- */
-  {
+  if (part(2)) {
     const ob = await mk();
     await ob.goto(url); await ob.waitForTimeout(700);
     const OB = await ob.evaluate(() => {
@@ -1272,7 +1286,7 @@ const pin = (iso) => {
 
 
   /* ---------- review fixes: what the reviewers found in version 0.6 ---------- */
-  {
+  if (part(2)) {
     /* an older save loads at start: a custom food from the previous version (no nutrient columns) and an upgrade boot where the pointer and the days disagree */
     const up = await mk(() => {
       const st = { v: 5, cfg: { name: 'X' }, welcomed: true, start: '2026-09-20', aura: 500, cycle: { a: '2026-09-20', i: 0 }, cycles: [{ a: '2026-09-20', i: 0 }],
@@ -1291,7 +1305,7 @@ const pin = (iso) => {
     ok(UP.sess === 'Legs' && UP.plan3 === 'Legs' && UP.rot === 'Push' && UP.aura === 500, 'on an upgrade boot a finished day keeps its own session (Legs) and the rest day after it moves the rotation to Push, with no penalty (' + UP.sess + ', ' + UP.rot + ')');
     ok(up.errs.length === 0, 'no console errors on the upgrade boot ' + JSON.stringify(up.errs));
   }
-  {
+  if (part(3)) {
     const rv = await mk();
     await rv.goto(url); await rv.waitForTimeout(800);
     const RV = await rv.evaluate(() => {
@@ -1324,7 +1338,7 @@ const pin = (iso) => {
     ok(HW.floors === 15, 'floors climbed are read from the day\'s records and added up (' + HW.floors + ')');
     ok(HW.walk && HW.walk.min === 30 && HW.walk.kcal === 120 && HW.work && HW.work.min === 60 && HW.work.kcal === 250, 'a recorded walk is the walk and only the strength session is the workout ' + JSON.stringify([HW.walk, HW.work]));
   }
-  {
+  if (part(2)) {
     const ui = await mk();
     await ui.goto(url); await ui.waitForTimeout(800);
     await ui.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await ui.waitForTimeout(700);
@@ -1371,7 +1385,7 @@ const pin = (iso) => {
 
 
   /* ---------- one score: clearing the day tallies the same six pillars as the streak ---------- */
-  {
+  if (part(2)) {
     const sc = await mk();
     await sc.goto(url); await sc.waitForTimeout(800);
     const SCO = await sc.evaluate(() => {
@@ -1403,7 +1417,7 @@ const pin = (iso) => {
 
 
   /* ---------- choosing today's session and the place in the cycle ---------- */
-  {
+  if (part(4)) {
     const cy = await mk();
     await cy.goto(url); await cy.waitForTimeout(800);
     await cy.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.oldGymSheet(); }); await cy.waitForTimeout(500);
@@ -1427,7 +1441,7 @@ const pin = (iso) => {
   }
 
   /* ---------- the simpler Home, one clean task list, and no disclaimers anywhere ---------- */
-  {
+  if (part(4)) {
     const hm = await mk();
     await hm.goto(url); await hm.waitForTimeout(800);
     await hm.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await hm.waitForTimeout(800);
@@ -1439,7 +1453,7 @@ const pin = (iso) => {
         old: !!q('#taskCard') || !!q('.clearbar') || !!q('.bonusbox') || !!q('[data-a="goalsOpen"]'), over: document.documentElement.scrollWidth <= window.innerWidth };
     });
     ok(H.bar && !H.scene && !H.card && H.chipH <= 44 && H.goTop < 844 && H.hunter && H.rings === 3 && H.fit, 'Home opens with a slim top bar, a small streak chip, the hunter between three dials and the big button on one screen, no scrolling (button ends at ' + Math.round(H.goTop) + ' px, chip ' + Math.round(H.chipH) + ' px)');
-    ok(H.chips === 4 && H.same && H.minH >= 56 && H.over && !H.old, 'four chips (check-in, meals, protein even; the water bottle a little wider), no task list, no Clear the day bar, no bonus quests or weekly goals, and nothing wider than the screen ' + JSON.stringify(H));
+    ok(H.chips === 4 && H.same && H.minH >= 56 && H.over && !H.old, 'four chips (check-in, food, train even; the water bottle a little wider), no task list, no Clear the day bar, no bonus quests or weekly goals, and nothing wider than the screen ' + JSON.stringify(H));
     ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; document.querySelector('.td-chips [data-a="water"]').click(); return (HS.E.day().water || 0) === w0 + 250 && document.querySelector('#undoBar').classList.contains('on'); }), 'the water chip adds 250 ml and offers Undo');
     /* every window, read for caveats: the app stays plain */
     const BAD = /estimate|draft|not medical|medical advice|diagnos|accura|tentative|approximate|ask your doctor|IFCT|REPORT\.md|not a prescription|where the numbers|physio confirmed/i;
@@ -1463,7 +1477,7 @@ const pin = (iso) => {
 
 
   /* ---------- version 0.8: take it back, rings, sports and energy, food shortcuts, the December menu, the new food sheet ---------- */
-  {
+  if (part(4)) {
     const v8 = await mk();
     await v8.goto(url); await v8.waitForTimeout(800);
     await v8.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.tab = 'home'; HS.ui.render(true); }); await v8.waitForTimeout(600);
@@ -1573,7 +1587,7 @@ const pin = (iso) => {
   }
 
   /* ---------- version 0.9: the Health tab (micronutrients on one screen) and the Energy window ---------- */
-  {
+  if (part(3)) {
     const v9 = await mk();
     await v9.goto(url); await v9.waitForTimeout(800);
     await v9.evaluate(`(${seedSrc})(60)`);
@@ -1648,7 +1662,7 @@ const pin = (iso) => {
   }
 
   /* ---------- 0.9 round 1: meal switcher, one-tap mess plate, no dead end when ahead of the day ---------- */
-  {
+  if (part(3)) {
     const r1 = await mk();
     await r1.goto(url); await r1.waitForTimeout(800);
     await r1.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await r1.waitForTimeout(600);
@@ -1770,7 +1784,7 @@ const pin = (iso) => {
   }
 
   /* ---------- version 0.10: Today with three dials, one screen everywhere, the meal sheet in two modes, plain Energy, reminders that open the right screen ---------- */
-  {
+  if (part(4)) {
     const w = await mk();
     await w.goto(url); await w.waitForTimeout(800);
     await w.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await w.waitForTimeout(700);
@@ -1830,7 +1844,7 @@ const pin = (iso) => {
     await brandFit('More');
     await w.evaluate(() => HS.ui.closeSheet()); await w.waitForTimeout(200);
     /* safety: a red pain check turns recovery to rehab only */
-    await w.evaluate(() => { HS.ui.closeSheet(); const d = HS.E.day(); d.reh = { items: {}, day: 0, knee: 7, back: 0, sharp: false, done: false, n: 0, checked: true }; HS.E.save(); HS.ui.tab = 'home'; HS.ui.render(); }); await w.waitForTimeout(400);
+    await w.evaluate(() => { HS.ui.closeSheet(); const d = HS.E.day(); d.reh = { items: {}, day: 0, knee: 7, back: 0, sharp: false, done: false, n: 0, checked: true }; HS.E.save(); HS.ui.tab = 'home'; HS.ui.render(); }); await w.waitForTimeout(1000);
     ok(await w.evaluate(() => /Rehab only/.test(document.querySelector('[data-a="dial:rec"] small').textContent) && document.querySelector('[data-a="dial:rec"] .td-dn b').textContent <= 33), 'a red pain check turns Recovery red and says rehab only');
     await w.evaluate(() => { const d = HS.E.day(); d.reh = undefined; delete d.reh; HS.E.save(); });
     /* the meal sheet in two modes */
@@ -1865,7 +1879,7 @@ const pin = (iso) => {
   }
 
   /* ---------- version 0.10: Journey, weekly report, Health, Settings on one screen ---------- */
-  {
+  if (part(4)) {
     const j = await mk();
     await j.goto(url); await j.waitForTimeout(800);
     await j.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); const t = E.dkey(); for (let i = 0; i < 9; i++) { const k = E.addDays(t, -i), d = E.day(k); d.done = { breakfast: true, lunch: true, dinner: true }; d.items = [{ name: 'Chicken breast, cooked', g: 200, meal: 'lunch' }]; d.sleep = 6.5 + (i % 3) * .5; d.hAct = 350 + i * 40; d.pAward = i % 2 === 0; d.waterHit = i % 3 === 0; E.S().weights[k] = Math.round((84 + i * 0.1) * 10) / 10; } E.save(); HS.ui.tab = 'path'; HS.ui.render(true); }); await j.waitForTimeout(800);
@@ -1893,6 +1907,74 @@ const pin = (iso) => {
     ok(await j.evaluate(() => { const sh = document.querySelector('#sheet'); let m = 0; sh.querySelectorAll('*').forEach(e => { const cs = getComputedStyle(e); if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.scrollHeight - e.clientHeight > m) m = e.scrollHeight - e.clientHeight; }); return document.querySelectorAll('.mm-days button').length === 7 && m <= 12; }), 'the mess menu has seven day buttons and fits one screen');
     ok(j.errs.length === 0, 'no console errors in the Journey, report, Health and Settings checks ' + JSON.stringify(j.errs));
     await j.context().close();
+  }
+
+  /* ---------- 0.12: train at any hour, and look ahead ---------- */
+  if (part(3)) {
+    const t = await mk(null, '2026-10-05T08:00:00'); await t.setViewportSize({ width: 360, height: 640 });
+    await t.goto(url); await t.waitForTimeout(700);
+    await t.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; E.save(); HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(); }); await t.waitForTimeout(300);
+    ok(await t.evaluate(() => /BREAKFAST|SCALE/i.test(document.querySelector('.td-go').textContent) && !!document.querySelector('.td-chips .td-tr')), 'at 8:00 the big button asks for the morning, and a Train chip sits next to it');
+    await t.click('.td-chips .td-tr'); await t.waitForTimeout(450);
+    const sess = await t.evaluate(() => HS.ui.sh.sess);
+    await t.dblclick('[data-a="startLifts"]'); await t.waitForTimeout(700);
+    ok(await t.evaluate(() => { const g = HS.E.goingNow(); return !!g; }), 'Start begins ' + sess + ' at 8:00 in two taps, and an impatient double tap does not cancel it');
+    await t.evaluate(() => HS.ui.closeSheet()); await t.waitForTimeout(400);
+    const going = await t.evaluate(() => ({ go: document.querySelector('.td-go').textContent, tr: document.querySelector('.td-tr').className, done: Object.keys(HS.E.day().done || {}).length, wk: HS.E.day().workout || null }));
+    ok(new RegExp('finish ' + sess, 'i').test(going.go) && /\bgo\b/.test(going.tr) && !going.done && !going.wk, 'while training the big button is Finish ' + sess + ', and breakfast is still open ' + JSON.stringify(going));
+    await t.reload(); await t.waitForTimeout(700); await t.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); });
+    ok(await t.evaluate(() => !!HS.E.goingNow() && /finish/i.test(document.querySelector('.td-go').textContent)), 'a session under way survives closing the app');
+    await t.waitForTimeout(300);   /* taps outside a sheet are ignored for a quarter second after it closes */
+    await t.click('.td-go'); await t.waitForTimeout(450); await t.click('#shFoot .btn'); await t.waitForTimeout(700);
+    await t.evaluate(() => { HS.ui.clearCele(); HS.ui.closeSheet(); }); await t.waitForTimeout(500);
+    ok(await t.evaluate(() => HS.E.day().workout === 'done' && !HS.E.goingNow() && /BREAKFAST|SCALE|REHAB|COOL/i.test(document.querySelector('.td-go').textContent)), 'finishing counts the session, and the morning is offered again');
+    /* the way back */
+    await t.evaluate(() => { HS.E.reopenDay && HS.E.reopenDay(); HS.ui.clearCele(); HS.ui.closeSheet(); HS.ui.render(); HS.ui.act.gym ? HS.ui.act.gym() : HS.ui.gymSheet(); }); await t.waitForTimeout(400);
+    ok(t.errs.length === 0, 'no console errors in the morning session ' + JSON.stringify(t.errs)); await t.context().close();
+
+    /* the new sheets with nothing in the log and with six weeks in it, on the two small phones */
+    const a = await mk(); await a.setViewportSize({ width: 320, height: 568 }); await a.goto(url); await a.waitForTimeout(600);
+    const empty = await a.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; E.save(); const out = []; [['ahead'], ['muscles'], ['trends', 'recovery'], ['trends', 'works']].forEach(([n, x]) => { HS.ui.act[n](x); out.push(document.querySelector('#sheet').textContent); HS.ui.closeSheet(); }); return out.join(' '); });
+    ok(!/NaN|undefined|Infinity|estimate|confiden|accura/i.test(empty), 'Ahead, Muscles and Trends open on the first day without a broken number or a caveat');
+    await a.evaluate(() => { const E = HS.E, S = E.S(); S.start = E.keyOffset(-43); S.startW = 84; for (let i = 42; i >= 1; i--) { const k = E.keyOffset(-i); S.weights[k] = Math.round((84 - (42 - i) * .06 + (i % 3) * .2) * 10) / 10; S.days[k] = { items: [{ name: 'Boiled chicken', meal: 'lunch', g: i % 2 ? 300 : 90 }, { name: 'Plain rice', meal: 'lunch', g: 300 }], done: { breakfast: i % 2 === 1, lunch: true, dinner: true }, water: i % 2 ? 3200 : 900, weighed: true, sleep: 6 + (i % 4) / 2, hSteps: 5000 + (i % 5) * 2500, hAct: 250 + (i % 5) * 90, workout: i % 2 ? 'done' : null, sess: i % 2 ? ['Push', 'Pull', 'Legs'][i % 3] : null, reh: { items: {}, done: i % 2 === 1, checked: true, knee: 0, back: 0 } }; } E.day().sleep = 7.5; E.save(); HS.ui.render(); });
+    for (const [w, h] of [[320, 568], [360, 640]]) {
+      await a.setViewportSize({ width: w, height: h }); await a.waitForTimeout(200);
+      for (const [n, x] of [['ahead'], ['muscles'], ['trends', 'recovery'], ['trends', 'weight'], ['trends', 'works'], ['dial', 'rec'], ['dial', 'str'], ['dial', 'slp']]) {
+        await a.evaluate(([n, x]) => HS.ui.act[n](x), [n, x]); await a.waitForTimeout(420);
+        const o = await a.evaluate(() => { const sh = document.querySelector('#sheet'); let m = 0; sh.querySelectorAll('*').forEach(e => { const cs = getComputedStyle(e); if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.scrollHeight - e.clientHeight > m) m = e.scrollHeight - e.clientHeight; }); return { over: m, wide: sh.scrollWidth > sh.clientWidth + 1, bad: (/NaN|undefined|Infinity|estimate|confiden|accura/i.exec(sh.textContent) || [''])[0] }; });
+        ok(o.over <= 6 && !o.wide && !o.bad, (x || n) + ' sheet fits one screen at ' + w + 'x' + h + ' ' + JSON.stringify(o));
+        await a.evaluate(() => HS.ui.closeSheet()); await a.waitForTimeout(120);
+      }
+    }
+    ok(await a.evaluate(() => { const E = HS.E, g = E.gateAhead(), w = E.weightAhead(28), t = E.tomorrow(); return { g: !!g, w: !!w, t: !!(t && t.plan && t.plan.v > 0) }; }).then(x => x.g && x.w && x.t), 'with six weeks of log the next gate has a date, the weight a course and tomorrow a recovery');
+    ok(a.errs.length === 0, 'no console errors in the look-ahead sheets ' + JSON.stringify(a.errs)); await a.context().close();
+  }
+
+  /* ---------- 0.12: a watch that hands its numbers over a day late ---------- */
+  if (part(2)) {
+    const h = await mk(() => {
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Health: {
+        isAvailable: async () => ({ available: true }), requestAuthorization: async o => ({ readAuthorized: o.read }),
+        queryAggregated: async o => {
+          const st = new Date(o.startDate), day = (n, v) => ({ startDate: new Date(st.getTime() + n * 864e5).toISOString(), value: v });
+          if (o.bucket === 'hour') { const s = []; for (let d = 0; d < 14; d++) for (const [hr, v] of [[9, 500], [18, 3000]]) s.push({ startDate: new Date(st.getTime() + d * 864e5 + hr * 36e5).toISOString(), value: v }); return { samples: s }; }
+          if (new Date(o.endDate) - st > 2 * 864e5) return { samples: o.dataType === 'steps' ? [day(0, 100), day(1, 9100), day(2, 3000)] : [day(1, 520)] };
+          return { samples: [{ value: o.dataType === 'steps' ? 4000 : 200 }] };
+        },
+        readSamples: async o => { if (o.dataType !== 'sleep') return { samples: [] }; const e = new Date(o.endDate), n = new Date(e.getFullYear(), e.getMonth(), e.getDate() - 1, 6, 40); return { samples: [{ startDate: new Date(n.getTime() - 7 * 36e5).toISOString(), endDate: n.toISOString(), value: 420 }] }; },
+        queryWorkouts: async () => ({ workouts: [] }) } } };
+    });
+    await h.goto(url); await h.waitForTimeout(700);
+    const R = await h.evaluate(async () => {
+      const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-6);
+      S.days[E.keyOffset(-3)] = { items: [], done: {}, hSteps: 8000, steps: '8000' }; S.days[E.keyOffset(-2)] = { items: [], done: {}, hSteps: 2000, steps: '2000' }; S.days[E.keyOffset(-1)] = { items: [], done: {}, hSteps: 3000, steps: '5000' };
+      S.health.on = true; E.save(); const xp = S.aura; await HS.health.sync(); const y = S.days[E.keyOffset(-1)], v = S.days[E.keyOffset(-2)], u = S.days[E.keyOffset(-3)];
+      return { u: u.hSteps, v: v.hSteps, vs: v.steps, act: v.hAct, ys: y.steps, sl: y.hSleep, wake: y.wake, bed: y.bed, n: Object.keys(S.days).length, r: S.rhythm.n, late: S.rhythm.hours && S.rhythm.hours[18], paidLate: !!(v.stepsAward || y.stepsAward), err: xp };
+    });
+    ok(R.u === 8000 && R.v === 9100 && R.vs === '9100' && R.act === 520 && R.ys === '5000', 'late steps and calories fill in the last three days and never lower what is there ' + JSON.stringify(R));
+    ok(R.sl === 7 && R.wake === 400 && R.bed === 1420, 'a missing night is filled in with its bedtime and wake time');
+    ok(!R.paidLate && R.r >= 13 && R.late > .8, 'late numbers pay no XP, and the active hours of the day are learned');
+    ok(h.errs.length === 0, 'no console errors in the late sync ' + JSON.stringify(h.errs)); await h.context().close();
   }
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed');

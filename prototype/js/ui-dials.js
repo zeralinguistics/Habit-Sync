@@ -25,18 +25,21 @@ A.dial=function(kind){
   F.play('nav');
   U.sh={type:'dial',kind:kind};
   const W=E.whoop(),d=E.day(),rec=W.recovery,str=W.strain,sl=W.sleep;
-  let title,big,word,wcol,what,rows,todo,foot;
+  let title,big,word,wcol,what,rows,todo,foot,link='';
+  const lk=(a,t,v)=>`<button class="dl-lk" data-a="${a}">${t}<em>${esc(v||'')}</em>${IC.chev}</button>`;
   if(kind==='rec'){
     title='Recovery';big=rec.v==null?'–':rec.v+'%';word=rec.v==null?'Not known yet':zoneOf(rec);wcol=rec.v==null?'#a99bd6':ZONE[rec.zone];
-    what='How ready your body is for today, from last night’s sleep, how hard yesterday was, your pain check and, if your watch shares it, your resting heart rate. Habits you tick today do not change it.';
+    what='How ready your body is today, from last night’s sleep, how hard yesterday was, your pain check and your resting heart rate. Ticking habits does not change it.';
     rows=rec.parts?rec.parts.map(p=>row(p.t,Math.round(p.x*100)+'%',p.x,p.x>=.7?ZONE.green:p.x>=.4?ZONE.yellow:ZONE.red)).join(''):'<div class="dl-none">Add last night’s sleep and this fills in.</div>';
-    todo=W.todo;foot=rec.v==null?'<button class="btn" data-a="sleepSheet">Add last night’s sleep</button>':'<button class="btn ghost" data-a="close">Done</button>';
+    link=lk('trends:recovery','Four weeks','Trends');todo=W.todo;foot=rec.v==null?'<button class="btn" data-a="sleepSheet">Add last night’s sleep</button>':'<button class="btn ghost" data-a="close">Done</button>';
   }else if(kind==='str'){
     title='Strain';big=str.v.toFixed(1)+'<small> of 21</small>';word=str.zone==='allout'?'All out':str.zone==='high'?'High':str.zone==='moderate'?'Moderate':'Light';wcol=STR_C;
-    what='How hard your body has worked so far today, from 0 to 21. It climbs fast at first and slowly near the top, so a very hard day is rare. Your range for today comes from your recovery.';
+    what='How hard your body has worked so far today, from 0 to 21. Your range comes from your recovery.';
     const act=E.energyDay(d);
     rows=row('Active energy',fmt(str.kcal)+' kcal',Math.min(1,str.kcal/1200),STR_C)+row('Steps',d.hSteps||+d.steps?fmt(d.hSteps||+d.steps):'–',Math.min(1,(d.hSteps||+d.steps||0)/12000),STR_C)+row('Workout',d.workout==='done'?'Done':d.workout==='pain'?'Pain day':'Not yet',d.workout==='done'?1:0,STR_C)+(E.actMin(d)?row('Sport and walks',E.actMin(d)+' min',Math.min(1,E.actMin(d)/90),STR_C):'');
     todo=rec.v==null?'Add your sleep to get a range for today.':W.over?'You are past your range. A walk is fine, no more hard work.':str.v<W.band[0]?(W.done?'Your session is done. A walk is plenty.':W.off?'A light day: your rehab and a walk are enough.':W.rest?'A walk or a game is enough. Rest days stay easy.':'Room for '+(W.band[0]-str.v).toFixed(0)+' more. Your '+(d.sess||E.planFor())+' session is the way to use it.'):'You are in your range. Keep the rest of the day easy.';
+    const mu=E.muscles(),nf=Object.keys(mu).filter(m=>mu[m].fresh).length;
+    link=lk('muscles','Muscles',nf+' of '+Object.keys(mu).length+' fresh')+lk('trends:strain','Four weeks','Trends');
     foot='<button class="btn" data-a="activity">+ Log activity</button>';
   }else{
     title='Sleep';big=sl.h==null?'–':fmtH(sl.h);word=sl.h==null?'Not logged':sl.short>0?'Short by '+fmtH(sl.short):'Slept enough';wcol=sl.h==null?'#a99bd6':ZONE[sl.zone];
@@ -44,13 +47,14 @@ A.dial=function(kind){
     const st=sl.stages;
     rows=sl.h==null?'<div class="dl-none">Log it here or let Samsung Health fill it in.</div>':row('Slept',fmtH(sl.h),sl.pct/100,'#b48cff')+(st?row('Deep',fmtH(st.deep/60),st.deep/120,'#7aa8ff')+row('REM',fmtH(st.rem/60),st.rem/120,'#b48cff')+row('Light',fmtH(st.light/60),st.light/300,'#8b83ad'):'');
     todo=sl.h==null?'Add last night’s sleep.':sl.short>0?'Be in bed '+(sl.short>=1?'an hour':'half an hour')+' earlier tonight.':'Keep the same bedtime tonight.';
+    link=lk('ahead','Tonight','In bed by '+E.clock(E.tonight().bed))+lk('trends:sleep','Four weeks','Trends');
     foot='<button class="btn" data-a="sleepSheet">'+(sl.h==null?'Add last night’s sleep':'Change last night’s sleep')+'</button>';
   }
   U.openSheet(title,`<div class="dl">
     <div class="dl-hero"><b style="color:${wcol}">${big}</b><span style="color:${wcol}">${esc(word)}</span></div>
     ${scale(kind,W)}
     <p class="dl-what">${what}</p>
-    <div class="dl-rows">${rows}</div>
+    <div class="dl-rows">${rows}</div><div class="dl-lks">${link}</div>
     <div class="dl-todo"><small>TODAY</small><b>${esc(todo)}</b></div></div>`,foot);
 };
 const STR_C='#35e0ff';

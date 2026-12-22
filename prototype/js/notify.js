@@ -11,6 +11,36 @@ const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water','breakfast
 /* each reminder says in its title what it is for and wears its own small picture (drawables in the Android project); tapping it opens exactly that screen */
 const TITLE={weigh:'Morning weigh-in',lunch:'Log your lunch',dinner:'Log your dinner',rehab:'Rehab time',spark:'Keep your streak',clear:'Finish your day',water:'Drink some water',breakfast:'Log your breakfast',gym:'Gym time',midwater:'Water check'};
 const ICON={weigh:'ic_stat_weigh',lunch:'ic_stat_meal',dinner:'ic_stat_meal',rehab:'ic_stat_rehab',spark:'ic_stat_flame',clear:'ic_stat_day',water:'ic_stat_water',breakfast:'ic_stat_meal',gym:'ic_stat_gym',midwater:'ic_stat_water'};
+/* looking ahead: a bedtime that fits tomorrow, and the evening before the weekday that usually slips. Their ids start at 2000 (one row of ten is full). */
+Object.assign(TITLE,{bed:'Wind down',weak:'Tomorrow needs a plan'});Object.assign(ICON,{bed:'ic_stat_hunter',weak:'ic_stat_flame'});
+const AHEAD=['bed','weak'],AMOOD={bed:'sleep',weak:'risk'};
+/* when a habit's reminder rings: the time the owner set by hand; else, once the app knows the owner's own hours, shortly after they usually do it
+   (so it only speaks up on a late day) or, for the session, just before they usually start; else the standard time. */
+const FOLLOW={weigh:['weigh',20,300,690],breakfast:['breakfast',25,360,690],lunch:['lunch',25,690,990],dinner:['dinner',25,1110,1410],rehab:['rehab',15,300,1380],gym:['start',-10,300,1320]};
+N.smart=()=>E.S().remind.smart!==false;
+N.timeOf=function(slot){
+  const rm=E.S().remind,own=rm[slot];if(own&&(own!==N.DEFAULT[slot]||(rm.own&&rm.own[slot])))return{t:own,src:'own'};
+  const f=FOLLOW[slot];
+  if(f&&N.smart()&&E.usualTime){
+    const u=E.usualTime(f[0]),g=!u&&slot==='gym'?E.usualTime('gym'):null,m=u?u.min+f[1]:g?g.min-75:null;
+    if(m!=null){const c=Math.max(f[2],Math.min(f[3],Math.round(m/5)*5));return{t:String(Math.floor(c/60)).padStart(2,'0')+':'+String(c%60).padStart(2,'0'),src:'usual'}}
+  }
+  return{t:own||N.DEFAULT[slot],src:'std'};
+};
+/* the look-ahead reminders worth sending in the next week: {slot, day (0 is today), min, body} */
+N.ahead=function(){
+  const out=[];if(!N.smart()||!E.tonight)return out;
+  try{
+    const wake=E.wakeTime();
+    if(wake.src!=='default'){
+      const t=E.tonight(),say=E.clock(t.bed),known=E.sleepOf(E.dkey()).h!=null,v=known?E.tomorrow().plan.v:null;
+      out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+t.need+' hours.'});
+      const b=wake.min+1440-460;out.push({slot:'bed',day:1,min:b-30,body:'Asleep by '+E.clock(b)+' gives you 7.5 hours.'});
+    }
+    for(let i=0;i<7;i++){const w=E.slipDay(i+1);if(w)out.push({slot:'weak',day:i,min:1230,body:w.name+'s are your hardest day: '+w.lit+' of '+w.n+' lit. Pick one thing to do before noon.'})}
+  }catch(e){}
+  return out;
+};
 N.TITLE=TITLE;N.ICON=ICON;   /* new slots go at the end: a slot's place is part of its reminder id */
 const MSG={
   weigh:{nice:['Morning, {n}. Scale first, then food. 15 XP waiting.','A quick weigh-in keeps the trend honest. Ten seconds.','New day, new data point. Step on and log last night’s sleep.'],
@@ -112,13 +142,18 @@ N.schedule=async function(){
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
         if(skipDay(slot,k,day))return;
-        const t=(rm[slot]||N.DEFAULT[slot]).split(':'),at=new Date(k+'T00:00:00');at.setHours(+t[0],+t[1],0,0);
+        const t=N.timeOf(slot).t.split(':'),at=new Date(k+'T00:00:00');at.setHours(+t[0],+t[1],0,0);
         if(at.getTime()<=now+30000)return;
         const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
         const body=pick(bank,hash(k+slot)).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
         list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
       });
     }
+    N.ahead().forEach(x=>{
+      const at=new Date(E.addDays(today,x.day)+'T00:00:00');at.setMinutes(x.min);
+      if(at.getTime()<=now+30000)return;
+      list.push({id:2000+x.day*10+AHEAD.indexOf(x.slot),title:TITLE[x.slot],body:x.body,extra:{slot:x.slot},smallIcon:ICON[x.slot],largeIcon:'mood_'+AMOOD[x.slot],iconColor:'#35E0FF',channelId:N.channelOf(x.slot),sound:N.soundOf(x.slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
+    });
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
     if(list.length)await p.schedule({notifications:list});
     const keep=new Set(list.map(x=>x.id)),pend=await p.getPending();
@@ -136,7 +171,9 @@ N.open=function(slot){
     if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
     if(slot==='lunch'||slot==='dinner'||slot==='breakfast')U.plateSheet(slot);
     else if(slot==='weigh')U.weighSheet();
+    else if(slot==='gym')U.gymSheet();
     else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown('full');
+    else if(slot==='bed'||slot==='weak')U.act.ahead&&U.act.ahead();
     else if(slot==='spark')U.act.streaks&&U.act.streaks();
     else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();
     else if(slot==='water'||slot==='midwater'){const w=document.getElementById('tdWater');if(w){w.classList.remove('ping');void w.offsetWidth;w.classList.add('ping')}}

@@ -1,7 +1,7 @@
 /* Layout: a "System" HUD. A living character scene on top, quests as a list, a floating dock, every task in a bottom window. */
 :root{
   --bg:#05070d; --panel:rgba(9,17,36,.82); --panel2:#0d1a33; --line:#1d4d7e; --glow:#3aa8ff; --glow-d:#1b6fb8;
-  --glr:58,168,255; --acr:139,92,255; --p2r:13,26,51; --sheet:#070d1c; --dockbg:rgba(7,13,28,.78); --sysbg:rgba(6,14,32,.97); --panelsoft:rgba(9,17,36,.7); --tile1:#10203d; --tile2:#0a1429; --b1:#1a2f55; --b2:#060b18;
+  --glr:58,168,255; --acr:139,92,255; --p2r:13,26,51; --sheet:#070d1c; --dockbg:rgba(7,13,28,.94); --sysbg:rgba(6,14,32,.97); --panelsoft:rgba(9,17,36,.7); --tile1:#10203d; --tile2:#0a1429; --b1:#1a2f55; --b2:#060b18;
   --fg:#dff0ff; --mute:#8aa5c2; --violet:#8b5cff; --red:#ff4d5e; --red-d:#8f1f2c; --green:#3ddc97; --gold:#f5c451; --amber:#ffb23d;
   --display:'Rajdhani','Arial Narrow',system-ui,sans-serif;
   --body:'Exo 2',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -24,13 +24,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .strip button.off{color:var(--mute)}
 .screen{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 120px;scrollbar-width:none}
 .screen::-webkit-scrollbar{display:none}
-.screen.in{animation:screenin .45s cubic-bezier(.2,.9,.2,1)}
 @keyframes screenin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-.rise{animation:rise .6s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.rise{animation:rise .32s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--i,0)*24ms)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* floating dock */
-.dock{position:fixed;z-index:10;left:50%;bottom:calc(var(--sab) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));height:62px;display:grid;grid-template-columns:repeat(4,1fr);border-radius:31px;background:var(--dockbg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.6),0 0 24px rgba(var(--glr),.18)}
+.dock{position:fixed;z-index:10;left:50%;bottom:calc(var(--sab) + 12px);transform:translateX(-50%);width:min(360px,calc(100% - 32px));height:62px;display:grid;grid-template-columns:repeat(4,1fr);border-radius:31px;background:var(--dockbg);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.6),0 0 24px rgba(var(--glr),.18)}
 .dind{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:27px;background:linear-gradient(180deg,rgba(var(--glr),.35),rgba(var(--glr),.12));box-shadow:0 0 18px rgba(var(--glr),.4);transition:transform .45s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
 .dock button{position:relative;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mute);font:700 11px var(--display);letter-spacing:.16em;text-transform:uppercase}
 .dock button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}

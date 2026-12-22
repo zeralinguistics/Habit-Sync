@@ -27,9 +27,15 @@ function dayLine(){
   if(rest)return{t:'Rest',s:d.cardio||E.actMin(d)?'You moved today':'A walk, a swim or a game'};
   return{t:sess,s:lifts+' lifts, then '+(jn||'')+' rehab'};
 }
+/* the clock only suggests. A session that has been started stays first until it is finished, and once the app knows when the owner usually
+   trains, the session comes before an open meal at that hour. Everything else is one tap away in the chips. */
 const nextBase=U.nextMove;
 U.nextMove=function(){
-  const mv=nextBase();
+  const go=E.goingNow(),d0=E.day();
+  if(go)return{id:'gym',ic:'gym',title:'Finish '+go.s,sub:'Tap when the lifts are done',reward:'+100',going:true};
+  const mv=nextBase(),plan0=d0.sess||E.planFor(),ut=E.usualTime('start');
+  if(U.MEALS.indexOf(mv.id)>=0&&ut&&!d0.workout&&plan0!=='Rest'&&!E.fatigued()&&E.nowMin()>=ut.min-40&&E.nowMin()<=ut.min+150)
+    return{id:'gym',ic:'gym',title:'Train: '+plan0,sub:E.routine(plan0).length+' exercises',reward:'+100'};
   if(mv.id==='close'||mv.id==='rest'){
     /* ahead of the day: the next main meal still open comes first; only then is the day complete */
     const d=E.day(),open=['breakfast','lunch','dinner'].find(m=>!d.done[m]&&!d.skip[m]);
@@ -56,6 +62,7 @@ function quickMessBtn(mv){
 }
 function ctaOf(mv){
   const d=E.day(),sess=d.sess||E.planFor(),rest=E.planFor()==='Rest'&&!d.sess;
+  if(mv.going)return{l:mv.title.toUpperCase(),r:mv.sub};
   if(mv.id==='gym')return{l:rest?'MOVE TODAY':'BEGIN '+String(sess).toUpperCase(),r:dayLine().s};
   if(mv.id==='rehab')return{l:'COOLDOWN',r:E.rehabProgress().total+' moves to finish the session'};
   if(mv.id==='done')return{l:'DAY COMPLETE',r:'Sleep is the last quest'};
@@ -70,7 +77,7 @@ function dial(o){
   return `<button class="td-dial${o.pct==null?' none':''}" data-a="dial:${o.id}" aria-label="${esc(o.aria)}">
     <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${r}" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="6"/>${band}
       <circle class="td-arc" cx="40" cy="40" r="${r}" fill="none" stroke="${o.color}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="${(pct*100).toFixed(1)} 100" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 4px ${o.color}88)"/></svg>
-    <span class="td-dn"><b>${o.num}</b>${o.unit?'<i>'+o.unit+'</i>':''}</span>
+    <span class="td-dn"><b data-roll>${o.num}</b>${o.unit?'<i>'+o.unit+'</i>':''}</span>
     <em>${o.label}</em><small style="color:${o.subColor||'#a99bd6'}">${esc(o.sub)}</small></button>`;
 }
 function dialsHtml(W){
@@ -98,16 +105,8 @@ function waterChip(){
     <svg class="td-bot" viewBox="0 0 44 72" aria-hidden="true"><defs><clipPath id="tdclip"><path d="${BOTTLE}"/></clipPath></defs>
       <g clip-path="url(#tdclip)"><g class="wlev" id="tdLev" style="transform:translateY(${py}px)"><path class="wwave" d="M-30 0q7.500-5 15 0t15 0t15 0t15 0t15 0t15 0t15 0t15 0V80H-30z"/><path class="wwave b" d="M-22 2q7.500-5 15 0t15 0t15 0t15 0t15 0t15 0t15 0t15 0V80H-22z"/></g></g>
       <path class="botline" d="${BOTTLE}"/><rect class="botcap" x="17" y="1" width="10" height="4" rx="1.500"/></svg>
-    <span class="td-wt"><b id="tdWl">${((d.water||0)/1000).toFixed(1)}<i> / ${(c.water/1000).toFixed(1)} L</i></b><small id="tdWs">${d.waterHit?'Target hit':'Tap to add a glass'}</small></span></button>`;
+    <span class="td-wt"><b id="tdWl">${((d.water||0)/1000).toFixed(1)}<i>/${+(c.water/1000).toFixed(1)} L</i></b><small id="tdWs">${d.waterHit?'Target hit':'+250 ml'}</small></span></button>`;
 }
-function setWaterVisual(){
-  const d=E.day(),c=E.cfg(),y=70-waterPct()*54;
-  const lev=$('#tdLev');if(lev)lev.style.transform='translateY('+y+'px)';prev.wy=y;
-  const l=$('#tdWl');if(l)l.innerHTML=((d.water||0)/1000).toFixed(1)+'<i> / '+(c.water/1000).toFixed(1)+' L</i>';
-  const sm=$('#tdWs');if(sm)sm.textContent=d.waterHit?'Target hit':'Tap to add a glass';
-  const w=$('#tdWater');if(w){w.classList.toggle('hit',!!d.waterHit);w.classList.remove('splash');void w.offsetWidth;w.classList.add('splash')}
-}
-
 /* ---------------- the screen ---------------- */
 U.views.home=function(){
   const S=E.S(),cfg=E.cfg(),L=E.lv(),fat=E.fatigued(),d=E.day(),en=E.energyDay(),mv=U.nextMove(),cta=ctaOf(mv),line=dayLine(),W=E.whoop();
@@ -116,22 +115,33 @@ U.views.home=function(){
   const qm=quickMessBtn(mv);
   const undoHtml=E.canReopen()?`<span>${esc(line.t)}: ${esc(line.s.toLowerCase())}.</span> <button class="td-undo" data-a="reopen">Take it back</button>`:'';
   const chestHtml=E.chestReady()?`<button class="td-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/></svg><span>${E.chestScore()>=5?'Epic chest ready':'Chest ready'}</span><i>OPEN</i></button>`:'';
-  const sayHtml=undoHtml+chestHtml;   /* a skipped day with three pillars lit offers both: take it back, and the chest */
+  const ahead=E.aheadLine(),sayHtml=undoHtml+chestHtml;   /* a skipped day with three pillars lit offers both: take it back, and the chest */
   const h=`<div class="td${fat?' fat':''}">
     <header class="td-top rise" style="--i:0"><button class="td-id" data-a="tab:armory" aria-label="Your hunter"><b>${esc(cfg.name||'PLAYER')}</b><small>LEVEL ${L.L} · RANK ${L.rank}${L.locked||fat?' · LEVEL LOCKED':''}</small></button>${streakChip()}</header>
     <div class="td-xp" role="img" aria-label="Level progress ${pct(L.pct)} percent"><i id="xpFill" style="width:${prev.xp!=null?prev.xp:0}%"></i></div>
     ${dialsHtml(W)}
-    <button class="td-hero rise" style="--i:2" data-a="poke" aria-label="Poke your hunter">${HS.avatar.svg(S.equip,{mood:E.mood()})}</button>
-    <p class="td-say" id="bubble">${sayHtml||''}</p>
+    <button class="td-hero rise" style="--i:2" data-a="poke" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')}" aria-label="Poke your hunter">${HS.avatar.svg(S.equip,{mood:E.mood()})}</button>
+    <p class="td-say ${sayHtml?'':ahead.tone}" id="bubble"${sayHtml?'':' data-a="ahead" role="button" tabindex="0"'}>${sayHtml||aheadHtml(ahead)}</p>
+    ${U.aheadStrip?U.aheadStrip():''}
     <div class="td-cta rise" style="--i:3"><button class="td-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span><b>${esc(cta.l)}</b><small>${esc(cta.r)}</small></span><i>${IC.chev}</i></button>${qm}</div>
-    <div class="td-chips rise" style="--i:4">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealOpen(),meals>=2,meals+'/3','Meals')}${chip('node:protein',d.pAward,Math.round(tot.p),'Protein g')}${waterChip()}</div>
+    <div class="td-chips rise" style="--i:4">${chip('node:weigh',d.weighed,d.weighed?'✓':'–','Check-in')}${chip('node:'+U.mealOpen(),meals>=2&&d.pAward,meals+'<i>/3</i>','<u data-roll>'+Math.round(tot.p)+'</u> g protein')}${trainChip()}${waterChip()}</div>
     <button class="td-en rise" style="--i:5" data-a="energy" aria-label="Ate ${fmt(en.eaten)} calories, burned ${fmt(en.out)}, ${gap<=0?'under':'over'} by ${fmt(Math.abs(gap))}. Tap to see what these mean.">
-      <div><small>ATE</small><b>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b>${fmt(en.out)}</b></div><div class="g${gap>0?' over':''}"><small>${gap<=0?'UNDER BY':'OVER BY'}</small><b>${fmt(Math.abs(gap))}</b></div></button>
+      <div><small>ATE</small><b data-roll>${fmt(en.eaten)}</b></div><div><small>BURNED</small><b data-roll>${fmt(en.out)}</b></div><div class="g${gap>0?' over':''}"><small>${gap<=0?'UNDER BY':'OVER BY'}</small><b data-roll>${fmt(Math.abs(gap))}</b></div></button>
   </div>`;
-  $('#screen').innerHTML=h;
-  if(!sayHtml)U.bubble();
-  requestAnimationFrame(()=>{const x=$('#xpFill');if(x){void x.getBoundingClientRect();x.style.width=(L.pct*100)+'%';prev.xp=L.pct*100}const lv=$('#tdLev');if(lv){void lv.getBoundingClientRect();const y=70-waterPct()*54;lv.style.transform='translateY('+y+'px)';prev.wy=y}});
+  U.paint(h);
+  /* the level bar and the bottle move on from where they were: the new value goes in one frame later */
+  const x1=L.pct*100,y1=70-waterPct()*54;
+  if(prev.xp!==x1||prev.wy!==y1)requestAnimationFrame(()=>requestAnimationFrame(()=>{const x=$('#xpFill');if(x)x.style.width=x1+'%';prev.xp=x1;const lv=$('#tdLev');if(lv)lv.style.transform='translateY('+y1+'px)';prev.wy=y1}));
 };
+/* the arrow is tied to the last word, so it never sits on a line of its own */
+const aheadHtml=l=>{const t=String(l.t).trim(),i=t.lastIndexOf(' ');return '<span>'+esc(t.slice(0,i+1))+'<span class="td-lw">'+esc(t.slice(i+1))+'<i class="td-ch">'+IC.chev+'</i></span></span>'};
+/* the session is always one tap away, whatever the clock says */
+function trainChip(){
+  const d=E.day(),plan=d.sess||E.planFor(),rest=plan==='Rest',go=E.goingNow(),w=d.workout;
+  const big=go?'ON':w==='done'?'✓':w==='pain'||w==='pass'?'Rest':w==='lazy'?'✕':rest?(E.actMin(d)>=20||d.cardio?'✓':'Move'):plan;
+  const lab=go?'Finish '+go.s:w==='done'?plan+' done':w==='pain'?'Pain day':w==='pass'?'Day off':w==='lazy'?plan+' skipped':rest?'Rest day':'Train now';
+  return `<button class="td-c td-tr${w==='done'||(rest&&big==='✓')?' ok':''}${go?' go':''}" data-a="node:gym" id="tdTrain"><b>${esc(big)}</b><span>${esc(lab)}</span></button>`;
+}
 /* the line under the hunter says how the day is going: what the body is ready for, or a voice line when you poke it */
 let bubT=null;
 U.bubble=function(txt,tone){
@@ -140,14 +150,15 @@ U.bubble=function(txt,tone){
   clearTimeout(bubT);
   let l;
   if(txt)l={t:txt,tone:tone||'info'};
-  else{const W=E.whoop();l={t:W.line,tone:W.recovery.zone==='green'?'good':'info'}}
-  b.className='td-say '+l.tone;b.textContent=l.t;
-  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+  else l=E.aheadLine();
+  b.className='td-say '+l.tone;b.dataset.a='ahead';
+  if(txt)b.textContent=l.t;else b.innerHTML=aheadHtml(l);
+  U.play(b,[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],320);
   if(txt&&$('#bubble')&&!E.canReopen())bubT=setTimeout(()=>{if(U.tab==='home'&&!U.sh&&$('#bubble'))U.bubble()},7000);
 };
 A.poke=function(){
   F.play('tap');F.vib(8);
-  const hero=$('.td-hero svg');if(hero){hero.classList.remove('hop');void hero.offsetWidth;hero.classList.add('hop')}
+  U.play($('.td-hero svg'),[{transform:'none'},{transform:'translateY(-22px) scale(1.06,.96)',offset:.35},{transform:'scale(.96,1.04)',offset:.7},{transform:'none'}],480,'ease-out');
   const d=E.day();pokes=pokes.filter(t=>Date.now()-t<8000);pokes.push(Date.now());
   if(pokes.length>=7&&!d.poked){d.poked=true;pokes=[];E.addAura(5);E.save();U.bubble('Okay okay, you are persistent. +5 XP. Now go do a quest.','good');F.burstCenter(30);return}
   if(Math.random()<.5){const k=E.situation();const t=k&&U.say('roast',k);if(t){U.bubble(t,'bad');return}}
@@ -187,10 +198,9 @@ A.water=function(){
   U.render();splash();
 };
 /* the bottle gives a small hop and a drop falls into it */
-function splash(){const w=$('#tdWater');if(!w)return;w.classList.remove('splash');void w.offsetWidth;w.classList.add('splash')}
+let splT=null;
+function splash(){const w=$('#tdWater');if(!w)return;clearTimeout(splT);U.play(w.querySelector('.td-bot'),[{transform:'none'},{transform:'translateY(-4px) scale(1.06)',offset:.4},{transform:'none'}],420);w.classList.add('splash');splT=setTimeout(()=>{const e=$('#tdWater');if(e)e.classList.remove('splash')},720)}
 A.waterUndo=function(){E.addWater(-250);F.play('tick',60);U.render()};
-void setWaterVisual;
-
 /* the energy window (what you ate, what you burn, the weeks) is in ui-insight.js */
 
 /* ---------------- sports: badminton, swimming and the rest ---------------- */

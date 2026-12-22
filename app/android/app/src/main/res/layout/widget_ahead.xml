@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture fills the widget; nothing is laid over it except its own moving layers. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- shown until the app has drawn this widget once -->
+    <ImageView
+        android:id="@+id/w_img"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Habit Sync look ahead widget"
+        android:scaleType="fitCenter"
+        android:src="@drawable/widget_blank_ahead" />
+
+    <!-- the scene: one sharp still picture, and over it the small layers that move (WidgetData adds a ws_*.xml for each) -->
+    <FrameLayout
+        android:id="@+id/w_scene"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/w_base"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:contentDescription="Habit Sync look ahead widget"
+            android:scaleType="fitCenter" />
+
+        <FrameLayout
+            android:id="@+id/w_layers"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/w_stale"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/widget_stale"
+        android:paddingStart="12dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="5dp"
+        android:text="New day · tap to refresh"
+        android:textColor="#FFFFB23D"
+        android:textSize="11dp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</FrameLayout>

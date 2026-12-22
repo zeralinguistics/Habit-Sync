@@ -153,14 +153,14 @@ U.views.health=function(){
   const areas=E.healthAreas(7),nuts=E.healthNutrients(7).sort((x,y)=>hMode==='week'?(x.pw||0)-(y.pw||0):(x.pt||0)-(y.pt||0)),days=areas[0].days;
   const all7=E.healthNutrients(7),fixN=all7.filter(n=>n.kind==='min'&&(n.pt||0)<.9).sort((x,y)=>(x.pw||0)-(y.pw||0))[0]||null;
   const sel=nuts.find(n=>n.k===hNut)||(hMode==='today'&&fixN?nuts.find(n=>n.k===fixN.k):null)||nuts[0],supps=E.supps(),isFix=!!(fixN&&sel&&sel.k===fixN.k&&hMode==='today'&&!hNut);
-  $('#screen').innerHTML=`<section class="hl">
+  U.paint(`<section class="hl">
     <header class="hl-top"><div><h1>HEALTH</h1><small>${hMode==='today'?'today so far':days?'7 days · '+days+' logged':'no meals logged yet'}</small></div>
       <div class="hl-seg" role="group" aria-label="Period"><button data-a="hmode:today" aria-pressed="${hMode==='today'}">TODAY</button><button data-a="hmode:week" aria-pressed="${hMode==='week'}">7 DAYS</button></div></header>
     <div class="hl-rings">${areas.map(a=>ring(a,hArea===a.id)).join('')}</div>
     <div class="hl-grid">${nuts.map(n=>cell(n,hArea&&n.areas.indexOf(hArea)<0,sel&&sel.k===n.k)).join('')}</div>
     ${detail(sel,isFix)}
     <div class="hl-sp" role="group" aria-label="Supplements today">${supps.map(sp=>`<button data-a="hsupp:${esc(sp.id)}" aria-pressed="${E.suppTaken(sp.id)}"><i>${E.suppTaken(sp.id)?'✓':'+'}</i>${esc(sp.t.replace('Calcium, magnesium, zinc, D3','Ca · Mg · Zn · D3').replace('Omega-3 fish oil','Omega-3').replace('Vitamin D3 + K2','D3 + K2'))}</button>`).join('')}<button class="hl-more" data-a="nutri">All</button></div>
-  </section>`;
+  </section>`);
 };
 /* the Health tab is opened by name; U.healthSheet stays the Samsung Health sheet from ui-health.js (steps, sleep, burned) */
 U.healthTab=function(){if(U.sh)U.closeSheetQuiet();U.tab='health';U.render(true)};

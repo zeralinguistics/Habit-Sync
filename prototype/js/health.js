@@ -27,6 +27,57 @@ H.connect=async function(){
   }catch(e){return{ok:false,msg:'Could not connect: '+((e&&e.message)||e)}}
 };
 
+/* the local day a moment belongs to (ten minutes in, so a bucket that starts at midnight is never read as the day before) */
+const keyAt=t=>{const x=new Date(new Date(t).getTime()+6e5);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const minAt=t=>{const x=new Date(t);return x.getHours()*60+x.getMinutes()};
+/* asleep minutes, stages, and when the night began and ended */
+function night(samples){
+  let mins=0,a=null,b=null;const st={deep:0,rem:0,light:0,awake:0};
+  samples.forEach(s=>{
+    let m=s.value||0;
+    if(s.stages&&s.stages.length){
+      m-=s.stages.filter(x=>x.stage==='awake'||x.stage==='inBed').reduce((q,x)=>q+(x.durationMinutes||0),0);
+      s.stages.forEach(x=>{if(st[x.stage]!=null)st[x.stage]+=x.durationMinutes||0});
+    }
+    mins+=Math.max(0,m);
+    if(m>=120){const p=new Date(s.startDate),q=new Date(s.endDate);if(!a||p<a)a=p;if(!b||q>b)b=q}   /* a nap does not move bedtime */
+  });
+  return{mins:mins,st:st,bed:a?minAt(a):null,wake:b?minAt(b):null};
+}
+function putNight(d,n){
+  d.hSleep=Math.round(n.mins/60*10)/10;
+  if(n.st.deep+n.st.rem+n.st.light>0)d.hSleepSt={deep:Math.round(n.st.deep),rem:Math.round(n.st.rem),light:Math.round(n.st.light),awake:Math.round(n.st.awake)};
+  if(n.bed!=null)d.bed=n.bed;
+  if(n.wake!=null&&n.wake>=180&&n.wake<=780)d.wake=n.wake;
+}
+/* a watch often hands its numbers over late, after the day has passed. The last three days are read again: a day already in the log can only grow,
+   an unknown night is filled in, and no XP is paid for any of it. */
+async function late(p,S,mid){
+  const from=new Date(mid.getTime()-3*864e5),today=E.dkey(),rg={startDate:from.toISOString(),endDate:mid.toISOString()};
+  for(const[t,f]of[['steps','hSteps'],['calories','hAct']]){
+    try{
+      const r=await p.queryAggregated(Object.assign({dataType:t,bucket:'day',aggregation:'sum'},rg));
+      (r.samples||[]).forEach(s=>{const k=s.startDate?keyAt(s.startDate):'',x=S.days[k],v=Math.round(s.value||0);
+        if(!x||k>=today||!(v>(+x[f]||0)))return;x[f]=v;if(t==='steps'&&v>(+x.steps||0))x.steps=String(v)});
+    }catch(e){}
+  }
+  try{
+    const r=await p.readSamples({dataType:'sleep',startDate:new Date(from.getTime()-6*3600e3).toISOString(),endDate:mid.toISOString(),limit:60}),by={};
+    (r.samples||[]).forEach(s=>{const k=s.endDate?keyAt(s.endDate):'';if(k&&k<today)(by[k]=by[k]||[]).push(s)});
+    Object.keys(by).forEach(k=>{const x=S.days[k],n=night(by[k]);if(x&&x.hSleep==null&&n.mins>60)putNight(x,n)});
+  }catch(e){}
+}
+/* once a day: which hours of the day are the active ones, from the last two weeks. It makes "how the day will end" follow the owner's own day. */
+async function rhythm(p,S,mid){
+  if(S.rhythm&&S.rhythm.at===E.dkey())return;
+  try{
+    const r=await p.queryAggregated({dataType:'steps',startDate:new Date(mid.getTime()-14*864e5).toISOString(),endDate:mid.toISOString(),bucket:'hour',aggregation:'sum'});
+    const h=new Array(24).fill(0),days={};
+    (r.samples||[]).forEach(s=>{const v=s.value||0;if(!(v>0)||!s.startDate)return;const t=new Date(s.startDate);if(isNaN(t))return;h[t.getHours()]+=v;days[keyAt(s.startDate)]=1});
+    const n=Object.keys(days).length,tot=h.reduce((a,x)=>a+x,0);
+    if(n>=5&&tot>0)S.rhythm={hours:h.map(x=>Math.round(x/tot*1e4)/1e4),n:n,at:E.dkey()};
+  }catch(e){}
+}
 const sum=(r)=>(r&&r.samples||[]).reduce((a,s)=>a+(s.value||0),0);
 H.sync=async function(){
   const p=P(),S=E.S();
@@ -54,17 +105,9 @@ H.sync=async function(){
   await tryit('sleep',async()=>{
     const from=new Date(mid.getTime()-6*3600e3);   /* from 6pm yesterday */
     const r=await p.readSamples({dataType:'sleep',startDate:from.toISOString(),endDate:now.toISOString(),limit:30});
-    let mins=0;const st={deep:0,rem:0,light:0,awake:0};
-    (r.samples||[]).forEach(s=>{
-      if(new Date(s.endDate)<mid)return;   /* a session that ended before midnight is not last night's */
-      let m=s.value||0;
-      if(s.stages&&s.stages.length){
-        m-=s.stages.filter(x=>x.stage==='awake'||x.stage==='inBed').reduce((a,x)=>a+(x.durationMinutes||0),0);
-        s.stages.forEach(x=>{if(st[x.stage]!=null)st[x.stage]+=x.durationMinutes||0});
-      }
-      mins+=Math.max(0,m);
-    });
-    if(mins>60){const hrs=Math.round(mins/60*10)/10;out.sleep=hrs;d.hSleep=hrs;if(st.deep+st.rem+st.light>0)d.hSleepSt={deep:Math.round(st.deep),rem:Math.round(st.rem),light:Math.round(st.light),awake:Math.round(st.awake)};if(d.sleep==null)E.logSleep(Math.round(hrs*2)/2)}
+    /* a session that ended before midnight is not last night's */
+    const n=night((r.samples||[]).filter(s=>!(new Date(s.endDate)<mid)));
+    if(n.mins>60){putNight(d,n);out.sleep=d.hSleep;if(d.sleep==null)E.logSleep(Math.round(d.hSleep*2)/2)}
   });
   await tryit('weight',async()=>{
     const r=await p.readSamples({dataType:'weight',startDate:new Date(now.getTime()-3*864e5).toISOString(),endDate:now.toISOString(),limit:5,ascending:false});
@@ -84,6 +127,7 @@ H.sync=async function(){
       out.work=d.hWork;
     }
   });
+  await late(p,S,mid);await rhythm(p,S,mid);
   S.health.last=Date.now();E.save();
   if(out.errors&&out.errors.length>=5){out.ok=false;out.msg='Health Connect did not answer. Open Samsung Health once, then try again.'}
   return out;

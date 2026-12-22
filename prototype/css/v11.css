@@ -51,4 +51,6 @@
 
 /* the widgets sheet shows the real art, in the mood of right now */
 .wshow{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
-.wshow img{display:block;height:88px;width:auto}
+.wshow{flex-wrap:wrap}
+.wshow canvas{display:block;height:88px;width:auto}
+.wshow .wshow-week{height:44px}

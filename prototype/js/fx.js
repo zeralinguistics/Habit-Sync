@@ -6,13 +6,16 @@ const E=HS.E,F=HS.fx={};
 
 /* ---------------- sound ---------------- */
 let ac=null,master=null,nbuf=null;
+function make(){
+  if(ac)return;
+  ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);
+  nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+F.warm=()=>{if(E.cfg().sound)try{make()}catch(e){}};   /* built ahead of the first tap; it stays silent until one */
 function ctx(){
   if(!E.cfg().sound)return null;
   try{
-    if(!ac){
-      ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);
-      nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    }
+    make();
     if(ac.state==='suspended')ac.resume();
     master.gain.value=E.cfg().volume;
     return ac;
@@ -179,17 +182,19 @@ const KINDS={
 F.startBg=function(){
   bg=document.getElementById('bg');if(!bg)return;bx=bg.getContext('2d');sizeCanvas(bg);
   addEventListener('resize',()=>sizeCanvas(bg));
+  /* thirty pictures a second are plenty for drifting dust, and none are drawn under an open sheet: the phone's time goes to what you are touching */
+  let lastT=0,lvl=E.lv(),fat=E.fatigued(),kind='souls',K=KINDS.souls;
   (function loop(ts){
     requestAnimationFrame(loop);
-    if(document.hidden||reduce())return;
-    if(ts-lastCol>1500){lastCol=ts;const cs=getComputedStyle(document.documentElement);glowCol=cs.getPropertyValue('--glow').trim()||glowCol;accCol=cs.getPropertyValue('--violet').trim()||accCol}
-    const kind=E.realm().fx||'souls',K=KINDS[kind]||KINDS.souls;
+    if(document.hidden||ts-lastT<31||document.body.classList.contains('lock')||reduce())return;
+    lastT=ts;
+    if(ts-lastCol>1500){lastCol=ts;const cs=getComputedStyle(document.documentElement);glowCol=cs.getPropertyValue('--glow').trim()||glowCol;accCol=cs.getPropertyValue('--violet').trim()||accCol;lvl=E.lv();fat=E.fatigued();kind=E.realm().fx||'souls';K=KINDS[kind]||KINDS.souls}
     if(kind!==kindNow){kindNow=kind;parts=[];for(let i=0;i<K.n;i++)parts.push(K.spawn(true))}
     bx.clearRect(0,0,W,H);
-    const lvl=E.lv(),fat=E.fatigued(),n=fat?Math.round(K.n*.4):Math.min(K.n,Math.round(K.n*.5)+lvl.L*2),sl=fat?.4:1;
+    const n=fat?Math.round(K.n*.4):Math.min(K.n,Math.round(K.n*.5)+lvl.L*2),sl=fat?.4:1;
     for(let i=0;i<n;i++){
       const p=parts[i];if(!p)continue;
-      if(K.step(p,ts,sl)){parts[i]=K.spawn(false);continue}
+      if(K.step(p,ts,sl)||K.step(p,ts,sl)){parts[i]=K.spawn(false);continue}
       if(fat){bx.globalAlpha=1}
       K.draw(p,ts,fat?.4:1);
     }

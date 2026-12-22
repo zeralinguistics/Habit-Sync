@@ -214,7 +214,7 @@ ok(typeof damaged.insight==='object'&&!Array.isArray(damaged.insight)&&Array.isA
 {const bad=E.migrate({startW:'abc',cfg:{kcal:'0',protein:'x',water:-5,bossEvery:'3'},weights:{'2026-12-01':'83.4','oops':80,'2026-12-02':null,'2026-12-03':900},
    meals:[{name:'ok',meal:'lunch',items:[{name:'Chapati',g:'80'},{name:'Rice'},null]},{name:5},null],remind:{on:true,lunch:1300,dinner:'20:00'},
    days:{'2026-12-01':{items:[{name:'Chapati',g:'x'},{name:'Chapati',g:'40'}]}}});
- ok(bad.startW===84&&bad.cfg.kcal===2050&&bad.cfg.protein===140&&bad.cfg.water==null&&bad.cfg.bossEvery===3,'numbers in a damaged save fall back to sensible values');
+ ok(bad.startW===84&&bad.cfg.kcal===2050&&bad.cfg.protein===140&&bad.cfg.water===3000&&bad.cfg.bossEvery===3,'numbers in a damaged save fall back to sensible values');
  ok(JSON.stringify(bad.weights)==='{"2026-12-01":83.4}','only real weights are kept, as numbers');
  ok(bad.meals.length===1&&bad.meals[0].items.length===2&&bad.meals[0].items[0].g===80&&bad.meals[0].items[1].g===0,'saved meals are repaired, not lost');
  ok(bad.remind.lunch===undefined&&bad.remind.dinner==='20:00'&&bad.remind.on===true,'a reminder time that is not a time falls back to the default');

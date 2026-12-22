@@ -17,8 +17,8 @@ const liftRow=(l,extra)=>`<button class="lr" data-a="lift:${l.id}">${tier(l.tier
 const penalty=()=>{const s=E.cfg().strict;return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 Strength and fatigue.':'Skipping costs 60 XP and fatigue.'};
 
 U.gymSheet=function(){
-  const d=E.day(),plan=E.planFor();
-  U.sh={type:'session',view:'main',step:d.workout==='done'?'done':'start',armed:null,open:false,sess:d.sess||plan};
+  const d=E.day(),plan=E.planFor(),go=E.goingNow();   /* a session that was started is picked up where it was, even after the app was closed */
+  U.sh={type:'session',view:'main',step:d.workout==='done'?'done':go?'lift':'start',armed:null,open:false,sess:go?go.s:d.sess||plan};
   render();
 };
 
@@ -56,12 +56,13 @@ function render(){
   /* before the lifts */
   if(sh.step==='lift'){
     U.openSheet(sess+' in progress',`<div class="ss-lifts">${list.map(l=>liftRow(l)).join('')}</div>
-      <p class="ss-note">Lift in the order that suits you. Tap a lift to see how it is done.</p>`,
+      <p class="ss-note">Lift in the order that suits you. Tap a lift to see how it is done.</p>
+      <div class="ss-did"><button data-a="stopLifts">Not training after all</button></div>`,
       '<button class="btn good" data-a="finishLifts">Finish lifts</button>');
     return;
   }
   const done=d.workout==='done';
-  U.openSheet(sess,`<div class="ss-hero"><h1>${esc(sess)}</h1><p>then ${esc(JN[jr])} rehab</p></div>
+  U.openSheet(sess,`<div class="ss-hero"><h1>${esc(sess)}</h1><p>then ${esc(JN[jr])} rehab</p>${U.muscleLine?`<button class="ss-fr${E.sessionFresh(sess).ready?' f':''}" data-a="muscles"><i></i>${esc(U.muscleLine(sess))}</button>`:''}</div>
     <div class="ss-path">
       <div class="ss-node on"><i>1</i><div><b>Lift</b><p>${list.length} lifts, best-ranked first</p>
         <button class="ss-tiers" data-a="sstoggle" aria-expanded="${!!sh.open}">${list.map(l=>tier(l.tier)).join('')}<u>${sh.open?'hide':'see the lifts'}</u></button>
@@ -70,7 +71,7 @@ function render(){
       ${nodeHtml('2','Rehab cooldown',JN[jr]+': reset, stability and joint work',false,'Opens when you finish lifting')}
       ${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}
     </div>
-    <div class="ss-alt"><span>Different session today?</span>${segHtml(sess)}</div>
+    <div class="ss-alt"><span>Something else today?</span>${segHtml(sess,true)}</div>
     <div class="ss-out"><span>Not training today?</span>
       <button data-a="gym2:pain">Pain day</button>${E.passLeft()?'<button data-a="gym2:pass">Rest day</button>':''}<button class="${sh.armed==='lazy'?'arm':''}" data-a="gym2:lazy">${sh.armed==='lazy'?'Tap again to skip':'Skip'}</button></div>
     ${sh.armed==='lazy'?`<p class="ss-pen">${esc(penalty())}</p>`:''}
@@ -78,7 +79,7 @@ function render(){
     '<button class="btn" data-a="startLifts">Start '+esc(sess)+'</button>');
 }
 function nodeHtml(i,t,s,on,note){return `<div class="ss-node${on?' ok':''}"><i>${i}</i><div><b>${esc(t)}</b><p>${esc(s)}</p>${note?`<em>${esc(note)}</em>`:''}</div></div>`}
-function segHtml(sess){return `<div class="ss-seg">${SESS.map(t=>`<button data-a="sess2:${t}" aria-pressed="${t===sess}">${t}</button>`).join('')}</div>`}
+function segHtml(sess,sport){return `<div class="ss-seg${sport?' four':''}">${SESS.map(t=>`<button data-a="sess2:${t}" aria-pressed="${t===sess}">${t}</button>`).join('')}${sport?'<button data-a="activity">Sport</button>':''}</div>`}
 
 /* ---------------- one lift: animation, where it is in the video, swap ---------------- */
 function renderLift(){
@@ -101,7 +102,8 @@ A.sess2=function(v){
   const sh=U.sh;if(SESS.indexOf(v)<0)return;sh.armed=null;
   E.setSession(v);E.save();sh.sess=v;F.play('pick');render();
 };
-A.startLifts=function(){U.sh.step='lift';U.sh.t0=Date.now();F.play('pick');F.vib(10);render()};
+A.stopLifts=function(){if(U.sh&&U.sh.t0&&Date.now()-U.sh.t0<500)return;E.stopSession();F.play('tick',90);U.closeSheet()};
+A.startLifts=function(){E.startSession(U.sh.sess);U.sh.step='lift';U.sh.t0=Date.now();F.play('pick');F.vib(10);render()};
 /* a finished session carries the usual calorie estimate: the last session's minutes, nothing to type */
 function stampBurn(){const d=E.day(),m=E.lastMins();if(!d.mins)d.mins={lift:m.lift,walk:0,run:0};if(!(d.burn>0))d.burn=E.burnEst(E.trend()||E.S().startW,d.mins.lift||60,0,0);E.save()}
 A.finishLifts=function(){

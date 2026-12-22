@@ -657,9 +657,8 @@ E.restoreAuto=function(){
   return Object.keys(S().days).length;
 };
 E.dataInfo=function(){
-  const s=S();let bytes=0;
-  try{bytes=new Blob([localStorage.getItem(E.KEY)||'']).size}catch(e){}
-  return{bytes:bytes,days:Object.keys(s.days).length,since:s.start,lastBackup:s.lastBackup,backupAgeDays:s.lastBackup?Math.floor((Date.now()-s.lastBackup)/864e5):null};
+  const s=S();
+  return{get bytes(){try{return new Blob([localStorage.getItem(E.KEY)||'']).size}catch(e){return 0}},days:Object.keys(s.days).length,since:s.start,lastBackup:s.lastBackup,backupAgeDays:s.lastBackup?Math.floor((Date.now()-s.lastBackup)/864e5):null};
 };
 /* Old days keep their totals and flags but drop the line-by-line detail, so the app can run for years inside browser storage limits. */
 E.compact=function(){

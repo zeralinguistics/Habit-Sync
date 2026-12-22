@@ -18,14 +18,17 @@ E.setShift=h=>{SHIFT=Math.max(0,Math.min(6,+h||0))};
 E.now=()=>SHIFT?new Date(Date.now()-SHIFT*36e5):new Date();
 const dkey=E.dkey=(d)=>{d=d||E.now();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 /* defined this early because migrate() reads a saved game while this file is still loading */
-E.daysBetween=function(a,b){const f=s=>{const x=s.split('-').map(Number);return Date.UTC(x[0],x[1]-1,x[2])/864e5};return Math.round(f(b)-f(a))};
+/* day numbers are remembered: the forecasts and streaks ask for the same few hundred dates over and over */
+let dayNo={},dayNoN=0;
+const dayNum=E.dayNum=s=>{let v=dayNo[s];if(v===undefined){if(dayNoN>4000){dayNo={};dayNoN=0}const x=String(s).split('-').map(Number);v=dayNo[s]=Date.UTC(x[0],x[1]-1,x[2])/864e5;dayNoN++}return v};
+E.daysBetween=function(a,b){return Math.round(dayNum(b)-dayNum(a))};
 const CFG0={name:'PLAYER',kcal:2050,protein:140,goalW:70,gateStep:.5,bossEvery:4,stepGoal:0,strict:'standard',theme:'auto',volume:.8,haptics:true,sound:true,contract:'',partner:'',
-  height:166,age:21,deficit:530,water:3000,roast:'playful',nudgeSound:'system',camp:true,autoKcal:true,dayStart:3,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)'};
+  height:166,age:21,deficit:530,water:3000,roast:'playful',nudgeSound:'system',camp:true,autoKcal:true,dayStart:3,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)',wake:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0}});
 /* bring any saved state up to the current schema without losing anything */
 const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -110,14 +113,30 @@ function migrate(p){
   if(Array.isArray(st.supps))st.supps=st.supps.filter(e=>e&&typeof e==='object'&&typeof e.id==='string'&&e.v&&typeof e.v==='object');
   /* numbers that a damaged or hand-edited backup can carry as text or nonsense fall back to their defaults (0.9) */
   Object.keys(CFG0).forEach(k=>{if(typeof CFG0[k]!=='number')return;const v=+st.cfg[k];st.cfg[k]=isFinite(v)?v:CFG0[k]});
+  Object.keys(CFG0).forEach(k=>{if(typeof CFG0[k]==='string'&&typeof st.cfg[k]!=='string')st.cfg[k]=typeof st.cfg[k]==='number'&&isFinite(st.cfg[k])?String(st.cfg[k]):CFG0[k]});
+  if(st.camp!=null){const c=st.camp,D=/^\d{4}-\d{2}-\d{2}$/;if(!(typeof c==='object'&&D.test(c.from)&&D.test(c.until)&&c.kcal>800&&c.kcal<6000))st.camp=null}   /* a damaged camp week is no camp week */
   if(['system','koto','taiko','blade','spark'].indexOf(st.cfg.nudgeSound)<0)st.cfg.nudgeSound='system';   /* the reminder sound pack */
   if(!(st.cfg.kcal>=800))st.cfg.kcal=CFG0.kcal;if(!(st.cfg.protein>0))st.cfg.protein=CFG0.protein;
-  if(st.cfg.water!=null){const w=+st.cfg.water;if(w>0)st.cfg.water=w;else delete st.cfg.water}
+  {const w=+st.cfg.water;st.cfg.water=w>=250&&w<=15000?w:CFG0.water}
+  if(!(st.cfg.goalW>=30&&st.cfg.goalW<=250))st.cfg.goalW=CFG0.goalW;
   if(st.startW!=null){const w=+st.startW;st.startW=w>20&&w<400?w:(d.startW!=null?d.startW:84)}
   Object.keys(st.weights).forEach(k=>{const w=+st.weights[k];if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!(w>=20&&w<=400))delete st.weights[k];else st.weights[k]=w});
   st.meals=st.meals.filter(m=>m&&typeof m==='object'&&typeof m.name==='string'&&Array.isArray(m.items));
   st.meals.forEach(m=>{m.items=m.items.filter(it=>it&&typeof it.name==='string');m.items.forEach(it=>{const g=+it.g;it.g=g>0?g:0})});
-  Object.keys(st.remind).forEach(k=>{if(k!=='on'&&!/^\d{1,2}:\d{2}$/.test(String(st.remind[k])))delete st.remind[k]});
+  /* what the forecasts lean on (0.12): the owner's hours, the wake time and the minute each habit happened. Nonsense is dropped, never guessed */
+  const num=x=>typeof x==='number'&&isFinite(x);
+  if(!Array.isArray(st.rhythm.hours)||st.rhythm.hours.length!==24||!st.rhythm.hours.every(x=>num(x)&&x>=0))st.rhythm={hours:null,n:0};
+  st.rhythm.n=num(st.rhythm.n)&&st.rhythm.n>0?st.rhythm.n:0;
+  if(typeof st.rhythm.at!=='string')delete st.rhythm.at;
+  if(!(st.cfg.wake>=180&&st.cfg.wake<=780))st.cfg.wake=0;
+  Object.keys(st.days).forEach(k=>{
+    const x=st.days[k];
+    if(x.at!==undefined){if(!x.at||typeof x.at!=='object'||Array.isArray(x.at))delete x.at;else Object.keys(x.at).forEach(i=>{if(!num(x.at[i])||x.at[i]<0||x.at[i]>1800)delete x.at[i]})}
+    if(x.acts!==undefined){if(!Array.isArray(x.acts))delete x.acts;else x.acts=x.acts.filter(a=>a&&typeof a==='object'&&num(a.min)&&a.min>0)}
+    if(x.going&&!(typeof x.going==='object'&&ROT.indexOf(x.going.s)>=0&&num(x.going.t)))x.going=null;
+    ['wake','bed'].forEach(f=>{if(x[f]!=null&&!num(x[f]))delete x[f]});
+  });
+  Object.keys(st.remind).forEach(k=>{if(k==='own'){const o=st.remind.own;if(!o||typeof o!=='object'||Array.isArray(o))delete st.remind.own;return}if(k!=='on'&&k!=='smart'&&!/^\d{1,2}:\d{2}$/.test(String(st.remind[k])))delete st.remind[k]});
   return st;
 }
 let S=blank(),mem=null;
@@ -174,7 +193,8 @@ E.undoLast=function(){
   E.snapshot();S=st;E.setShift(S.cfg.dayStart);E.ensureOwned&&E.ensureOwned();E.persist();E.emit('reset');
   return Object.keys(S.days).length;
 };
-E.save=function(){E.persist();if(E.afterSave)E.afterSave()};
+E.rev=0;   /* counts saves, so worked-out numbers can be kept until something changes */
+E.save=function(){E.rev++;if(E.beforeSave)E.beforeSave();E.persist();if(E.afterSave)E.afterSave()};
 E.reset=function(){E.snapshot();S=blank();E.setShift(S.cfg.dayStart);E.ensureOwned&&E.ensureOwned();E.save();E.emit('reset')};
 E.cfg=()=>S.cfg;
 E.T=function(){

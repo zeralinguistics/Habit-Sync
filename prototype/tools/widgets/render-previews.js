@@ -18,12 +18,12 @@ const res = path.join(root, 'app', 'android', 'app', 'src', 'main', 'res', 'draw
   const out = await pg.evaluate(() => {
     const A = HS.widgetArt, files = {};
     /* dp sizes chosen so the pixel sizes stay the ones the layouts expect (395 x 395, 800 x 380, 800 x 180) */
-    const spec = { streak: [158, 158, 2.5], week: [400, 90, 2], today: [400, 190, 2] };
+    const spec = { streak: [158, 158, 2.5], week: [400, 90, 2], today: [400, 190, 2], ahead: [400, 190, 2] };
     Object.keys(spec).forEach(k => {
       const [w, h, dpr] = spec[k];
-      files['widget_blank_' + k + '.png'] = A.draw(k, w, h, dpr, A.blank(), 'calm', 0).toDataURL('image/png').split(',')[1];
+      files['widget_blank_' + k + '.png'] = A.draw(k, w, h, dpr, A.blank(), 'calm').toDataURL('image/png').split(',')[1];
       const d = A.sample('lit'); d.preview = true;
-      files['widget_preview_' + k + '.png'] = A.draw(k, w, h, dpr, d, 'lit', 1 / A.FRAMES).toDataURL('image/png').split(',')[1];
+      files['widget_preview_' + k + '.png'] = A.draw(k, w, h, dpr, d, 'lit', 1300).toDataURL('image/png').split(',')[1];
     });
     return files;
   });

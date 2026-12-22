@@ -31,7 +31,7 @@ public class TodayWidget extends AppWidgetProvider {
         if (intent != null && ACTION_WATER.equals(intent.getAction())) {
             // kept until the app next opens, which adds it to the day
             WidgetData.addWater(ctx, 250);
-            WidgetData.updateAll(ctx);
+            WidgetData.applyWater(ctx);
         }
     }
 }

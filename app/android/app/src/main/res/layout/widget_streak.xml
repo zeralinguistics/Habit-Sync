@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The picture fills the widget. Nothing is laid over it except the optional +250 ml button, which has its own clear corner in the picture
-     (76 x 24 dp, 10 dp from the right, 8 dp from the bottom: the same figures as BTN in widget-art.js). -->
+<!-- The picture fills the widget; nothing is laid over it except its own moving layers. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- shown until the app has drawn this widget once -->
     <ImageView
         android:id="@+id/w_img"
         android:layout_width="match_parent"
@@ -14,16 +14,29 @@
         android:scaleType="fitCenter"
         android:src="@drawable/widget_blank_streak" />
 
-    <!-- the loop: a short loop of pictures, each fading in over the last (frames are added by WidgetData.apply) -->
-    <ViewFlipper
-        android:id="@+id/w_flip"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:autoStart="true"
-        android:flipInterval="170"
-        android:inAnimation="@anim/w_in"
-        android:outAnimation="@anim/w_hold"
-        android:visibility="gone" />
+    <!-- the scene: one sharp still picture, and over it the small layers that move (WidgetData adds a ws_*.xml for each) -->
+    <FrameLayout
+        android:id="@+id/w_scene"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/w_base"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:contentDescription="Habit Sync streak widget"
+            android:scaleType="fitCenter" />
+
+        <FrameLayout
+            android:id="@+id/w_layers"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/w_stale"

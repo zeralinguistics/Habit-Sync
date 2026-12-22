@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apk:
+    needs: widgets          # a build whose widgets do not draw or jump is never published
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -61,3 +62,45 @@ jobs:
             Every build uses the same signing key, so it installs over the previous one and keeps your data.
           prerelease: true
           files: out/habit-sync.apk
+  widgets:
+    # the home-screen widgets on a simulated Android (13 and 15): they are applied, drawn over time and must move without a jump.
+    # The drawn frames are kept as an artifact so they can be looked at.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager --licenses > /dev/null || true
+      - name: Bundle and sync
+        run: |
+          python3 prototype/build.py --native app/www --build ${{ github.run_number }}
+          cd app && npm ci && npx cap sync android
+      - name: Widget tests
+        working-directory: app/android
+        shell: bash
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/widgets.log"
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          grep -n -A12 "FAILED\|error:\|What went wrong" widgets.log | head -150 || true
+          python3 - <<'PY'
+          import glob,re
+          for f in glob.glob('app/android/app/build/test-results/**/*.xml',recursive=True):
+              s=open(f).read()
+              for m in re.findall(r'<failure message="([^"]{0,900})',s): print('FAILURE',m)
+              print(s[-3000:])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: widget-frames
+          path: app/android/app/build/widget-frames
+          retention-days: 14
+          if-no-files-found: warn

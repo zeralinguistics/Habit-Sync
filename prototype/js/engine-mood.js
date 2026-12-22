@@ -39,7 +39,7 @@ E.moodCtx=function(){
     liftOpen:!rest&&!d.workout,
     water:d.water||0,waterT:cfg.water||0,
     cold:si.n===0&&started,
-    goal:E.sparkGoal()
+    goal:E.sparkGoal(),going:E.goingNow?E.goingNow():null
   };
 };
 /* the mood at a minute of the day (0 to 1620, as E.nowMin counts it), given the day's context */
@@ -47,6 +47,7 @@ E.moodFor=function(x,min){
   const mk=(key,line)=>({key:key,name:E.MOOD_INFO[key].name,line:line});
   if(!x.lit&&x.n>=2&&min>=RISK_AT&&min<SLEEP_AT)return mk('risk',x.n+'-day streak on the line');
   if(min>=SLEEP_AT||min<SLEEP_UNTIL)return mk('sleep','Time to rest');
+  if(x.going&&min-x.going.t<240)return mk('lift',x.going.s+' in progress');   /* the owner is in the gym: a meal can wait */
   const miss=x.meals.find(m=>min>=MISSED[m]);
   if(miss)return mk('hungry',cap(miss)+' still open');
   if(x.liftOpen&&min>=LIFT_AT)return mk('lift',x.plan+' day still open');

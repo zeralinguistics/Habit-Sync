@@ -44,29 +44,32 @@ function lightFor(k){
   for(let i=0;i<2;i++){const d=s.days[addDays(k,-i)];if(d&&E.checkedIn&&E.checkedIn(d.reh))return E.light(d.reh)}
   return null;
 }
+/* the score itself, from its inputs alone, so tomorrow can be worked out with exactly the same rule as today:
+   h last night, prev the two nights before (known ones), ys yesterday's strain (null if unknown), rhr and base resting heart rate, light the pain check */
+E.recoveryFrom=function(o){
+  const parts=[],h=o.h,prev=o.prev||[],ys=o.ys,light=o.light||null,hr=o.rhr>25&&o.base!=null;
+  /* last night counts most; the two nights before it count a little, so one good night cannot hide a week of short ones */
+  const night=x=>clamp((x-4)/(E.SLEEP_NEED-4),0,1);
+  const sx=prev.length?.7*night(h)+.3*(prev.reduce((a,x)=>a+night(x),0)/prev.length):night(h);
+  parts.push({id:'sleep',w:.55,x:sx,t:'Sleep '+h+' h of '+E.SLEEP_NEED});
+  parts.push({id:'load',w:.2,x:ys==null?.75:1-.6*clamp((ys-6)/12,0,1),t:ys==null?'No data for yesterday':'Yesterday\u2019s strain '+ys});
+  if(hr)parts.push({id:'rhr',w:.15,x:1-clamp((o.rhr-o.base)/8,0,1),t:'Resting heart rate '+o.rhr+' (usual '+Math.round(o.base)+')'});
+  if(light)parts.push({id:'body',w:.1,x:light==='red'?.15:light==='amber'?.55:1,t:'Pain check: '+light});
+  const tw=parts.reduce((a,p)=>a+p.w,0),score=parts.reduce((a,p)=>a+p.w*p.x,0)/tw;
+  let v=Math.round(clamp(score*100,1,hr?99:95));
+  /* some things cannot be averaged away: a short night, or pain, holds the number down whatever else is good */
+  if(h<5)v=Math.min(v,40);else if(h<6)v=Math.min(v,66);
+  if(light==='amber')v=Math.min(v,66);
+  if(light==='red')v=Math.min(v,33);
+  return{v:v,zone:v>=67?'green':v>=34?'yellow':'red',parts:parts,need:null,light:light};
+};
 E.recoveryOf=function(k){
   k=k||dkey();const s=S(),d=s.days[k]||{},sl=E.sleepOf(k);
   if(sl.h==null)return{v:null,zone:null,need:'sleep',parts:null};
-  const y=addDays(k,-1),yd=s.days[y],ys=yd?E.strainOf(y).v:null;
-  const parts=[];
-  /* last night counts most; the two nights before it count a little, so one good night cannot hide a week of short ones */
-  const night=h=>clamp((h-4)/(E.SLEEP_NEED-4),0,1),prev=[1,2].map(i=>{const x=E.sleepOf(addDays(k,-i));return x.h}).filter(h=>h!=null);
-  const sx=prev.length?.7*night(sl.h)+.3*(prev.reduce((a,h)=>a+night(h),0)/prev.length):night(sl.h);
-  parts.push({id:'sleep',w:.55,x:sx,t:'Sleep '+sl.h+' h of '+E.SLEEP_NEED});
-  parts.push({id:'load',w:.2,x:ys==null?.75:1-.6*clamp((ys-6)/12,0,1),t:ys==null?'No data for yesterday':'Yesterday\u2019s strain '+ys});
-  const base=E.rhrBase(k);
-  if(d.hRhr>25&&base!=null)parts.push({id:'rhr',w:.15,x:1-clamp((d.hRhr-base)/8,0,1),t:'Resting heart rate '+d.hRhr+' (usual '+Math.round(base)+')'});
-  const light=lightFor(k);
-  if(light)parts.push({id:'body',w:.1,x:light==='red'?.15:light==='amber'?.55:1,t:'Pain check: '+light});
-  const tw=parts.reduce((a,p)=>a+p.w,0),score=parts.reduce((a,p)=>a+p.w*p.x,0)/tw;
-  let v=Math.round(clamp(score*100,1,base!=null&&d.hRhr>25?99:95));
-  /* some things cannot be averaged away: a short night, or pain, holds the number down whatever else is good */
-  if(sl.h<5)v=Math.min(v,40);else if(sl.h<6)v=Math.min(v,66);
-  if(light==='amber')v=Math.min(v,66);
-  if(light==='red')v=Math.min(v,33);
-  const zone=v>=67?'green':v>=34?'yellow':'red';
-  return{v:v,zone:zone,parts:parts,need:null,light:light};
+  const y=addDays(k,-1);
+  return E.recoveryFrom({h:sl.h,prev:[1,2].map(i=>E.sleepOf(addDays(k,-i)).h).filter(h=>h!=null),ys:s.days[y]?E.strainOf(y).v:null,rhr:d.hRhr,base:E.rhrBase(k),light:lightFor(k)});
 };
+E.lightFor=lightFor;
 
 /* what a recovery asks of today: the strain band to aim for and one plain line */
 E.strainBand=function(zone,rest){

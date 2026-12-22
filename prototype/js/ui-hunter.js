@@ -30,7 +30,7 @@ U.views.armory=function(){
     const it=HS.ITEM_BY_ID[eq[s[0]]],isNew=fresh.some(id=>(HS.ITEM_BY_ID[id]||{}).slot===s[0]);
     return `<button class="hn-sl" data-a="gear:${s[0]}" aria-label="${esc(s[1])}: ${esc(it?it.name:'empty')}. Tap to change."><span class="hn-sp">${it?slotThumb(it,eq):''}${isNew?'<i class="hn-new"></i>':''}</span><small>${esc(s[1]==='Companion'?'Pet':s[1])}</small></button>`;
   };
-  $('#screen').innerHTML=`<section class="hn${fat?' fat':''}">
+  U.paint(`<section class="hn${fat?' fat':''}">
     <header class="hn-top rise" style="--i:0"><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
       <div class="hn-rk" role="img" aria-label="Rank ${R.rank}">${badge(R.rank)}</div></header>
     <div class="hn-hero rise" style="--i:1">${HS.avatar.svg(eq,{mood:E.mood()})}</div>
@@ -44,7 +44,7 @@ U.views.armory=function(){
       <p class="hn-wk">Grow <b>${esc(weak.name)}</b> next: ${esc((E.STAT_INFO[weak.k]||{}).short||weak.how.toLowerCase())}.</p></div>
     ${chase.length?`<div class="hn-ch rise" style="--i:5"><div class="hn-lt"><b>Next unlocks</b></div>${chase.map(c=>`<button class="hn-nx" data-a="gear:${c.it.slot}" aria-label="${esc(c.it.name)}: ${esc(c.p.text)}, ${c.p.have} of ${c.p.need}"><span class="hn-np">${slotThumb(c.it,eq)}</span>
       <span class="hn-nm"><b>${esc(c.it.name)}</b><em>${esc(c.p.text)}</em></span><span class="hn-pc"><b>${Math.round(c.p.pct*100)}%</b><small>${c.p.have} of ${c.p.need}</small></span><i class="hn-hl"><u style="width:${Math.round(c.p.pct*100)}%"></u></i></button>`).join('')}</div>`:''}
-  </section>`;
+  </section>`);
 };
 /* the four stats, said plainly: what each one is, how far along it is, and what would feed it today */
 U.statSheet=function(sel){

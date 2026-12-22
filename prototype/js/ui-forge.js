@@ -83,14 +83,15 @@ const SECS={
       <div class="stack2"><button class="btn ghost" data-a="healthOpen2">See today’s data</button></div>`}},
   remind:{t:'Reminders',html:()=>{const N=HS.native;if(!(N&&N.native()))return '<div class="small" style="margin-top:0">Reminders work in the Android app.</div>';const rm=E.S().remind;
     return `<label class="fr"><span>Daily nudges</span>${seg('remind',[[1,'On'],[0,'Off']],rm.on?1:0)}</label>
-      ${rm.on?`<div class="rmg">${['weigh','breakfast','midwater','lunch','water','gym','rehab','dinner','spark','clear'].map(k=>`<label><span>${{weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Water AM',lunch:'Lunch',water:'Water PM',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak',clear:'Wrap-up'}[k]}</span><input type="time" data-rm="${k}" value="${esc(rm[k]||HS.notify.DEFAULT[k])}" aria-label="${esc({weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Morning water',lunch:'Lunch',water:'Afternoon water',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak at risk',clear:'Evening wrap-up'}[k])}"></label>`).join('')}
+      ${rm.on?`<label class="fr"><span>Follow my routine</span>${seg('remindSmart',[[1,'On'],[0,'Off']],HS.notify.smart()?1:0)}</label>
+      <div class="rmg">${['weigh','breakfast','midwater','lunch','water','gym','rehab','dinner','spark','clear'].map(k=>`<label><span>${{weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Water AM',lunch:'Lunch',water:'Water PM',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak',clear:'Wrap-up'}[k]}</span><input type="time" data-rm="${k}" value="${esc(HS.notify.timeOf(k).t)}" class="${HS.notify.timeOf(k).src==='usual'?'us':''}" aria-label="${esc({weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Morning water',lunch:'Lunch',water:'Afternoon water',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak at risk',clear:'Evening wrap-up'}[k])}"></label>`).join('')}
         <button class="rmt" data-a="nudgeSound"><span>Sound</span><b>${esc(HS.chimes.PACKS[E.cfg().nudgeSound]?HS.chimes.PACKS[E.cfg().nudgeSound].name:'System')}</b></button>
         <button class="rmt" data-a="iconSheet"><span>Icon</span><b>${esc(E.MOOD_INFO[E.mood().key].name)}</b></button></div>`:''}`}},
   widgets:{t:'Home-screen widgets',html:()=>{const W=HS.widget,nat=W&&W.available();
-    const A=HS.widgetArt,mk=E.mood().key,d=A.sample(mk);d.lit=mk==='lit';d.preview=true;
-    const im=(k,w,h)=>{try{return `<img class="wshow-${k}" alt="" src="${A.draw(k,w,h,2,d,mk,1/A.FRAMES).toDataURL('image/webp',.9)}">`}catch(e){return ''}};
-    return `<div class="wshow">${im('streak',158,158)}${im('today',320,158)}</div>
-      ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag <b>Streak</b>, <b>Streak week</b> or <b>Today</b> onto the screen.</li></ol>
+    /* your own widgets, moving as they do on the home screen (played once the sheet is open) */
+    setTimeout(()=>document.querySelectorAll('canvas[data-wg]').forEach(el=>{try{const A=HS.widgetArt,k=el.dataset.wg,d=W.data();d.preview=true;A.play(el,A.scene(k,k==='streak'?158:320,k==='week'?78:158,2,d,d.mood))}catch(e){}}),30);
+    return `<div class="wshow">${['streak','today','ahead','week'].map(k=>`<canvas class="wshow-${k}" data-wg="${k}" aria-label="${{streak:'Streak',today:'Today',ahead:'Look ahead',week:'Streak week'}[k]} widget"></canvas>`).join('')}</div>
+      ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag <b>Streak</b>, <b>Streak week</b>, <b>Today</b> or <b>Look ahead</b> onto the screen.</li></ol>
         <div class="stack2"><button class="btn" data-a="widgetPush">Refresh the widgets now</button></div>`:'<div class="small">Widgets work in the Android app.</div>'}`}},
   menu:{t:'Mess menu',html:()=>{const di=E.di(),d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);
     return `<div class="mm-days" role="group" aria-label="Day">${DAYN.map((n,i)=>`<button data-a="menuday:${i}" class="${i===di?'today':''}" aria-pressed="${d===i}">${n.slice(0,3)}</button>`).join('')}</div>
@@ -128,7 +129,7 @@ U.views.forge=function(){
     ${row('more','More','Rules, menu, widgets')}
   </div>
   <div class="st-foot rise" style="--i:2">Habit Sync ${HS.VERSION||''}${HS.BUILD?' · build '+HS.BUILD:''}</div></section>`;
-  $('#screen').innerHTML=h;
+  U.paint(h);
 };
 
 /* the rarely used settings live one tap away, so the main list stays short */
@@ -183,6 +184,7 @@ A.rxdel=v=>{E.routine(rTab).splice(+v,1);E.save();$('#rxWrap').innerHTML=routine
 A.rxadd=()=>{const n=$('#rxNew').value.trim();if(!n){U.sys('Type an exercise name first.','bad');return}
   E.routine(rTab).push({n:n,g:$('#rxNewG').value.trim()||'Other',sets:3,reps:10});E.save();F.play('pick');$('#rxWrap').innerHTML=routineEditor()};
 A.install=async function(){const ok=await HS.pwa.install();U.sys(ok?'Installed. Open it from your home screen.':'Install cancelled.','');};
+A.remindSmart=function(v){E.S().remind.smart=v==='1';E.save();HS.notify&&HS.notify.schedule();F.play('pick');refreshSet()};
 A.remind=async function(v){
   const rm=E.S().remind;
   if(v==='1'){
@@ -273,7 +275,7 @@ document.addEventListener('input',e=>{
   }else if(t.dataset.vol){
     E.cfg().volume=parseFloat(t.value);E.save();
   }else if(t.dataset.rm){
-    const rm=E.S().remind;rm[t.dataset.rm]=t.value;E.save();HS.notify&&HS.notify.schedule();
+    const rm=E.S().remind;if(!t.value)return;const k=t.dataset.rm;rm[k]=t.value;(rm.own=rm.own||{})[k]=1;E.save();HS.notify&&HS.notify.schedule();
   }
 });
 document.addEventListener('change',e=>{

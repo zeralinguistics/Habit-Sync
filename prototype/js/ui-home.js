@@ -334,7 +334,7 @@ U.views.home=function(){
     <span class="mm"><em>${camp?'CAMP WEEK · ':''}NEXT MOVE</em><b>${esc(mv.title)}</b><small>${esc(mv.sub)}</small></span>
     <span class="mr">${mv.reward?'<b>'+esc(mv.reward)+'</b>':''}<i>${IC.chev}</i></span></button>
   ${fuelHtml(qs)}${tasksHtml(qs)}${moreHtml()}`;
-  $('#screen').innerHTML=h;
+  U.paint(h);
   requestAnimationFrame(()=>{
     const ek=$('#ringK');
     if(!ek)return;   /* the screen changed before the frame */

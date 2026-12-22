@@ -11,8 +11,6 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.io.File;
-import java.io.FileOutputStream;
 import org.json.JSONObject;
 
 /** Lets the web app draw the home-screen widgets: it asks which widgets exist and how big they are, then sends one picture for each. */
@@ -26,8 +24,7 @@ public class HabitWidgetPlugin extends Plugin {
             Context ctx = getContext();
             AppWidgetManager m = AppWidgetManager.getInstance(ctx);
             JSArray list = new JSArray();
-            String[] kinds = {WidgetData.KIND_STREAK, WidgetData.KIND_WEEK, WidgetData.KIND_TODAY};
-            for (String kind : kinds) {
+            for (String kind : WidgetData.KINDS) {
                 for (int id : WidgetData.ids(ctx, m, kind)) {
                     int[] s = WidgetData.sizeOf(m, id, kind);
                     JSObject o = new JSObject();
@@ -44,6 +41,10 @@ public class HabitWidgetPlugin extends Plugin {
             r.put("density", dm.density);
             // Android refuses a widget update whose pictures weigh more than 1.5 screens of pixels; keep each widget well under that
             r.put("budget", Math.min(10000000.0, 0.7 * 1.5 * 4.0 * dm.widthPixels * dm.heightPixels));
+            // pictures that are already here do not have to be drawn or sent again
+            JSArray have = new JSArray();
+            for (String n : WidgetData.pictures(ctx)) have.put(n);
+            r.put("have", have);
             call.resolve(r);
         } catch (Throwable t) {
             // a widget problem must never take the app down
@@ -51,9 +52,9 @@ public class HabitWidgetPlugin extends Plugin {
         }
     }
 
-    /** Stores one chunk of the loops (each picture is base64, PNG or WebP, for one widget, mood and frame). The last chunk carries
-     *  `commit`: only then are the day, the mood timeline and the frame count applied, unused pictures removed and the widgets redrawn,
-     *  so a push that is cut short never shows half a loop. */
+    /** Stores one chunk of pictures (base64, WebP or PNG, each under a name that says what is on it). The last call carries `commit` and the scenes
+     *  that use them: only then are the scenes, the day and the mood timeline applied, unused pictures removed and the widgets redrawn, so a push
+     *  that is cut short changes nothing. */
     @PluginMethod
     public void update(PluginCall call) {
         try {
@@ -63,30 +64,28 @@ public class HabitWidgetPlugin extends Plugin {
                 for (int i = 0; i < images.length(); i++) {
                     try {
                         JSONObject o = images.getJSONObject(i);
-                        String mood = o.optString("mood", "calm");
-                        int frame = o.optInt("frame", 0);
-                        if (!WidgetData.validMood(mood) || frame < 0 || frame >= WidgetData.MAX_FRAMES) continue;
-                        byte[] png = Base64.decode(o.getString("png"), Base64.DEFAULT);
-                        File f = WidgetData.frameFile(ctx, o.getInt("id"), mood, frame);
-                        // written beside the real file and moved into place, so a redraw never reads half a picture
-                        File tmp = new File(f.getPath() + ".tmp");
-                        try (FileOutputStream out = new FileOutputStream(tmp)) {
-                            out.write(png);
-                        }
-                        if (!tmp.renameTo(f)) {
-                            tmp.delete();
-                        }
+                        String name = o.getString("name");
+                        if (WidgetData.validPic(name)) WidgetData.write(WidgetData.picFile(ctx, name), Base64.decode(o.getString("png"), Base64.DEFAULT));
                     } catch (Exception ex) {
                         // one bad picture must not stop the others
                     }
                 }
             }
             if (call.getBoolean("commit", false)) {
-                int frames = Math.max(1, Math.min(WidgetData.MAX_FRAMES, call.getInt("frames", 1)));
+                JSArray scenes = call.getArray("scenes");
+                for (int i = 0; scenes != null && i < scenes.length(); i++) {
+                    try {
+                        JSONObject o = scenes.getJSONObject(i);
+                        String mood = o.getString("mood");
+                        if (WidgetData.validMood(mood)) WidgetData.write(WidgetData.sceneFile(ctx, o.getInt("id"), mood), o.getString("json").getBytes("UTF-8"));
+                    } catch (Exception ex) {
+                        // one bad scene must not stop the others
+                    }
+                }
                 SharedPreferences.Editor e = WidgetData.sp(ctx).edit();
                 e.putString("day", call.getString("day", ""));
                 e.putInt("dayStart", call.getInt("dayStart", 3));
-                e.putInt("frames", frames);
+                e.remove("frames");
                 String tl = call.getString("timeline", "[]");
                 e.putString("timeline", tl == null ? "[]" : tl);
                 String mood = call.getString("mood", "calm");
@@ -95,12 +94,12 @@ public class HabitWidgetPlugin extends Plugin {
                 JSArray moods = call.getArray("moods");
                 AppWidgetManager m = AppWidgetManager.getInstance(ctx);
                 java.util.ArrayList<Integer> live = new java.util.ArrayList<>();
-                for (String kind : new String[] {WidgetData.KIND_STREAK, WidgetData.KIND_WEEK, WidgetData.KIND_TODAY}) {
+                for (String kind : WidgetData.KINDS) {
                     for (int id : WidgetData.ids(ctx, m, kind)) live.add(id);
                 }
                 int[] liveIds = new int[live.size()];
                 for (int i = 0; i < liveIds.length; i++) liveIds[i] = live.get(i);
-                if (moods != null) WidgetData.prune(ctx, moods, frames, liveIds);
+                if (moods != null) WidgetData.prune(ctx, moods, liveIds);
                 WidgetData.updateAll(ctx);
             }
             call.resolve();
@@ -132,7 +131,7 @@ public class HabitWidgetPlugin extends Plugin {
         try {
             int ml = WidgetData.takeWater(getContext());
             if (ml != 0) {
-                WidgetData.updateAll(getContext());
+                WidgetData.applyWater(getContext());
             }
             JSObject r = new JSObject();
             r.put("water", ml);

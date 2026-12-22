@@ -43,7 +43,7 @@ U.views.armory=function(){
     <div class="win rise" style="--i:3"><div class="wt">Realms</div><div class="wb">
       
       <div class="realms">${HS.REALMS.map((r,i)=>realmChip(r,i,S)).join('')}</div></div></div>`;
-  $('#screen').innerHTML=h;
+  U.paint(h);
   if(fresh.length){S.newItems=[];E.persist()}
 };
 A.slot=function(v){slot=v;F.play('pick');F.vib(6);U.views.armory()};

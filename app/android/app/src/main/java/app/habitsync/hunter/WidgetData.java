@@ -15,7 +15,10 @@ import android.widget.RemoteViews;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -24,11 +27,13 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** The home-screen widgets are short loops of pictures drawn by the web app at each widget's exact size, one loop for each mood of the day.
- *  This class stores them, picks the loop that matches the mood right now, and shows it (a ViewFlipper plays the loop). */
+/** The home-screen widgets are scenes drawn by the web app at each widget's exact size, one scene for each mood of the day: a sharp still picture
+ *  and a few small layers over it. This class stores them, picks the scene that matches the mood right now, and lays it out. Each layer is a view
+ *  with its own endless animation (res/anim/ws_*.xml), so the launcher moves it at the speed of the screen: no flipping between pictures. */
 final class WidgetData {
     static final String PREFS = "habit_widget";
-    static final String KIND_STREAK = "streak", KIND_WEEK = "week", KIND_TODAY = "today";
+    static final String KIND_STREAK = "streak", KIND_WEEK = "week", KIND_TODAY = "today", KIND_AHEAD = "ahead";
+    static final String[] KINDS = {KIND_STREAK, KIND_WEEK, KIND_TODAY, KIND_AHEAD};
 
     private static final Object LOCK = new Object();
 
@@ -59,18 +64,63 @@ final class WidgetData {
     }
 
     static final String[] MOODS = {"calm", "lit", "hungry", "lift", "thirsty", "risk", "cold", "sleep"};
-    static final int MAX_FRAMES = 12;
-    private static final Pattern FRAME_FILE = Pattern.compile("^widget_(\\d+)_([a-z]+)_(\\d+)\\.img$");
-    private static final Pattern OLD_FILE = Pattern.compile("^widget_\\d+\\.png$");
+    private static final Pattern PIC_NAME = Pattern.compile("^[a-z0-9_.]{1,80}$");
+    private static final Pattern MOTION = Pattern.compile("^[a-z]{2,8}[0-9]{0,2}$");
+    private static final Pattern SCENE_FILE = Pattern.compile("^scene_(\\d+)_([a-z]+)\\.json$");
+    private static final Pattern OLD_FILE = Pattern.compile("^widget_\\d+(_[a-z]+_\\d+)?\\.(png|img)(\\.tmp)?$");
+    private static final int MAX_LAYERS = 16;
 
-    /** One picture of a loop: widget id, mood and frame number. */
-    static File frameFile(Context c, int id, String mood, int frame) {
-        return new File(c.getFilesDir(), "widget_" + id + "_" + mood + "_" + frame + ".img");
+    /** A stored picture. Its name says what is on it, so a picture that did not change is never sent or written again. */
+    static File picFile(Context c, String name) {
+        return new File(c.getFilesDir(), "wp_" + name + ".img");
     }
 
-    /** The single picture older versions stored: still shown until the first loop arrives. */
-    static File imgFile(Context c, int id) {
-        return new File(c.getFilesDir(), "widget_" + id + ".png");
+    static boolean validPic(String name) {
+        return name != null && PIC_NAME.matcher(name).matches();
+    }
+
+    static File sceneFile(Context c, int id, String mood) {
+        return new File(c.getFilesDir(), "scene_" + id + "_" + mood + ".json");
+    }
+
+    /** The names of the pictures already here. */
+    static List<String> pictures(Context c) {
+        List<String> out = new ArrayList<>();
+        File[] files = c.getFilesDir().listFiles();
+        if (files == null) return out;
+        for (File f : files) {
+            String n = f.getName();
+            if (n.startsWith("wp_") && n.endsWith(".img")) out.add(n.substring(3, n.length() - 4));
+        }
+        return out;
+    }
+
+    /** Written beside the real file and moved into place, so a redraw never reads half a file. */
+    static void write(File f, byte[] data) throws java.io.IOException {
+        File tmp = new File(f.getPath() + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(data);
+        }
+        if (!tmp.renameTo(f)) tmp.delete();
+    }
+
+    static String read(File f) {
+        try (FileInputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            return o.toString("UTF-8");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** What earlier versions left: the first picture of a loop, shown until the first scene arrives. */
+    static Bitmap oldStill(Context c, int id, String mood) {
+        File f = new File(c.getFilesDir(), "widget_" + id + "_" + mood + "_0.img");
+        if (!f.exists()) f = new File(c.getFilesDir(), "widget_" + id + ".png");
+        return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
     }
 
     static boolean validMood(String m) {
@@ -95,49 +145,80 @@ final class WidgetData {
         return validMood(mood) ? mood : "calm";
     }
 
-    /** The pictures of one loop, in order. Empty when this mood has none yet. */
-    static List<Bitmap> loadFrames(Context c, int id, String mood, int frames) {
-        List<Bitmap> out = new ArrayList<>();
-        for (int k = 0; k < Math.min(frames, MAX_FRAMES); k++) {
-            File f = frameFile(c, id, mood, k);
-            if (!f.exists()) return new ArrayList<>();
-            Bitmap b = BitmapFactory.decodeFile(f.getPath());
-            if (b == null) return new ArrayList<>();
-            out.add(b);
-        }
-        return out;
+    /** A scene with its still picture, or null when this mood has none (or its picture is missing). */
+    static final class Scene {
+        JSONObject o;
+        Bitmap base;
+        double s;
     }
 
-    /** After a push: removes pictures that no widget or mood needs any more. */
-    static void prune(Context c, JSONArray moods, int frames, int[] liveIds) {
+    static Scene loadScene(Context c, int id, String mood) {
+        try {
+            String t = read(sceneFile(c, id, mood));
+            if (t == null) return null;
+            Scene sc = new Scene();
+            sc.o = new JSONObject(t);
+            sc.s = sc.o.getDouble("s");
+            if (!(sc.s >= 0.5 && sc.s <= 6)) return null;
+            sc.base = picture(c, sc.o.getString("base"), sc.o.getDouble("w"));
+            return sc.base == null ? null : sc;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** A picture that is exactly wDp wide on this screen: its density says so, and the views take their size from it. */
+    static Bitmap picture(Context c, String name, double wDp) {
+        if (!validPic(name) || !(wDp > 0.5)) return null;
+        Bitmap b = BitmapFactory.decodeFile(picFile(c, name).getPath());
+        if (b != null) b.setDensity(Math.max(1, (int) Math.round(160.0 * b.getWidth() / wDp)));
+        return b;
+    }
+
+    /** After a push: removes scenes no live widget or mood needs, then every picture no scene uses. */
+    static void prune(Context c, JSONArray moods, int[] liveIds) {
         File[] files = c.getFilesDir().listFiles();
         if (files == null) return;
+        java.util.Set<String> used = new java.util.HashSet<>();
         for (File f : files) {
             String n = f.getName();
             if (OLD_FILE.matcher(n).matches()) {
                 f.delete();
                 continue;
             }
-            java.util.regex.Matcher m = FRAME_FILE.matcher(n);
+            java.util.regex.Matcher m = SCENE_FILE.matcher(n);
             if (!m.matches()) continue;
-            boolean keep = Integer.parseInt(m.group(3)) < frames;
-            if (keep) {
-                boolean mood = false, live = false;
-                for (int i = 0; i < moods.length(); i++) if (m.group(2).equals(moods.optString(i))) mood = true;
-                for (int id : liveIds) if (Integer.toString(id).equals(m.group(1))) live = true;
-                keep = mood && live;
+            boolean mood = false, live = false;
+            for (int i = 0; i < moods.length(); i++) if (m.group(2).equals(moods.optString(i))) mood = true;
+            for (int id : liveIds) if (Integer.toString(id).equals(m.group(1))) live = true;
+            if (!mood || !live) {
+                f.delete();
+                continue;
             }
-            if (!keep) f.delete();
+            try {
+                JSONObject o = new JSONObject(read(f));
+                used.add(o.getString("base"));
+                JSONArray l = o.getJSONArray("layers");
+                for (int i = 0; i < l.length(); i++) used.add(l.getJSONObject(i).getString("p"));
+            } catch (Throwable t) {
+                f.delete();
+            }
+        }
+        for (File f : files) {
+            String n = f.getName();
+            if (n.startsWith("wp_") && !(n.endsWith(".img") && used.contains(n.substring(3, n.length() - 4)))) f.delete();
         }
     }
 
-    /** A removed widget leaves nothing behind. */
+    /** A removed widget leaves nothing of its own behind (shared pictures go with the next push). */
     static void deleteFiles(Context c, int[] ids) {
         File[] files = c.getFilesDir().listFiles();
         if (files == null) return;
         for (int id : ids) {
-            String a = "widget_" + id + "_", b = "widget_" + id + ".png";
-            for (File f : files) if (f.getName().startsWith(a) || f.getName().equals(b)) f.delete();
+            for (File f : files) {
+                String n = f.getName();
+                if (n.startsWith("scene_" + id + "_") || n.startsWith("widget_" + id + "_") || n.equals("widget_" + id + ".png")) f.delete();
+            }
         }
     }
 
@@ -213,6 +294,7 @@ final class WidgetData {
     static Class<?> providerFor(String kind) {
         if (KIND_WEEK.equals(kind)) return WeekWidget.class;
         if (KIND_TODAY.equals(kind)) return TodayWidget.class;
+        if (KIND_AHEAD.equals(kind)) return AheadWidget.class;
         return StreakWidget.class;
     }
 
@@ -233,9 +315,7 @@ final class WidgetData {
 
     static void updateAll(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
-        apply(ctx, m, ids(ctx, m, KIND_STREAK), KIND_STREAK);
-        apply(ctx, m, ids(ctx, m, KIND_WEEK), KIND_WEEK);
-        apply(ctx, m, ids(ctx, m, KIND_TODAY), KIND_TODAY);
+        for (String kind : KINDS) apply(ctx, m, ids(ctx, m, kind), kind);
     }
 
     /** Tapping a widget opens the app. */
@@ -248,6 +328,7 @@ final class WidgetData {
     static int layoutFor(String kind) {
         if (KIND_WEEK.equals(kind)) return R.layout.widget_week;
         if (KIND_TODAY.equals(kind)) return R.layout.widget_today;
+        if (KIND_AHEAD.equals(kind)) return R.layout.widget_ahead;
         return R.layout.widget_streak;
     }
 
@@ -260,58 +341,104 @@ final class WidgetData {
 
     static void apply(Context ctx, AppWidgetManager m, int[] ids, String kind) {
         if (ids == null || ids.length == 0) return;
-        SharedPreferences p = sp(ctx);
-        boolean fresh = fresh(p), today = KIND_TODAY.equals(kind);
-        int pending = p.getInt("pendingWater", 0), frames = Math.max(0, Math.min(MAX_FRAMES, p.getInt("frames", 0)));
-        String mood = currentMood(p);
         for (int id : ids) {
             try {
-            // the layout already holds the empty picture, so a widget the app has not drawn yet still looks finished
-            RemoteViews v = new RemoteViews(ctx.getPackageName(), layoutFor(kind));
-            // the loop of this mood; if the timeline moved on to a mood that was not drawn, the nearest one that was
-            List<Bitmap> loop = frames > 0 ? loadFrames(ctx, id, mood, frames) : new ArrayList<Bitmap>();
-            for (int i = 0; loop.isEmpty() && frames > 0 && i < MOODS.length; i++) loop = loadFrames(ctx, id, MOODS[i], frames);
-            Bitmap still = loop.isEmpty() ? null : loop.get(0);
-            if (still == null) {
-                File f = imgFile(ctx, id);
-                still = f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
-            }
-            boolean play = fresh && loop.size() >= 2;
-            v.removeAllViews(R.id.w_flip);
-            if (play) {
-                for (Bitmap b : loop) {
-                    RemoteViews fr = new RemoteViews(ctx.getPackageName(), R.layout.widget_frame);
-                    fr.setImageViewBitmap(R.id.f_img, b);
-                    v.addView(R.id.w_flip, fr);
-                }
-                v.setViewVisibility(R.id.w_flip, View.VISIBLE);
-                v.setViewVisibility(R.id.w_img, View.GONE);
-                v.setViewVisibility(R.id.w_stale, View.GONE);
-            } else {
-                // yesterday's picture holds still, fades and says so, until the app is opened
-                v.setViewVisibility(R.id.w_flip, View.GONE);
-                v.setViewVisibility(R.id.w_img, View.VISIBLE);
-                if (still != null) {
-                    v.setImageViewBitmap(R.id.w_img, still);
-                    v.setInt(R.id.w_img, "setImageAlpha", fresh ? 255 : 120);
-                    v.setViewVisibility(R.id.w_stale, fresh ? View.GONE : View.VISIBLE);
-                } else {
-                    v.setViewVisibility(R.id.w_stale, View.GONE);
-                }
-            }
-            v.setOnClickPendingIntent(R.id.w_root, openApp(ctx));
-            if (today) {
-                v.setTextViewText(R.id.w_water_btn, waterLabel(pending));
-                v.setViewVisibility(R.id.w_water_btn, still != null && fresh ? View.VISIBLE : View.GONE);
-                Intent wi = new Intent(ctx, TodayWidget.class).setAction(TodayWidget.ACTION_WATER);
-                v.setOnClickPendingIntent(R.id.w_water_btn, PendingIntent.getBroadcast(ctx, 7, wi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
-            m.updateAppWidget(id, v);
+                m.updateAppWidget(id, build(ctx, id, kind));
             } catch (Throwable t) {
                 // one widget that cannot be drawn must not stop the others, or the app
             }
         }
         scheduleNext(ctx);
-        updatePinned(ctx, mood);
+        updatePinned(ctx, currentMood(sp(ctx)));
+    }
+
+    /** Water was poured from the widget: only the button's words change, so nothing on the widget starts its motion again. */
+    static void applyWater(Context ctx) {
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+            int[] ids = ids(ctx, m, KIND_TODAY);
+            if (ids.length == 0) return;
+            RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_today);
+            v.setTextViewText(R.id.w_water_btn, waterLabel(sp(ctx).getInt("pendingWater", 0)));
+            m.partiallyUpdateAppWidget(ids, v);
+        } catch (Throwable t) {
+            // the next full redraw shows it
+        }
+    }
+
+    /** One widget, ready for the launcher. */
+    static RemoteViews build(Context ctx, int id, String kind) {
+        SharedPreferences p = sp(ctx);
+        boolean fresh = fresh(p);
+        String mood = currentMood(p);
+        // the layout already holds the empty picture, so a widget the app has not drawn yet still looks finished
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), layoutFor(kind));
+        Scene sc = loadScene(ctx, id, mood);
+        // the timeline moved on to a mood that was not drawn: the nearest one that was
+        for (int i = 0; sc == null && i < MOODS.length; i++) sc = loadScene(ctx, id, MOODS[i]);
+        Bitmap still = sc == null ? oldStill(ctx, id, mood) : null;
+        v.removeAllViews(R.id.w_layers);
+        if (sc != null) {
+            v.setImageViewBitmap(R.id.w_base, sc.base);
+            v.setInt(R.id.w_base, "setImageAlpha", fresh ? 255 : 120);
+            layers(ctx, v, sc, fresh);
+        } else if (still != null) {
+            v.setImageViewBitmap(R.id.w_img, still);
+            v.setInt(R.id.w_img, "setImageAlpha", fresh ? 255 : 120);
+        }
+        v.setViewVisibility(R.id.w_scene, sc != null ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_img, sc != null ? View.GONE : View.VISIBLE);
+        // yesterday's picture holds still, fades and says so, until the app is opened
+        boolean drawn = sc != null || still != null;
+        v.setViewVisibility(R.id.w_stale, drawn && !fresh ? View.VISIBLE : View.GONE);
+        v.setOnClickPendingIntent(R.id.w_root, openApp(ctx));
+        if (KIND_TODAY.equals(kind)) {
+            v.setTextViewText(R.id.w_water_btn, waterLabel(p.getInt("pendingWater", 0)));
+            v.setViewVisibility(R.id.w_water_btn, drawn && fresh ? View.VISIBLE : View.GONE);
+            Intent wi = new Intent(ctx, TodayWidget.class).setAction(TodayWidget.ACTION_WATER);
+            v.setOnClickPendingIntent(R.id.w_water_btn, PendingIntent.getBroadcast(ctx, 7, wi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        return v;
+    }
+
+    /** Lays the small pictures over the still one, each in a view that carries its own motion. Asking for child 0 starts the motion at once. */
+    private static void layers(Context ctx, RemoteViews v, Scene sc, boolean play) {
+        JSONArray a = sc.o.optJSONArray("layers");
+        if (a == null) return;
+        float dp = ctx.getResources().getDisplayMetrics().density;
+        for (int i = 0; i < Math.min(a.length(), MAX_LAYERS); i++) {
+            try {
+                JSONObject o = a.getJSONObject(i);
+                String m = o.getString("m");
+                if (!MOTION.matcher(m).matches()) continue;
+                boolean figure = "body".equals(m), eyes = "eyes".equals(m);
+                // a widget that holds still shows the figure only
+                if (!play && !figure && !eyes) continue;
+                if (play && eyes) continue;
+                int layout = play ? ctx.getResources().getIdentifier("ws_" + m, "layout", ctx.getPackageName()) : R.layout.ws_still;
+                Bitmap b = picture(ctx, o.getString("p"), o.getDouble("w"));
+                if (layout == 0 || b == null) continue;
+                RemoteViews lv = new RemoteViews(ctx.getPackageName(), layout);
+                lv.setViewPadding(R.id.ws_flip, Math.max(0, (int) Math.round(o.getDouble("x") * dp)), Math.max(0, (int) Math.round(o.getDouble("y") * dp)), 0, 0);
+                lv.setImageViewBitmap(R.id.ws_img, b);
+                if (!play) {
+                    lv.setInt(R.id.ws_img, "setImageAlpha", 120);
+                } else {
+                    if (figure && i + 1 < a.length() && "eyes".equals(a.getJSONObject(i + 1).optString("m"))) {
+                        // the eyes ride inside the body's view, so they move with it and add their own look and blink
+                        JSONObject e = a.getJSONObject(i + 1);
+                        Bitmap eb = picture(ctx, e.getString("p"), e.getDouble("w"));
+                        if (eb != null) {
+                            lv.setImageViewBitmap(R.id.ws_img2, eb);
+                            lv.setDisplayedChild(R.id.ws_flip2, 0);
+                        }
+                    }
+                    lv.setDisplayedChild(R.id.ws_flip, 0);
+                }
+                v.addView(R.id.w_layers, lv);
+            } catch (Throwable t) {
+                // one layer that cannot be shown leaves the rest of the widget as it is
+            }
+        }
     }
 }
