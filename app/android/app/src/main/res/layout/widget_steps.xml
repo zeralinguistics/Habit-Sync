@@ -31,7 +31,14 @@
             android:contentDescription="Habit Sync steps widget"
             android:scaleType="fitCenter" />
 
-        <!-- the ring, the number and the bars: Android draws these itself (StepsLive), so they stay right while the app is closed -->
+        <!-- mist and wind, behind the numbers -->
+        <FrameLayout
+            android:id="@+id/w_back"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false" />
+
+        <!-- the rings and the numbers: Android draws these itself (StepsLive), so they stay right while the app is closed -->
         <ImageView
             android:id="@+id/w_live"
             android:layout_width="wrap_content"

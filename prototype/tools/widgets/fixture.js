@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, '..', '..', '..'), out = path.join(root, 'a
     const put = (n, cv) => { o.pics[n] = cv.toDataURL('image/png').split(',')[1]; return n; };
     Object.keys(dims).forEach(k => {
       const s = A.scene(k, dims[k][0], dims[k][1], 2, A.sample('lit'), 'lit');
-      o.scenes[k] = { w: s.w, h: s.h, s: 2, base: put('b_' + k, s.base), live: s.live ? s.live.at : undefined, layers: s.layers.map(l => ({ m: l.m, p: put('v_' + l.id, l.cv), x: l.x, y: l.y, w: l.w, h: l.h })) };
+      o.scenes[k] = { w: s.w, h: s.h, s: 2, base: put('b_' + k, s.base), live: s.live ? s.live.at : undefined, layers: s.layers.map(l => ({ m: l.m, b: l.b ? 1 : undefined, p: put('v_' + l.id, l.cv), x: l.x, y: l.y, w: l.w, h: l.h })) };
     });
     return o;
   });

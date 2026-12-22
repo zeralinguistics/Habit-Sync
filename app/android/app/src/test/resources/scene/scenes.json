@@ -7,6 +7,22 @@
    "base": "b_streak",
    "layers": [
     {
+     "m": "mist1",
+     "p": "v_mist0_s5ec8ff8b5cff_758x1517_75",
+     "x": 15.8,
+     "y": 3.16,
+     "w": 75.84,
+     "h": 151.68
+    },
+    {
+     "m": "mist2",
+     "p": "v_mist1_s5ec8ff8b5cff_758x1517_75",
+     "x": 66.36,
+     "y": 3.16,
+     "w": 75.83999999999999,
+     "h": 151.68
+    },
+    {
      "m": "glow",
      "p": "v_glow_5ec8ff8b5cff_1375x1324_75",
      "x": 10.269999999999996,
@@ -110,6 +126,22 @@
    "s": 2,
    "base": "b_week",
    "layers": [
+    {
+     "m": "mist1",
+     "p": "v_mist0_s5ec8ff8b5cff_1536x749_75",
+     "x": 32,
+     "y": 1.56,
+     "w": 153.6,
+     "h": 74.88
+    },
+    {
+     "m": "mist2",
+     "p": "v_mist1_s5ec8ff8b5cff_1536x749_75",
+     "x": 134.4,
+     "y": 1.56,
+     "w": 153.6,
+     "h": 74.88
+    },
     {
      "m": "glow",
      "p": "v_glow_5ec8ff8b5cff_948x780_75",
@@ -230,6 +262,22 @@
    "s": 2,
    "base": "b_today",
    "layers": [
+    {
+     "m": "mist1",
+     "p": "v_mist0_s5ec8ff8b5cff_1536x1517_75",
+     "x": 32,
+     "y": 3.16,
+     "w": 153.6,
+     "h": 151.68
+    },
+    {
+     "m": "mist2",
+     "p": "v_mist1_s5ec8ff8b5cff_1536x1517_75",
+     "x": 134.4,
+     "y": 3.16,
+     "w": 153.6,
+     "h": 151.68
+    },
     {
      "m": "glow",
      "p": "v_glow_5ec8ff8b5cff_1123x1274_75",
@@ -367,6 +415,22 @@
    "base": "b_ahead",
    "layers": [
     {
+     "m": "mist1",
+     "p": "v_mist0_s5ec8ff8b5cff_1536x1517_75",
+     "x": 32,
+     "y": 3.16,
+     "w": 153.6,
+     "h": 151.68
+    },
+    {
+     "m": "mist2",
+     "p": "v_mist1_s5ec8ff8b5cff_1536x1517_75",
+     "x": 134.4,
+     "y": 3.16,
+     "w": 153.6,
+     "h": 151.68
+    },
+    {
      "m": "glow",
      "p": "v_aglow_5ec8ff8b5cff_1920x1264_75",
      "x": 64,
@@ -487,6 +551,42 @@
    },
    "layers": [
     {
+     "m": "mist1",
+     "b": 1,
+     "p": "v_mist0_5ec8ff8b5cff_1536x749_75",
+     "x": 32,
+     "y": 1.56,
+     "w": 153.6,
+     "h": 74.88
+    },
+    {
+     "m": "mist2",
+     "b": 1,
+     "p": "v_mist1_5ec8ff8b5cff_1536x749_75",
+     "x": 134.4,
+     "y": 1.56,
+     "w": 153.6,
+     "h": 74.88
+    },
+    {
+     "m": "wind1",
+     "b": 1,
+     "p": "v_wind0_5ec8ff8b5cff_1728x624_75",
+     "x": 134.4,
+     "y": 7.800000000000001,
+     "w": 172.80000000000004,
+     "h": 62.400000000000006
+    },
+    {
+     "m": "wind2",
+     "b": 1,
+     "p": "v_wind1_5ec8ff8b5cff_1728x624_75",
+     "x": 134.4,
+     "y": 7.800000000000001,
+     "w": 172.80000000000004,
+     "h": 62.400000000000006
+    },
+    {
      "m": "dash1",
      "p": "v_dash0_5ec8ff8b5cff_346x317_200",
      "x": 35.138999999999996,
@@ -567,6 +667,14 @@
      "h": 47.536632
     },
     {
+     "m": "beat",
+     "p": "v_beat_5ec8ff8b5cff_780x780_75",
+     "x": 6.239999999999995,
+     "y": 0,
+     "w": 78,
+     "h": 78
+    },
+    {
      "m": "run8",
      "p": "v_run_steps_5ec8ff8b5cff_752x752_200",
      "x": 7.643999999999991,
@@ -619,6 +727,8 @@
  },
  "pictures": [
   "b_streak",
+  "v_mist0_s5ec8ff8b5cff_758x1517_75",
+  "v_mist1_s5ec8ff8b5cff_758x1517_75",
   "v_glow_5ec8ff8b5cff_1375x1324_75",
   "v_aura0_5ec8ff8b5cff_1100x939_75",
   "v_aura1_5ec8ff8b5cff_1100x939_75",
@@ -632,6 +742,8 @@
   "v_edge1_5ec8ff8b5cff_255x50_200",
   "v_gleam_316x1264_75",
   "b_week",
+  "v_mist0_s5ec8ff8b5cff_1536x749_75",
+  "v_mist1_s5ec8ff8b5cff_1536x749_75",
   "v_glow_5ec8ff8b5cff_948x780_75",
   "v_aura0_5ec8ff8b5cff_758x648_75",
   "v_aura1_5ec8ff8b5cff_758x648_75",
@@ -647,6 +759,8 @@
   "v_edge1_5ec8ff8b5cff_675x50_200",
   "v_gleam_640x624_75",
   "b_today",
+  "v_mist0_s5ec8ff8b5cff_1536x1517_75",
+  "v_mist1_s5ec8ff8b5cff_1536x1517_75",
   "v_glow_5ec8ff8b5cff_1123x1274_75",
   "v_aura0_5ec8ff8b5cff_988x923_75",
   "v_aura1_5ec8ff8b5cff_988x923_75",
@@ -671,6 +785,10 @@
   "v_run_a1n6_964x964_200",
   "v_run_a2n11_964x964_200",
   "b_steps",
+  "v_mist0_5ec8ff8b5cff_1536x749_75",
+  "v_mist1_5ec8ff8b5cff_1536x749_75",
+  "v_wind0_5ec8ff8b5cff_1728x624_75",
+  "v_wind1_5ec8ff8b5cff_1728x624_75",
   "v_dash0_5ec8ff8b5cff_346x317_200",
   "v_dash1_5ec8ff8b5cff_346x317_200",
   "v_glow_5ec8ff8b5cff_667x667_75",
@@ -681,6 +799,7 @@
   "v_bits1_lit_511x422_200",
   "v_body_lit_475x475_200",
   "v_eyes_lit_475x475_200",
+  "v_beat_5ec8ff8b5cff_780x780_75",
   "v_run_steps_5ec8ff8b5cff_752x752_200",
   "v_glyph0_2ee6a6_200x200_200",
   "v_glyph1_ff9a4a_200x200_200"

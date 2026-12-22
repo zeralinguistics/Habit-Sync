@@ -123,12 +123,13 @@ public class WidgetSceneTest {
             ImageView base = w.findViewById(R.id.w_base);
             assertEquals(KINDS[i] + ": the still picture is as wide as the widget", w.getWidth(), base.getWidth(), 2);
             JSONArray l = set.getJSONObject("scenes").getJSONObject(KINDS[i]).getJSONArray("layers");
-            ViewGroup g = w.findViewById(R.id.w_layers);
-            int want = 0;
+            ViewGroup g = w.findViewById(R.id.w_layers), under = w.findViewById(R.id.w_back);
+            int want = 0, low = 0;
             for (int k = 0; k < l.length(); k++) {
                 JSONObject o = l.getJSONObject(k);
                 if ("eyes".equals(o.getString("m"))) continue;
-                View f = g.getChildAt(want++);
+                // mist and wind lie under the numbers of the steps widget
+                View f = o.optInt("b", 0) == 1 ? under.getChildAt(low++) : g.getChildAt(want++);
                 ImageView im = f.findViewById(R.id.ws_img);
                 assertNotNull(KINDS[i] + "/" + o.getString("m"), im.getDrawable());
                 assertEquals(KINDS[i] + "/" + o.getString("m") + " width", o.getDouble("w") * dp, im.getWidth(), 2);
@@ -136,8 +137,10 @@ public class WidgetSceneTest {
                 assertEquals(KINDS[i] + "/" + o.getString("m") + " top", o.getDouble("y") * dp, f.getPaddingTop(), 1);
             }
             assertEquals(KINDS[i] + ": every layer is there", want, g.getChildCount());
+            if (under != null) assertTrue("what lies under the numbers is there", low == 4 && under.getChildCount() == 4);
             List<ViewFlipper> fl = new ArrayList<>();
             find(g, fl);
+            if (under != null) find(under, fl);
             for (ViewFlipper f : fl) {
                 assertNotNull(KINDS[i] + ": a layer that does not move", f.getChildAt(0).getAnimation());
                 assertEquals(1, f.getChildCount());
@@ -152,7 +155,7 @@ public class WidgetSceneTest {
         for (int i = 0; i < KINDS.length; i++) {
             View w = show(i);
             List<ViewFlipper> fl = new ArrayList<>();
-            find(w.findViewById(R.id.w_layers), fl);
+            find(w.findViewById(R.id.w_scene), fl);
             for (ViewFlipper f : fl) {
                 View c = f.getChildAt(0);
                 Animation a = c.getAnimation();

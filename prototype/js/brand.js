@@ -22,6 +22,7 @@ B.MOODS={
 };
 B.ORDER=['calm','lit','hungry','lift','thirsty','risk','cold','sleep'];
 const MO=m=>B.MOODS[m]||B.MOODS.calm;
+B.rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join();   /* '#rrggbb' as 'r,g,b' */
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const mixc=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),A=p(a),Z=p(b);return'#'+A.map((v,i)=>Math.round(v+(Z[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const rgba=(h,a)=>{const p=[1,3,5].map(i=>parseInt(h.substr(i,2),16));return'rgba('+p[0]+','+p[1]+','+p[2]+','+a+')'};

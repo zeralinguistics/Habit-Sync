@@ -7,14 +7,14 @@
         android:toXDelta="300%"
         android:fromYDelta="0%"
         android:toYDelta="0%"
-        android:duration="6400"
+        android:duration="4600"
         android:interpolator="@android:anim/linear_interpolator"
         android:repeatCount="infinite"
         android:repeatMode="restart" />
     <alpha
         android:fromAlpha="0"
         android:toAlpha="1"
-        android:duration="6400"
+        android:duration="4600"
         android:interpolator="@anim/ws_i_hump"
         android:repeatCount="infinite"
         android:repeatMode="restart" />

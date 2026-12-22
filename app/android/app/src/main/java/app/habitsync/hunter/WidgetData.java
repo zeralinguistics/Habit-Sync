@@ -68,7 +68,7 @@ final class WidgetData {
     private static final Pattern MOTION = Pattern.compile("^[a-z]{2,8}[0-9]{0,2}$");
     private static final Pattern SCENE_FILE = Pattern.compile("^scene_(\\d+)_([a-z]+)\\.json$");
     private static final Pattern OLD_FILE = Pattern.compile("^widget_\\d+(_[a-z]+_\\d+)?\\.(png|img)(\\.tmp)?$");
-    private static final int MAX_LAYERS = 16;
+    private static final int MAX_LAYERS = 24;
 
     /** A stored picture. Its name says what is on it, so a picture that did not change is never sent or written again. */
     static File picFile(Context c, String name) {
@@ -380,6 +380,7 @@ final class WidgetData {
         for (int i = 0; sc == null && i < MOODS.length; i++) sc = loadScene(ctx, id, MOODS[i]);
         Bitmap still = sc == null ? oldStill(ctx, id, mood) : null;
         v.removeAllViews(R.id.w_layers);
+        if (steps) v.removeAllViews(R.id.w_back);
         if (sc != null) {
             v.setImageViewBitmap(R.id.w_base, sc.base);
             v.setInt(R.id.w_base, "setImageAlpha", fresh ? 255 : 120);
@@ -448,7 +449,8 @@ final class WidgetData {
                     }
                     lv.setDisplayedChild(R.id.ws_flip, 0);
                 }
-                v.addView(R.id.w_layers, lv);
+                // what drifts behind the numbers of the steps widget has a place of its own, under them
+                v.addView(run >= 0 && o.optInt("b", 0) == 1 ? R.id.w_back : R.id.w_layers, lv);
             } catch (Throwable t) {
                 // one layer that cannot be shown leaves the rest of the widget as it is
             }
