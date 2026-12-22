@@ -8709,6 +8709,7 @@ B.MOODS={
 };
 B.ORDER=['calm','lit','hungry','lift','thirsty','risk','cold','sleep'];
 const MO=m=>B.MOODS[m]||B.MOODS.calm;
+B.rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join();   /* '#rrggbb' as 'r,g,b' */
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const mixc=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),A=p(a),Z=p(b);return'#'+A.map((v,i)=>Math.round(v+(Z[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const rgba=(h,a)=>{const p=[1,3,5].map(i=>parseInt(h.substr(i,2),16));return'rgba('+p[0]+','+p[1]+','+p[2]+','+a+')'};
@@ -8872,7 +8873,7 @@ B.img=function(mood,css,px){px=px||96;return '<img class="mk '+(css||'')+'" alt=
    The look is dark glass: the 3D hooded hunter in an aura of the realm he stands in (the plate, the aura and the steps ring wear the realm's colour, so
    the widgets change with the app), the day's mood (engine-mood.js) in his eyes and in the words, one number, and rings instead of bars.
    A widget is a SCENE (A.scene): one sharp still picture (the plate, the rings, the words) and a few small pictures laid over it, each with its own
-   motion from A.MOTION: the figure breathes and sways (on the steps widget he walks, a clock hand turns and a flame flickers), two halves of the aura flare in turn, a shockwave leaves him, sparks circle him, light runs along the edges, its eyes look around and blink, the light behind it swells, sparks (or drops, steam, snow)
+   motion from A.MOTION: the figure breathes and sways (on the steps widget he walks and the ring beats, a clock hand turns and a flame flickers), two halves of the aura flare in turn, a shockwave leaves him, sparks circle him, light runs along the edges, mist drifts through the glass, its eyes look around and blink, the light behind it swells, sparks (or drops, steam, snow)
    drift, a light runs along the rings, a gleam crosses the glass. The phone moves these layers itself at the full speed of its screen, so
    nothing flips from picture to picture. tools/widgets/build-motion.js writes the Android animations from A.MOTION (never edit those XML files);
    A.still(scene, ms) draws the same scene at one moment, for the previews and the checks. Sizes are in dp; canvases are scaled by dpr. */
@@ -8888,7 +8889,7 @@ const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
    refuses to animate simply shows the still picture. at/len: a part that waits, then runs (the blink). */
 A.MOTION={
   body:{ms:4400,parts:[{k:'scale',dx:-.012,dy:.03,px:50,py:88,w:'wave2'},{k:'turn',deg:1.9,px:50,py:88,w:'wave'},{k:'move',dx:1.3,dy:0,w:'wave'}]},
-  walk:{ms:1240,parts:[{k:'turn',deg:2.6,px:50,py:88,w:'wave'},{k:'move',dx:1.6,dy:0,w:'wave'},{k:'move',dx:0,dy:-2.4,w:'wave2'}]},
+  walk:{ms:1080,parts:[{k:'scale',dx:.018,dy:-.03,px:50,py:88,w:'wave2'},{k:'turn',deg:4.4,px:50,py:88,w:'wave'},{k:'move',dx:2.6,dy:0,w:'wave'},{k:'move',dx:0,dy:-3.4,w:'wave2'}]},
   aura1:{ms:2300,parts:[{k:'scale',dx:-.05,dy:.15,px:50,py:100,w:'wave'},{k:'move',dx:1.6,dy:0,w:'wave2'},{k:'fade',from:.6,to:.95,w:'wave'}]},
   aura2:{ms:3100,parts:[{k:'scale',dx:.05,dy:-.17,px:50,py:100,w:'wave'},{k:'move',dx:-1.8,dy:0,w:'wave2'},{k:'fade',from:.6,to:.25,w:'wave'}]},
   dash1:{ms:1900,parts:[{k:'move',dx:-46,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
@@ -8907,7 +8908,12 @@ A.MOTION={
   edge2:{ms:6700,parts:[{k:'move',dx:-300,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
   tick:{ms:6000,parts:[{k:'turn',deg:360,px:50,py:50,w:'line'}]},
   flame:{ms:1900,parts:[{k:'scale',dx:-.08,dy:.2,px:50,py:88,w:'wave2'},{k:'turn',deg:7,px:50,py:88,w:'wave'}]},
-  gleam:{ms:6400,parts:[{k:'move',dx:300,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]}
+  mist1:{ms:7600,parts:[{k:'move',dx:34,dy:0,w:'wave'},{k:'scale',dx:.18,dy:.1,px:50,py:50,w:'wave2'},{k:'fade',from:.65,to:1,w:'wave2'}]},
+  mist2:{ms:9800,parts:[{k:'move',dx:-38,dy:0,w:'wave'},{k:'scale',dx:-.14,dy:.12,px:50,py:50,w:'wave2'},{k:'fade',from:.6,to:.95,w:'wave'}]},
+  wind1:{ms:2100,parts:[{k:'move',dx:-58,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
+  wind2:{ms:3300,parts:[{k:'move',dx:-64,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
+  beat:{ms:1800,parts:[{k:'scale',dx:.075,dy:.075,px:50,py:50,w:'hump'},{k:'fade',from:.15,to:1,w:'hump'}]},
+  gleam:{ms:4600,parts:[{k:'move',dx:300,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]}
 };
 /* a light that runs along a ring as far as the ring is filled, in steps of a twelfth */
 for(let i=1;i<=12;i++)A.MOTION['run'+i]={ms:2200+i*150,parts:[{k:'turn',deg:i*30,px:50,py:50,w:'ease'},{k:'fade',from:0,to:1,w:'hump'}]};
@@ -9001,14 +9007,21 @@ A.scene=function(kind,w,h,dpr,d,mood,o){
   /* a layer is cut to the widget's edges, so the phone can place it from the top left corner. soft: a blurry picture needs few pixels */
   /* the realm's colours; a calm day wears them altogether */
   const th=d.theme&&d.theme.rgb?{c:d.theme.c,c2:d.theme.c2,glow:d.theme.rgb}:{c:B.MOODS.calm.c,c2:'#8b5cff',glow:'58,168,255'},tint=mood==='calm'?Object.assign({},m,th):m;
-  const add=(m_,id,x,y,bw,bh,fn,soft)=>{
+  const add=(m_,id,x,y,bw,bh,fn,soft,back)=>{
     const x0=Math.max(0,x),y0=Math.max(0,y),w1=Math.min(w,x+bw)-x0,h1=Math.min(h,y+bh)-y0;if(w1<=1||h1<=1)return;
     const s=soft?Math.max(.75,dpr*.34):dpr,key=(id+'_'+Math.round(w1*10)+'x'+Math.round(h1*10)+'_'+Math.round(s*100)).toLowerCase();
     let pic=null;if(!o.has||!o.has(key)){const q=canvas(w1,h1,s);q[1].translate(x-x0,y-y0);fn(q[1],bw,bh);pic=q[0]}
-    layers.push({m:m_,id:key,x:x0,y:y0,w:w1,h:h1,s:s,cv:pic});
+    layers.push({m:m_,b:!!back,id:key,x:x0,y:y0,w:w1,h:h1,s:s,cv:pic});
   };
   add.w=w;add.h=h;add.th=th;add.tid=th.c.slice(1)+th.c2.slice(1);
   const focus=kind==='streak'?{x:w*.5,y:h*.4,r:w*.75}:kind==='week'||kind==='steps'?{x:h*.58,y:h*.5,r:h*.95}:kind==='ahead'?{x:w*.5,y:h*.42,r:h}:{x:w*.2,y:h*.45,r:h*.9};
+  /* two clouds of the realm's light that drift through the glass, and on the steps widget the wind of the walk across the whole card. There they lie behind the
+     numbers (back), because Android draws those above; on the others the words are part of the still picture, so the clouds are only a breath and there is no wind */
+  if(!d.blank){
+    const back=kind==='steps',mk=back?1:.42;
+    [0,1].forEach(g=>add('mist'+(g+1),'mist'+g+'_'+(back?'':'s')+add.tid,w*(g?.42:.1),h*.02,w*.48,h*.96,(k,a,b)=>{k.translate(a/2,b/2);k.scale(1,b/a);const G=k.createRadialGradient(0,0,0,0,0,a/2),r_=g?B.rgb(th.c2):th.glow;G.addColorStop(0,'rgba('+r_+','+.3*mk+')');G.addColorStop(.5,'rgba('+r_+','+.13*mk+')');G.addColorStop(1,'rgba('+r_+',0)');k.fillStyle=G;k.fillRect(-a,-a,a*2,a*2)},true,back));
+    if(back&&mood!=='sleep')[0,1].forEach(g=>add('wind'+(g+1),'wind'+g+'_'+add.tid,w*.42,h*.1,w*.54,h*.8,(k,a,b)=>wind(k,a,b,g,th),true,true));
+  }
   B.plate(c,0,0,w,h,rad,mood,{t:0,focus:focus,sweep:false,glowK:.75,tone:th});
   c.save();rr(c,0,0,w,h,rad);c.clip();KINDS[kind](c,w,h,d,n,mood,tint,add);c.restore();
   if(!d.blank){
@@ -9018,7 +9031,7 @@ A.scene=function(kind,w,h,dpr,d,mood,o){
       k.shadowColor=th.c;k.shadowBlur=3;k.strokeStyle=q;k.lineWidth=1.6;k.beginPath();k.moveTo(0,y);k.lineTo(a,y);k.stroke()}));
     /* a gleam crosses the middle of the glass: it stays clear of the rounded corners */
     const gw=w*.2,gh=h*.8;
-    add('gleam','gleam',w*.12,h*.1,gw,gh,(k,a,b)=>{k.translate(a/2,b/2);k.transform(1,0,-.35,1,0,0);k.scale(1,b/a);const g=k.createRadialGradient(0,0,0,0,0,a*.34);g.addColorStop(0,'rgba(255,255,255,.10)');g.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=g;k.fillRect(-a,-a,a*2,a*2)},true);
+    add('gleam','gleam',w*.12,h*.1,gw,gh,(k,a,b)=>{k.translate(a/2,b/2);k.transform(1,0,-.35,1,0,0);k.scale(1,b/a);const g=k.createRadialGradient(0,0,0,0,0,a*.34);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=g;k.fillRect(-a,-a,a*2,a*2)},true);
   }
   return{w:w,h:h,dpr:dpr,mood:mood,base:cv,layers:layers,live:add.live||null};
 };
@@ -9079,14 +9092,14 @@ function runner(add,cx,cy,r,lw,f,col,id,always){
 }
 /* the scene at one moment, as one picture (previews, checks). ms may be null: the resting picture */
 A.still=function(sc,ms){
-  const [cv,c]=canvas(sc.w,sc.h,sc.dpr);c.drawImage(sc.base,0,0,sc.w,sc.h);if(sc.live)A.live(c,sc.live.at,sc.live.v);let body=null;
+  const [cv,c]=canvas(sc.w,sc.h,sc.dpr);c.drawImage(sc.base,0,0,sc.w,sc.h);let body=null;
   const turn=(c,p,l)=>p.t.slice().reverse().forEach(q=>{   /* in an Android set the first part is the innermost */
     const px=l.w*(q.p.px||0)/100,py=l.h*(q.p.py||0)/100,v=q.v;
     if(q.k==='move')c.translate(l.w*q.p.dx/100*v,l.h*q.p.dy/100*v);
     else if(q.k==='turn'){c.translate(px,py);c.rotate(q.p.deg*v*Math.PI/180);c.translate(-px,-py)}
     else{c.translate(px,py);c.scale(1+q.p.dx*v,1+q.p.dy*v);c.translate(-px,-py)}
   });
-  sc.layers.forEach(l=>{
+  const lay=l=>{
     if(!l.cv||sc.live&&/^run/.test(l.m)&&12*pc(sc.live.v.now,sc.live.v.goal)<.98)return;
     const p=ms==null?{a:/^(body|walk|eyes|glow|tick|flame)$/.test(l.m)?1:/^aura/.test(l.m)?.6:0,t:[]}:A.pose(l.m,ms);
     if(l.m==='body'||l.m==='walk')body={p:p,l:l};
@@ -9094,7 +9107,8 @@ A.still=function(sc,ms){
     c.save();c.globalAlpha=p.a;c.translate(l.x,l.y);
     if(l.m==='eyes'&&body)turn(c,body.p,body.l);   /* the eyes ride on the body */
     turn(c,p,l);c.drawImage(l.cv,0,0,l.w,l.h);c.restore();
-  });
+  };
+  sc.layers.filter(l=>l.b).forEach(lay);if(sc.live)A.live(c,sc.live.at,sc.live.v);sc.layers.filter(l=>!l.b).forEach(lay);
   return cv;
 };
 /* plays a scene on a canvas in the app, exactly as the home screen will; stops by itself when the canvas leaves the page */
@@ -9152,7 +9166,10 @@ function steps(c,w,h,d,n,mood,m,add){
   const th=add.th,go=!d.blank&&mood!=='sleep',days=d.stepDays||[],now=days.length?days[days.length-1].n|0:0,a=d.act||{};
   if(go)[0,1].forEach(g=>add('dash'+(g+1),'dash'+g+'_'+add.tid,cx-r*.35,cy-r*.62,r*1.2,r*1.1,(k,a,b)=>dashes(k,a,b,g,th)));
   hunter(add,d,mood,m,cx,cy+h*.02,h*.285,go);
-  if(!d.blank)runner(add,cx,cy,r,lw,pc(now,d.stepGoal||8000),th.c,'steps_'+add.tid,true);
+  if(!d.blank){
+    const b=Math.min(r+lw*1.9,cx,cy);add('beat','beat_'+add.tid,cx-b,cy-b,b*2,b*2,(k,a)=>{const g=k.createRadialGradient(a/2,a/2,r-lw*1.6,a/2,a/2,a/2);g.addColorStop(0,'rgba('+th.glow+',0)');g.addColorStop(.45,'rgba('+th.glow+',.42)');g.addColorStop(1,'rgba('+th.glow+',0)');k.fillStyle=g;k.fillRect(0,0,a,a)},true);
+    runner(add,cx,cy,r,lw,pc(now,d.stepGoal||8000),th.c,'steps_'+add.tid,true);
+  }
   /* two colours that never meet the realm's own */
   const T=/^#(2ee6a6|7fe3ff)/i.test(th.c)?{c:'#a68bff',c2:'#6f5bff'}:{c:'#2ee6a6',c2:'#12b7a0'},K=/^#(ff8a3d|f5c451)/i.test(th.c)?{c:'#ff6b8a',c2:'#d42f6a'}:{c:'#ff9a4a',c2:'#ff5f3d'};
   const rr_=h*.128,rows=[T,K].map((t,i)=>({cx:q(x0+rr_+1),cy:q(h*(i?.715:.285)),r:q(rr_),lw:q(Math.max(2,h*.034)),c:t.c,c2:t.c2,tx:q(x0+rr_*2+h*.11),vs:q(h*.27),us:q(Math.max(9,h*.135)),w:q(cw-rr_*2-h*.11)}));
@@ -9160,6 +9177,13 @@ function steps(c,w,h,d,n,mood,m,add){
   if(!d.blank)rows.forEach((o,i)=>add(i?'flame':'tick','glyph'+i+'_'+o.c.slice(1),o.cx-o.r,o.cy-o.r,o.r*2,o.r*2,(k,a)=>glyph(k,i,a/2,a/2,a*.49,o.c)));   /* the hand goes round, the flame flickers */
   add.live={at:{cx:q(cx),cy:q(cy),r:q(r),lw:q(lw),c:th.c,c2:th.c2,nx:q(nx),ny:q(h*.585),ns:q(h*.5),nw:q(x0-nx-h*.12),ly:q(h*.82),ls:q(Math.max(9,h*.128)),rows:rows},
     v:{blank:!!d.blank,goal:d.stepGoal||8000,now:now,rows:[{n:a.min||0,g:a.minGoal||60,u:'min'},{n:a.kcal||0,g:a.kcalGoal||400,u:'kcal'}]}};
+}
+/* long thin streaks with a bright head */
+function wind(k,w,h,g,th){
+  k.lineCap='round';(g?[[.1,.12,.2],[.55,.4,.16],[.3,.64,.24],[.74,.99,.18]]:[[.4,.06,.26],[.02,.3,.18],[.66,.55,.22],[.2,.98,.3]]).forEach((l,i)=>{
+    const x=w*l[0],y=h*l[1],n=w*l[2],q=k.createLinearGradient(x,0,x+n,0);q.addColorStop(0,'rgba('+th.glow+',.9)');q.addColorStop(.12,'rgba('+th.glow+',.5)');q.addColorStop(1,'rgba('+th.glow+',0)');
+    k.strokeStyle=q;k.lineWidth=i%2?1.1:1.7;k.beginPath();k.moveTo(x,y);k.lineTo(x+n,y);k.stroke();
+  });
 }
 /* a stopwatch hand and a flame, drawn small */
 function glyph(c,i,x,y,s,col){
@@ -9332,7 +9356,7 @@ W.push=async function(force){
         const sc=HS.widgetArt.scene(w.kind,w.w,w.h,s,Object.assign({},data,{mood:m}),m,{has:k=>have.has(ver+k)});
         const b=pack(sc.base),bn='b_'+hash(b);if(!have.has(bn))await send(bn,b);
         for(const l of sc.layers)if(l.cv&&!have.has(ver+l.id))await send(ver+l.id,pack(l.cv));
-        scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,live:sc.live?sc.live.at:undefined,layers:sc.layers.map(l=>({m:l.m,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
+        scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,live:sc.live?sc.live.at:undefined,layers:sc.layers.map(l=>({m:l.m,b:l.b?1:undefined,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
       }
     }
     await P().update({images:chunk,commit:true,day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
