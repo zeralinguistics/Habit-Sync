@@ -66,7 +66,7 @@ function realBurn(m,g){
   if(!m.ready){
     return `<div class="ix-box"><div class="ix-h"><small>YOUR NORMAL DAY</small></div>
       <div class="ix-big"><b>${fmt(m.prior)}</b><span>kcal a day</span></div>
-      <p class="ix-p">From your height, age and weight. Log two meals a day and weigh in, and in a couple of weeks this becomes your real number.</p></div>`;
+      <p class="ix-p">Log your meals and your weight for two weeks and this becomes your own number.</p></div>`;
   }
   const kg=Math.abs(g.kgWeek).toFixed(1),dir=g.gap>0?'lose':'gain';
   return `<div class="ix-box"><div class="ix-h"><small>YOUR NORMAL DAY</small></div>
@@ -91,7 +91,7 @@ function renderEnergy(){
   U.openSheet('Energy',
     `<div class="en3">${tri('ate','ATE',fmt(en.eaten))}${tri('burn','BURNED',fmt(en.out))}${tri('gap',under?'UNDER BY':'OVER BY',fmt(Math.abs(gap)),under?'g':'g over')}</div>
      <p class="en-say ${eTab}" id="enSay">${esc(say)}</p>
-     <div class="hl-seg en-tabs" role="group" aria-label="Energy view"><button data-a="entab:today" aria-pressed="${eTab==='today'}">TODAY</button><button data-a="entab:weeks" aria-pressed="${eTab==='weeks'}">WEEKS</button></div>
+     <div class="hl-seg en-tabs" role="group" aria-label="Energy view"><button data-a="entab:today" aria-pressed="${eTab==='today'}">Today</button><button data-a="entab:weeks" aria-pressed="${eTab==='weeks'}">WEEKS</button></div>
      ${eTab==='today'?energyToday(en,acts,T,m,g):energyWeeks(m)}`,
     '<button class="btn ghost" data-a="close">Close</button>',{full:true});
 }
@@ -155,8 +155,8 @@ U.views.health=function(){
   const all7=E.healthNutrients(7),fixN=all7.filter(n=>n.kind==='min'&&(n.pt||0)<.9).sort((x,y)=>(x.pw||0)-(y.pw||0))[0]||null;
   const sel=nuts.find(n=>n.k===hNut)||(hMode==='today'&&fixN?nuts.find(n=>n.k===fixN.k):null)||nuts[0],supps=E.supps(),isFix=!!(fixN&&sel&&sel.k===fixN.k&&hMode==='today'&&!hNut);
   U.paint(`<section class="hl">
-    <header class="hl-top"><div><h1>HEALTH</h1><small>${hMode==='today'?'today so far':days?'7 days · '+days+' logged':'no meals logged yet'}</small></div>
-      <div class="hl-seg" role="group" aria-label="Period"><button data-a="hmode:today" aria-pressed="${hMode==='today'}">TODAY</button><button data-a="hmode:week" aria-pressed="${hMode==='week'}">7 DAYS</button></div></header>
+    <header class="hl-top"><button class="hl-b" data-a="tab:stats" aria-label="Back to Stats">${IC.chev}</button><div><h1>Nutrients</h1><small>${hMode==='today'?'today so far':days?'7 days · '+days+' logged':'no meals logged yet'}</small></div>
+      <div class="hl-seg" role="group" aria-label="Period"><button data-a="hmode:today" aria-pressed="${hMode==='today'}">Today</button><button data-a="hmode:week" aria-pressed="${hMode==='week'}">7 days</button></div></header>
     <div class="hl-rings">${areas.map(a=>ring(a,hArea===a.id)).join('')}</div>
     <div class="hl-grid">${nuts.map(n=>cell(n,hArea&&n.areas.indexOf(hArea)<0,sel&&sel.k===n.k)).join('')}</div>
     ${detail(sel,isFix)}

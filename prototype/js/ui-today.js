@@ -94,9 +94,9 @@ U.views.home=function(){
   U.paint(`<div class="td${fat?' fat':''}">
     <header class="td-top rise" style="--i:0"><button class="td-id" data-a="tab:forge" aria-label="${esc(cfg.name||'Player')}, level ${L.L}. Open settings${wait?'. Something is waiting there':''}"><b>${esc(cfg.name||'PLAYER')}${wait?'<i class="td-dot"></i>':''}</b><small>Level ${L.L}${L.locked||fat?' · locked until you train':''}</small></button>${streakChip()}</header>
     ${dialsHtml(W)}
-    <button class="td-hero rise" style="--i:2" data-a="poke" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')}" aria-label="Poke your hunter">${HS.avatar.svg(S.equip,{mood:E.mood()})}</button>
+    <button class="td-hero rise" style="--i:2" data-a="poke" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')}" aria-label="Poke your hunter">${HS.avatar.live(S.equip,{mood:E.mood().key==='sleep'?'tired':'idle'})}</button>
     ${say?`<div class="td-say" id="bubble">${say}</div>`:`<button class="td-say" id="bubble" data-a="${esc(one.go)}">${sayHtml(one.t)}</button>`}
-    <div class="td-cta rise" style="--i:3"><button class="td-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span><b>${esc(cta.l)}</b><small>${esc(cta.r)}</small></span><i>${IC.chev}</i></button></div>
+    <div class="td-cta rise" style="--i:3"><button class="td-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span><b>${esc(cta.l)}</b><small>${esc(cta.r)}</small></span><i>${IC.chev}</i></button><button class="td-w${E.day().waterHit?' ok':''}" data-a="water" aria-label="Add 250 millilitres of water. ${fmt(E.day().water||0)} of ${fmt(cfg.water)} today"><u style="transform:scaleY(${Math.min(1,(E.day().water||0)/cfg.water).toFixed(3)})"></u>${IC.drop}</button></div>
     <button class="td-day${met>=goal?' lit':''}" data-a="dayline" aria-label="${met} of 6 done today, ${goal} light the day. Open the day."><b><u data-roll>${met}</u> of 6</b><span>${[0,1,2,3,4,5].map(i=>`<i class="${i<met?'on':''}${i===fresh_?' new':''}${i===goal-1?' g':''}"></i>`).join('')}</span>${IC.chev}</button>
   </div>`);
 };

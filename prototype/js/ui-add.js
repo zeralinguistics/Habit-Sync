@@ -41,7 +41,7 @@ A.addMess=function(m){U.closeSheet();A.quickMess(m)};
 A.dayline=function(){F.play('nav');F.vib(6);U.sh={type:'day'};renderDay()};
 function renderDay(){
   const d=E.day(),c=E.cfg(),T=E.T(),t=E.totals(d),en=E.energyDay(),P={};E.pillarsFor(E.dkey()).forEach(p=>{P[p.id]=p.met});
-  const plan=d.sess||E.planFor(),rest=plan==='Rest',rp=E.rehabProgress(),rd=!!(d.reh&&d.reh.done),w=d.water||0,mob=E.mobPlan('after'),x=E.tomorrow(),kg=E.S().weights[E.dkey()],n=E.pillarsMet();
+  const plan=d.sess||E.planFor(),rest=plan==='Rest',rp=E.rehabProgress(),rd=!!(d.reh&&d.reh.done),w=d.water||0,mob=E.mobPlan('after'),kg=E.S().weights[E.dkey()],n=E.pillarsMet();
   const mv=d.workout==='done'?plan+' done':d.workout==='pain'?'Pain day':d.workout==='pass'?'Day off':d.workout==='lazy'?'Skipped':rest?(E.actMin(d)?E.actMin(d)+' min':'Rest day'):plan;
   const row=(id,a,l,v,p,col)=>`<button class="dy-r${P[id]?' ok':''}" data-a="${a}" aria-label="${l}, ${esc(String(v).replace(/<[^>]*>/g,''))}${P[id]?', done':''}"><i>${P[id]?IC.check:''}</i><b>${l}</b><span>${v}</span>${p==null?'':`<u><s style="width:${Math.min(100,p*100).toFixed(1)}%;background:${col}"></s></u>`}</button>`;
   const more=(a,l,v)=>`<button class="dy-m" data-a="${a}"><b>${l}</b><span>${v}</span>${IC.chev}</button>`;
@@ -52,7 +52,7 @@ function renderDay(){
     ${row('move','node:gym','Move',esc(mv))}
     ${row('rehab','node:rehab','Rehab',rd?'Done':rp.done?rp.done+' <i>of '+rp.total+'</i>':'')}
     ${row('water','water','Water',String(+(w/1000).toFixed(2))+' <i>of '+(c.water/1000)+' L</i>',w/c.water,'#4fb4ff')}
-    <div class="dy-g">${mob.items.length?more('mob:after','Mobility',E.mobDone()?'Done':mob.min+' <i>min</i>'):''}${more('energy','Burned',fmt(en.out)+' <i>kcal</i>')}${more('ahead','What\u2019s ahead',x.plan.v+'% <i>tomorrow</i>')}${more('coach','Insights',E.insights().length>7?'7 <i>for you</i>':'')}</div></div>`,'',{cls:'dysh'});
+    <div class="dy-g">${mob.items.length?more('mob:after','Mobility',E.mobDone()?'Done':mob.min+' <i>min</i>'):''}${more('energy','Burned',fmt(en.out)+' <i>kcal</i>')}${more('stats','All stats','')}</div></div>`,'',{cls:'dysh'});
 }
 E.on('water',()=>{if(U.sh&&U.sh.type==='day')setTimeout(()=>{if(U.sh&&U.sh.type==='day')U.keepScroll(renderDay)},0)});
 })();

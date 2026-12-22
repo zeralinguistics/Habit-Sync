@@ -125,7 +125,7 @@ F.applyTheme=function(){
   st.setProperty('--tile1',t.tile1);st.setProperty('--tile2',t.tile2);st.setProperty('--b1',t.b1);st.setProperty('--b2',t.b2);
   r.dataset.realm=E.realm().id;r.dataset.theme=F.themeId();
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t.bg);
-  lastCol=0;
+  if(F.redust)F.redust();
 };
 
 /* ---------------- count up ---------------- */
@@ -179,27 +179,19 @@ const KINDS={
     step:(p,ts,sl)=>{p.y-=p.v*sl;p.x+=Math.sin(ts/1000+p.ph)*.2;return p.y<-10},
     draw:(p,ts,sl)=>{const tw=Math.max(0,Math.sin(ts/260+p.ph));bx.globalAlpha=p.a*tw*sl;bx.strokeStyle=tw>.8?'#fff6cf':glowCol;bx.lineWidth=1.2;const r=p.r*(1+tw);bx.beginPath();bx.moveTo(p.x-r,p.y);bx.lineTo(p.x+r,p.y);bx.moveTo(p.x,p.y-r);bx.lineTo(p.x,p.y+r);bx.stroke()}}
 };
+/* the dust is painted once for each realm and size of screen. CSS then lets the finished picture drift (app.css), so the air moves and the app itself has nothing to do. */
 F.startBg=function(){
-  bg=document.getElementById('bg');if(!bg)return;bx=bg.getContext('2d');sizeCanvas(bg);
-  addEventListener('resize',()=>sizeCanvas(bg));
-  /* thirty pictures a second are plenty for drifting dust, and none are drawn under an open sheet: the phone's time goes to what you are touching */
-  let lastT=0,lvl=E.lv(),fat=E.fatigued(),kind='souls',K=KINDS.souls;
-  (function loop(ts){
-    requestAnimationFrame(loop);
-    if(document.hidden||ts-lastT<31||document.body.classList.contains('lock')||reduce())return;
-    lastT=ts;
-    if(ts-lastCol>1500){lastCol=ts;const cs=getComputedStyle(document.documentElement);glowCol=cs.getPropertyValue('--glow').trim()||glowCol;accCol=cs.getPropertyValue('--violet').trim()||accCol;lvl=E.lv();fat=E.fatigued();kind=E.realm().fx||'souls';K=KINDS[kind]||KINDS.souls}
-    if(kind!==kindNow){kindNow=kind;parts=[];for(let i=0;i<K.n;i++)parts.push(K.spawn(true))}
-    bx.clearRect(0,0,W,H);
-    const n=fat?Math.round(K.n*.25):Math.min(Math.round(K.n*.5),Math.round(K.n*.25)+lvl.L),sl=fat?.4:1;   /* a little weather, not a storm: it must never compete with the words */
-    for(let i=0;i<n;i++){
-      const p=parts[i];if(!p)continue;
-      if(K.step(p,ts,sl)||K.step(p,ts,sl)){parts[i]=K.spawn(false);continue}
-      if(fat){bx.globalAlpha=1}
-      K.draw(p,ts,fat?.4:1);
-    }
+  bg=document.getElementById('bg');if(!bg)return;bx=bg.getContext('2d');
+  let sig='';
+  const draw=()=>{
+    const cs=getComputedStyle(document.documentElement),kind=KINDS[E.realm().fx]?E.realm().fx:'souls',K=KINDS[kind],fat=E.fatigued();
+    glowCol=cs.getPropertyValue('--glow').trim()||glowCol;accCol=cs.getPropertyValue('--violet').trim()||accCol;
+    const now=[kind,glowCol,innerWidth,innerHeight,fat].join();if(now===sig)return;sig=now;
+    const r=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight+80;bg.width=W*r;bg.height=H*r;bg.style.width=W+'px';bg.style.height=H+'px';bx.setTransform(r,0,0,r,0,0);bx.clearRect(0,0,W,H);
+    const n=Math.round(K.n*(fat?.2:.4));for(let i=0;i<n;i++)K.draw(K.spawn(true),i*977,fat?.4:.8);
     bx.globalAlpha=1;
-  })(0);
+  };
+  F.redust=draw;draw();addEventListener('resize',draw);
 };
 let burstC,bctx,bparts=[],bRun=false;
 F.burst=function(x,y,n,cols){

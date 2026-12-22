@@ -183,6 +183,11 @@ E.usualFoods=function(meal,n){
   });
   return Object.values(tally).filter(t=>t.n>=2).sort((a,b)=>b.w-a.w).slice(0,n||6).map(t=>({name:t.name,g:Math.round(median(t.g)),n:t.n}));
 };
+/* the amount you usually take of a food: at this meal if you have had it there, otherwise at any meal. One pass over two months, asked for once per open sheet. */
+E.usualAmounts=function(meal){
+  const at={},any={};dayList(60).forEach(x=>x.d.items.forEach(it=>{if(!(it.g>0))return;(any[it.name]=any[it.name]||[]).push(it.g);if(it.meal===meal)(at[it.name]=at[it.name]||[]).push(it.g)}));
+  return name=>{const f=E.food(name),l=at[name]||any[name];return l?Math.round(median(l)):f?f.ug:100};
+};
 /* copy one meal (or every meal) from an earlier day onto today */
 E.mealOfDay=function(k,meal){const d=S().days[k];return d&&d.items?d.items.filter(i=>i.meal===meal&&E.food(i.name)):[]};
 E.copyMeal=function(fromKey,meal,toMeal){

@@ -144,8 +144,7 @@ U.views.path=function(){
     ${ng.boss?`<div class="jn-gf"><span>Boss at <b>${ng.boss.kg} kg</b></span><span class="jn-hp"><u style="width:${Math.round(hp)}%"></u></span><span>${ga&&ga.boss?esc(ga.boss.say):ng.toBoss.toFixed(1)+' kg to go'}</span></div>`:''}</button>
   <button class="jx-week jn-week rise${E.reviewDue()?' due':''}" style="--i:3" data-a="report"><div class="jx-wh"><span class="jk">THIS WEEK${E.reviewDue()?' <em class="nw">NEW</em>':''}</span><span class="jx-rl">Weekly report<i class="chev">${IC.chev}</i></span></div>
     <div class="jx-days">${wk.map(dayRing).join('')}</div></button>
-  ${U.insightCard?U.insightCard():''}
-  <div class="jn-links rise" style="--i:5"><button data-a="trends"><span>Trends</span><i class="chev">${IC.chev}</i></button><button data-a="recoveryOpen" aria-label="Rehab and physio"><span>Rehab</span><i class="chev">${IC.chev}</i></button><button data-a="disciplineOpen" aria-label="Rest pass and rules"><span>Rest pass</span><i class="chev">${IC.chev}</i></button></div></div>`;
+  <div class="jn-links rise" style="--i:5"><button data-a="recoveryOpen" aria-label="Rehab and physio"><span>Rehab</span><i class="chev">${IC.chev}</i></button><button data-a="disciplineOpen" aria-label="Rest pass and rules"><span>Rest pass</span><i class="chev">${IC.chev}</i></button></div></div>`;
   U.paint(h);
 };
 

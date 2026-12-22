@@ -90,6 +90,7 @@ function run(tk,limit){
     if(h.indexOf(first)===0)s+=bare?9:7;
     if(h.indexOf(full)===0)s+=6;
     if(bare)s+=tk.length<2?6:3;
+    if(bare&&c===q.length)s+=6;   /* the plain name itself, before its kinds */
     const e=fl.indexOf(',');if(heads.indexOf(fl.slice(0,e>0&&e<c?e:c).toLowerCase())>=0)s+=7;   /* "Pizza, cheese, ..." is a pizza, "Pizza rolls" is not */
     s-=c*(bare?.1:.16)+(fl.slice(0,c).split(',').length-1)*(bare?.7:1.6);
     if(bare&&tk.length<2){if(ODD.test(h))s-=/ (dressing|dried|meatless|tail) /.test(h)?18:7;if(PLAIN.test(h))s+=4}   /* one word asked: what people eat, before the odd parts of it */

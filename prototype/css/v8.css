@@ -167,36 +167,3 @@
 @media (prefers-reduced-motion:reduce){.hx-chest{animation:none}}
 
 /* food logging: one calm total, one row per food with a stepper */
-.pl .psum{display:flex;gap:10px;padding:2px 16px 0}
-.pl .psum>div{flex:1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:baseline;min-width:0}
-.pl .psum b{font:800 30px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--fg)}
-.pl .psum span{font-size:12px;color:var(--mute);letter-spacing:.04em}
-.pl .psum em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
-.pl .ps2 b{color:#ffb23d}
-.pl .pbars{display:grid;gap:5px;padding:8px 16px 6px}
-.pl .pbars i{display:block;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
-.pl .pbars u{display:block;height:100%;width:0;border-radius:99px;background:#35e0ff;transition:width .35s cubic-bezier(.2,.8,.2,1)}
-.pl .pbars u.over{background:#ff5a6e}
-.pl .pbars .p u{background:#ffb23d}
-.pl .pbars .p u.full{background:#7dffb0}
-.pl .mstrip{padding:0 16px 8px}
-.pl .plate{display:block;overflow:visible;padding:0 12px 4px}
-.pl .pl-h{font:700 10px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);padding:4px 4px 6px}
-.pl .pr{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;margin-bottom:6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
-.pl .pr.sel{border-color:rgba(53,224,255,.5);background:rgba(53,224,255,.08)}
-.pl .pr .pe{font-size:20px;width:26px;text-align:center;flex:none}
-.pl .pr .pn{flex:1;min-width:0;display:block;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:4px 0;cursor:pointer}
-.pl .pr .pn b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pl .pr .pn small{color:var(--mute);font-size:12px}
-.pl .pst{display:flex;gap:6px;flex:none}
-.pl .pst button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg);font:700 20px/1 var(--display);cursor:pointer}
-.pl .pst button:active{transform:scale(.92)}
-.pl .pr .px{width:32px;height:40px;background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;flex:none}
-.pl .mstrip{display:none}
-.pl .pr{padding:3px 4px 3px 8px;margin-bottom:5px;border-radius:12px}
-.pl .pr .pn{padding:2px 0}
-.pl .pr .pn b{font-size:14px}
-.pl .pr .pn small{font-size:11.5px}
-.pl .pst button{width:36px;height:36px;border-radius:10px;font-size:18px}
-.pl .pr .px{width:28px;height:36px;font-size:18px}
-.pl .psum b{font-size:26px}

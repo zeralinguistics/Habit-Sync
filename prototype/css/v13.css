@@ -244,13 +244,4 @@ body.adding .dk-plus svg{transform:rotate(135deg)}
 .fl-a{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.fl-a button{border:0;border-radius:14px;padding:10px 14px;min-height:44px;font:600 14px var(--body);color:#b9aedd;background:rgba(255,255,255,.07)}.fl-a [aria-pressed=true]{color:#07101c;background:var(--glow)}
 
 /* ======================== the meal sheet in the calm style ======================== */
-.pl .frow{border:0;border-radius:18px;background:rgba(255,255,255,.055)}
-.pl .frow.usual{background:rgba(255,255,255,.075)}
-.pl .frow .finfo{border:0;background:none;opacity:.7}
-.pl .frow .fp2{border:0;background:rgba(255,255,255,.1);color:#fff;box-shadow:none;transition:transform .3s var(--live,ease-out)}
-.pl .fadd.press .fp2,.pl .fadd:active .fp2{transform:scale(.82)}
-.pl .inrow input{border:0;border-radius:16px;background:rgba(255,255,255,.075)}
-.pl .inrow button{border:0;border-radius:16px;font:700 15px var(--body);letter-spacing:0;color:#07101c;background:var(--glow);box-shadow:none}
 @media (max-height:600px){#shBody .mn-list .mn-row{min-height:41px}}
-.pl .addlab{border:0;border-radius:18px;background:rgba(255,255,255,.04)}.pl .addlab b{font:600 15px var(--body);letter-spacing:0;text-transform:none}
-body:has(#screen.tdx) #bg{opacity:.45}   /* the drifting lights stay behind the words */

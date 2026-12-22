@@ -33,7 +33,7 @@ U.views.armory=function(){
   U.paint(`<section class="hn${fat?' fat':''}">
     <header class="hn-top rise" style="--i:0"><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
       <div class="hn-rk" role="img" aria-label="Rank ${R.rank}">${badge(R.rank)}</div></header>
-    <div class="hn-hero rise" style="--i:1">${HS.avatar.svg(eq,{mood:E.mood()})}</div>
+    <div class="hn-hero rise" style="--i:1">${HS.avatar.live(eq,{mood:E.mood().key==='sleep'?'tired':'idle'})}</div>
     <div class="hn-lv rise" style="--i:2"><div class="hn-lh"><b>Level ${L.L}</b><span class="${L.locked?'lk':''}">${esc(lvLine)}</span></div>
       <div class="hn-bar${L.locked?' lk':''}"><i style="width:${Math.round((L.locked?1:L.pct)*100)}%"></i></div>
       <div class="hn-rl">${esc(rankLine)}</div></div>

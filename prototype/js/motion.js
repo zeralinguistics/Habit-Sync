@@ -62,7 +62,7 @@ sheet.addEventListener('click',e=>{if(sheet._mv){e.preventDefault();e.stopPropag
 /* the direction is the dock's: Hunter lies right of Today, Settings lies left of it (it is behind the name) */
 const POS={forge:-1,home:0,armory:1,path:3,health:4};
 let dir=0,from=null;
-const heroOf=()=>document.querySelector('#screen svg.av');
+const heroOf=()=>document.querySelector('#screen .avl');
 U.leave=function(to){
   dir=Math.sign((POS[to]||0)-(POS[U.tab]||0));from=null;
   if(calm()||!((U.tab==='home'&&to==='armory')||(U.tab==='armory'&&to==='home')))return;
@@ -90,7 +90,7 @@ const MV={hop:[HOP,560],nod:[[{transform:'none'},{transform:'translateY(5px) sca
   gulp:[[{transform:'none'},{transform:'scale(.98,1.035)',offset:.3},{transform:'scale(1.03,.98)',offset:.6},{transform:'none'}],520],
   power:[[{transform:'none'},{transform:'scale(1.05,.94)',offset:.25},{transform:'scale(1.1)',offset:.55},{transform:'none'}],820],
   stretch:[[{transform:'none'},{transform:'scale(.96,1.06)',offset:.45},{transform:'none'}],900]};
-U.hero=function(k){const h=document.querySelector('.td-hero svg.av'),m=MV[k]||MV.hop;if(h)U.play(h,m[0],m[1],'cubic-bezier(.3,.1,.3,1)')};
+U.hero=function(k){const h=document.querySelector('.td-hero .avl'),m=MV[k]||MV.hop;if(h)U.play(h,m[0],m[1],'cubic-bezier(.3,.1,.3,1)')};
 /* a light travels in an arc from a to b */
 function orb(a,b,col,done){
   if(calm()){done&&done();return}
@@ -109,7 +109,7 @@ function flush(){
   if(U.sh||$('#ov').classList.contains('on')||document.hidden){qt=setTimeout(flush,250);return}
   const q=queue.filter((x,i,l)=>l.indexOf(x)===i).slice(0,3);queue=[];
   q.forEach((k,i)=>setTimeout(()=>{
-    const h=document.querySelector('.td-hero svg.av'),go=$('.td-go');if(!h||!go||U.sh)return;const b=mid(h);b.y-=h.getBoundingClientRect().height*.08;
+    const h=document.querySelector('.td-hero .avl'),go=$('.td-go');if(!h||!go||U.sh)return;const b=mid(h);b.y-=h.getBoundingClientRect().height*.08;
     orb({x:b.x+(i%2?-60:60),y:mid(go).y},b,TAKE[k][0],()=>U.hero(TAKE[k][1]));
   },140+i*260));
 }

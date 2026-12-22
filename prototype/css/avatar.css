@@ -50,7 +50,9 @@
 .av .zzz text{fill:var(--mute);font:700 15px var(--display,sans-serif);animation:zz 2.6s ease-in-out infinite}
 .av .zzz text:nth-child(2){animation-delay:.9s}
 .av .sparks path{fill:#fff6cf;filter:drop-shadow(0 0 3px #f5c451);transform-box:fill-box;transform-origin:center;animation:twinkle 1.7s ease-in-out infinite}
-.av.thumb *{animation-duration:inherit}
+/* pictures of gear stand still and carry no glow filters: seven of them arrive at once on the Hunter screen */
+.av.thumb,.av.thumb *{animation:none!important;filter:none!important}
+.av.avp:not(.aeyes) *,.av.avp.aeyes *{animation:none!important}
 @keyframes sway{0%,100%{transform:skewX(0)}50%{transform:skewX(-2.5deg)}}
 @keyframes runepulse{0%,100%{opacity:.35}50%{opacity:1}}
 @keyframes gem{0%,100%{filter:drop-shadow(0 0 3px var(--rc,var(--glow)))}50%{filter:drop-shadow(0 0 9px var(--rc,var(--glow)))}}

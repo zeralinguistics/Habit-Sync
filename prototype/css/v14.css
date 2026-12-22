@@ -1,0 +1,98 @@
+/* v14.css, version 0.14: nothing on a resting screen is painted twice. What moves by itself is a finished picture that is only shifted, scaled or faded,
+   which the graphics chip does alone. Then the one-list meal sheet, water on Today, the shorter session, and Stats. */
+
+/* ======================== the living hunter ======================== */
+.avl{position:relative;display:block;height:100%;aspect-ratio:160/220;pointer-events:none}
+.td-hero .avl{max-height:min(340px,100%)}.hn-hero .avl{max-height:230px}
+.avl svg.av,.avl .avb{position:absolute;inset:0;width:100%;height:100%;max-height:none!important;filter:none}
+.avb{display:block;transform-origin:50% 97%;animation:lvbreath 4.6s ease-in-out infinite;will-change:transform}
+.avl .ab1,.avl .ab2{transform-origin:50% 97%;will-change:transform,opacity}
+.avl .ab1{animation:lvflame 1.5s ease-in-out infinite alternate}.avl .ab2{animation:lvflame 1.15s ease-in-out -.6s infinite alternate-reverse}
+.avl.aura_mist .ab1,.avl.aura_mist .ab2{animation-duration:4.4s}.avl.aura_bolt .ab1{animation:lvbolt 2.6s infinite}.avl.aura_bolt .ab2{animation:lvbolt 3.1s -1.2s infinite}
+.avl .aeyes{transform-origin:50% 13.95%;animation:lvblink 5.2s infinite;will-change:transform}
+.avl .aeyes.m-tired{animation:none;transform:scaleY(.3);opacity:.7}
+.td.fat .avl,.hn.fat .avl{opacity:.6}
+@keyframes lvbreath{0%,100%{transform:none}50%{transform:scale(1.006,1.014)}}
+@keyframes lvflame{from{transform:none;opacity:.8}to{transform:scale(.985,1.07);opacity:1}}
+@keyframes lvbolt{0%,82%{opacity:.3}85%{opacity:1}88%{opacity:.2}91%{opacity:1}96%,100%{opacity:.3}}
+@keyframes lvblink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+/* the streak flame flickers as one picture */
+.hx-flame .flame .fl1,.hx-flame .flame .fl2{animation:none}
+.hx-flame.lit .flame,.hx-flame.warm .flame{transform-origin:50% 96%;animation:lvflame 1.3s ease-in-out infinite alternate;will-change:transform}
+/* under a sheet everything holds its breath: the phone's time belongs to the finger */
+body.lock .avb,body.lock .avl .av,body.lock .hx-flame .flame,body.lock #bg{animation-play-state:paused}
+#bg{opacity:.28;animation:dust 46s linear infinite alternate;will-change:transform}
+@keyframes dust{from{transform:none}to{transform:translateY(-78px)}}
+@media (prefers-reduced-motion:reduce){#bg,.avb,.avl .av,.hx-flame .flame{animation:none!important}}
+/* a screen arrives as one finished picture: its parts do not dance on their own while it slides */
+.screen .rise,.screen .jd,.screen .jdraw{animation:none;opacity:1;stroke-dashoffset:0}.screen.in .td-arc{animation:none}
+.jme .jpulse{animation:none;transform:scale(1.25);opacity:.45}
+#ov:not(.on) *{animation:none!important}
+
+/* ======================== logging a meal: one list ======================== */
+.ml{display:flex;flex-direction:column;flex:1;min-height:0}
+.ml-q{position:relative;margin:2px 16px 8px;flex:none}
+.ml-q svg{position:absolute;left:15px;top:15px;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.ml-q input{width:100%;height:50px;padding:0 48px 0 44px;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:var(--fg);font:500 16px var(--body)}
+.ml-q input::placeholder{color:var(--mute)}.ml-q input:focus{outline:2px solid rgba(var(--glr),.6);outline-offset:0}
+.ml-q button{position:absolute;right:3px;top:3px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px}
+.ml-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 12px;-webkit-mask-image:linear-gradient(#0000,#000 8px,#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 8px,#000 calc(100% - 14px),#0000)}
+.ml-l h3{margin:16px 4px 6px;font:700 13px var(--body);color:var(--mute)}
+.fo{display:flex;align-items:center;border-radius:18px;margin-top:4px;min-height:60px;content-visibility:auto;contain-intrinsic-size:auto 60px}
+.fo.on{background:rgba(var(--glr),.13)}.fo.whole{background:rgba(255,255,255,.07)}
+.fo-t{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:7px 6px 7px 12px;border:0;background:none;color:inherit;text-align:left;border-radius:18px}
+.fo-e{flex:none;width:28px;font-size:23px;line-height:1;text-align:center}
+.fo-n{flex:1;min-width:0}.fo-n b{display:block;font:600 15.5px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fo-n small{display:block;font:500 12.5px/1.35 var(--body);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fo-n small em{font-style:normal;color:var(--fg)}
+.fo.on .fo-n small em{color:var(--glow);font-weight:700}
+.fo-p{flex:none;width:40px;height:40px;margin-right:6px;border-radius:50%;display:grid;place-items:center;font:500 24px/1 var(--body);font-style:normal;color:var(--fg);background:rgba(255,255,255,.1);transition:transform .3s var(--live,ease-out)}
+.fo-t.press .fo-p,.fo-t:active .fo-p{transform:scale(.8)}
+.fo-s{flex:none;display:flex;margin-right:6px;border-radius:99px;background:rgba(var(--glr),.24)}
+.fo-s button{width:44px;height:44px;border:0;background:none;color:var(--fg);font:600 23px/1 var(--body)}.fo-s button:active{opacity:.5}
+.fo-x{flex:none;min-width:40px;height:44px;margin-right:4px;border:0;background:none;color:var(--mute);font:600 14px var(--body)}.fo-x.arm{color:var(--red)}
+.ml .ed{margin:6px 0 10px;padding:12px;border:0;border-radius:18px;background:rgba(255,255,255,.05);animation:none}
+.ml .gbigr b{font-size:40px;text-shadow:none}.ml .edq button{height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.09);padding:0 2px}.ml .edq .del{color:var(--red)}
+.ml-t{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:16px 0 4px}.ml-t button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:rgba(255,255,255,.07);color:var(--fg);font:600 14px var(--body)}
+.ml-save{display:flex;gap:6px;padding:16px 0 4px}.ml-save input{flex:1;min-width:0;height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.09);color:var(--fg);padding:0 14px;font:500 16px var(--body)}
+.ml-save button{min-width:46px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,.12);color:var(--fg);font:700 15px var(--body)}
+.ml-f p{display:flex;justify-content:space-between;margin:0 2px 6px;font:600 12.5px var(--body);color:var(--mute);font-variant-numeric:tabular-nums}
+.ml-f>i{display:block;height:4px;border-radius:9px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:4px}
+.ml-f u{display:block;height:100%;border-radius:9px;background:#ffb86b;transform-origin:0 50%;transform:scaleX(0);transition:transform .5s var(--soft,ease-out)}.ml-f .p u{background:#ff8fb1}.ml-f u.over{background:#ff5a6e}.ml-f u.full{background:#7be0a8}
+#mGo{display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px}#mGo b{font:700 17px var(--body)}#mGo small{font:600 13.5px var(--body);opacity:.75;letter-spacing:0;font-variant-numeric:tabular-nums}#mGo i{font-style:normal}#mGo[hidden]{display:none}
+#mSkip{min-height:56px}
+@media (max-width:340px){.fo-t{gap:8px;padding-left:8px}.ml-f p{font-size:11.5px}#mGo{gap:8px}#mGo small{font-size:12.5px}}
+
+/* ======================== water beside the big button ======================== */
+.td-w{position:relative;flex:none;width:clamp(56px,8.6vh,68px);height:clamp(56px,8.6vh,68px);border:0;border-radius:22px;overflow:hidden;background:rgba(79,180,255,.16);color:#fff;display:grid;place-items:center;transition:transform .22s var(--live,ease-out)}
+.td-w u{position:absolute;inset:0;transform-origin:50% 100%;background:linear-gradient(#5dbcff,#2f8fe6);transition:transform .7s var(--soft,ease-out)}
+.td-w svg{position:relative;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.td-w.press,.td-w:active{transform:scale(.88)}
+
+/* ======================== the session: the lifts, Start, or already done ======================== */
+.ss-new{display:flex;flex-direction:column;gap:10px}.ss-new .ss-fr{align-self:flex-start}
+.ss-rows{display:flex;flex-direction:column;gap:6px}.ss-rows .ss-mob{margin:0}.ss-rows .ss-mob em svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block;transition:transform .3s var(--soft,ease-out)}.ss-rows em.dn svg{transform:rotate(90deg)}
+.ss-ch{display:flex;flex-direction:column;gap:10px}.ss-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn.ghost.arm{color:var(--red)}
+
+/* ======================== Stats: every number in one place ======================== */
+.nm{display:flex;flex-direction:column;gap:clamp(8px,1.4vh,12px);height:100%;padding-top:4px}
+.nm header{display:flex;align-items:baseline;justify-content:space-between}.nm h1{margin:0;font:800 clamp(24px,3.8vh,30px)/1.1 var(--body)}.nm header small{font:500 13px var(--body);color:var(--mute)}
+.nm-say{display:flex;align-items:center;gap:10px;width:100%;padding:clamp(8px,1.5vh,13px) 14px;border:0;border-radius:20px;background:rgba(var(--glr),.14);color:var(--fg);text-align:left}
+.nm-say span{flex:1;min-width:0}.nm-say small{display:block;font:600 12px var(--body);color:var(--glow)}.nm-say b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 clamp(14px,2vh,16px)/1.3 var(--body)}
+.nm-say i{flex:none;width:16px;height:16px}.nm-say svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.nm-g{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:clamp(6px,1.1vh,10px);max-height:560px}
+.nm-t{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:0;padding:clamp(6px,1.2vh,12px) 13px;border:0;border-radius:20px;background:rgba(255,255,255,.06);color:var(--fg);text-align:left;overflow:hidden}
+.nm-h{display:flex;justify-content:space-between;gap:6px;font:600 12.5px var(--body);color:var(--mute);white-space:nowrap}.nm-h b{font-weight:600}.nm-h em{font-style:normal;font-variant-numeric:tabular-nums}.nm-h em.g{color:#7be0a8}.nm-h em.w{color:#ffd58a}
+.nm-v{display:flex;align-items:baseline;gap:4px}.nm-v strong{font:700 clamp(19px,3.1vh,26px)/1.1 var(--body);font-variant-numeric:tabular-nums}.nm-v i{font:500 12.5px var(--body);font-style:normal;color:var(--mute)}
+.nm-t svg{display:block;width:100%;height:clamp(10px,3vh,28px);flex:none}
+.nm-n{display:grid;grid-template-columns:repeat(4,auto);gap:6px}.nm-n button{min-height:44px;padding:0 4px;border:0;border-radius:99px;background:rgba(255,255,255,.08);color:var(--fg);font:600 13.5px var(--body);white-space:nowrap}
+.nm-t,.nm-n button,.nm-say{transition:transform .25s var(--soft,ease-out),opacity .2s}.nm-t.press,.nm-n button.press,.nm-say.press{transform:scale(.96);opacity:.75;transition-duration:.05s}
+@media (max-width:340px){.nm-n button{font-size:12.5px}}
+.hl-b{flex:none;width:40px;height:40px;margin-left:-8px;border:0;background:none;color:var(--fg);transform:scaleX(-1)}.hl-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hl-top>div:first-of-type{flex:1}
+.hl-top h1{letter-spacing:0;font:800 clamp(20px,3vh,25px)/1.1 var(--body);color:var(--fg)}.hl-top{padding-right:0}.hl-seg button{font:700 12.5px var(--body);letter-spacing:0}
+.ss-rest{display:flex;flex-direction:column;gap:6px}.ss-rest .ss-mob{margin:0}.ss-rest .sec{margin:14px 0 2px}.ss-rest .ss-seg button,.ss-ch .ss-seg button{flex:1;min-height:40px}
+/* what was logged is said in one quiet line at the top */
+#sys,#sys.good,#sys.bad{top:calc(var(--sat) + 8px);max-width:min(440px,calc(100vw - 24px));padding:12px 18px;border:0;border-radius:20px;background:#1a2233;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#sys>b:first-child,#sys .st{display:none}
+#sysT{font:600 14.5px/1.35 var(--body)}
+#sys.good #sysT::before{content:'';display:inline-block;width:8px;height:8px;margin:0 9px 1px 0;border-radius:50%;background:#7be0a8}#sys.bad #sysT::before{content:'';display:inline-block;width:8px;height:8px;margin:0 9px 1px 0;border-radius:50%;background:var(--red)}

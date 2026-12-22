@@ -102,7 +102,7 @@ const DET={
     const l=E.healthNutrients(7).filter(x=>x.kind==='min');if(!l.length||l[0].pw==null||l[0].pw>=.7||logged(7).length<3)return;
     const x=l[0],fx=E.fixFoods(x.k,8).filter(o=>!POWDER.test(o.name)),m=fx.find(o=>o.mess&&o.pct>=15)||fx[0];
     const how=!m?'':m.mess?'Today\u2019s menu has '+short(m.name).toLowerCase()+', good for '+Math.min(100,m.pct)+'% of a day.':'One serving of '+short(m.name).toLowerCase()+(m.pct>=95?' covers a whole day.':' brings '+m.pct+'% of a day.');
-    return{k:'health',tone:'fix',v:x.k,t:x.name+' is at '+pct(x.pw)+' this week',s:how,viz:{type:'rows',unit:'%',max:100,rows:l.slice(0,5).map((o,i)=>({l:o.name,v:r0(o.pw*100),on:!i}))},act:{l:'Open health',a:'tab:health'},w:clamp(.42+.4*(1-x.pw),0,.8)};
+    return{k:'health',tone:'fix',v:x.k,t:x.name+' is at '+pct(x.pw)+' this week',s:how,viz:{type:'rows',unit:'%',max:100,rows:l.slice(0,5).map((o,i)=>({l:o.name,v:r0(o.pw*100),on:!i}))},act:{l:'Open nutrients',a:'tab:health'},w:clamp(.42+.4*(1-x.pw),0,.8)};
   },
   fruit(){
     const ks=logged(24).slice(0,14);if(ks.length<8)return;

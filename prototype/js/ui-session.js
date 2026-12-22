@@ -42,17 +42,15 @@ function render(){
     const rd=!!(d.reh&&d.reh.done);
     U.openSheet(sess+' done',`<div class="ss-state"><h1>${esc(d.sess||sess)}</h1><p>Session done.</p>
       <div class="ss-path">${nodeHtml('✓','Lifts','Done',true)}${nodeHtml(rd?'✓':'2','Cooldown',rd?'Done. Rehab lit your day':JN[jr]+' rehab, about '+Math.max(8,Math.round(rp.total*2.4))+' min',rp.ok)}${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}</div>${rd?mobRow('after'):''}</div>`,
-      rd?'<button class="btn ghost" data-a="close">Close</button>':'<button class="btn" data-a="cooldown:full">Start cooldown</button><button class="btn ghost" data-a="cooldown:quick">Just the daily block</button>');
+      rd?'<button class="btn ghost" data-a="close">Close</button>':'<button class="btn" data-a="cooldown:full">Start cooldown</button><div class="ss-two"><button class="btn ghost" data-a="cooldown:quick">Daily block only</button><button class="btn ghost'+(sh.armed==='reh'?' arm':'')+'" data-a="rehabAll">'+(sh.armed==='reh'?'Tap again':'Already done')+'</button></div>');
     return;
   }
   /* a rest day */
   if(rest){
-    U.openSheet('Rest day',`<div class="ss-state"><h1>Rest</h1><p>Rest from lifting. Move if you feel like it.</p></div>
-      <div class="ss-acts"><button class="btn" data-a="activity">Add badminton, swimming or a walk</button>
-      <button class="btn ghost" data-a="cardioStart2">Log a run or a treadmill walk</button>
-      <button class="btn ghost" data-a="cooldown:full">Rehab: ${esc(JN[jr])}${rp.ok?' (done)':''}</button>${mobRow('after')}</div>
-      <div class="sec">Feeling strong and want to lift anyway?</div>${segHtml(sess)}`,
-      '<button class="btn ghost" data-a="close">Close</button>');
+    U.openSheet('Rest day',`<div class="ss-rest"><button class="ss-mob" data-a="cardioStart2"><span>Run or treadmill</span><em>${IC.chev}</em></button>
+      <button class="ss-mob" data-a="cooldown:full"><span>Rehab</span><em>${rp.ok?'Done':esc(JN[jr])}</em></button>${mobRow('after')}
+      <div class="sec">Lift anyway</div>${segHtml('')}</div>`,
+      '<button class="btn" data-a="activity">Add a sport or a walk</button>');
     return;
   }
   /* before the lifts */
@@ -63,22 +61,11 @@ function render(){
       '<button class="btn good" data-a="finishLifts">Finish lifts</button>');
     return;
   }
-  const done=d.workout==='done';
-  U.openSheet(sess,`<div class="ss-hero"><p>then ${esc(JN[jr])} rehab</p>${U.muscleLine?`<button class="ss-fr${E.sessionFresh(sess).ready?' f':''}" data-a="muscles"><i></i>${esc(U.muscleLine(sess))}</button>`:''}${mobRow('before')}</div>
-    <div class="ss-path">
-      <div class="ss-node on"><i>1</i><div><b>Lift</b><p>${list.length} lifts, best-ranked first</p>
-        <button class="ss-tiers" data-a="sstoggle" aria-expanded="${!!sh.open}">${list.map(l=>tier(l.tier)).join('')}<u>${sh.open?'hide':'see the lifts'}</u></button>
-        ${sh.open?`<div class="ss-lifts">${list.map(l=>liftRow(l)).join('')}<button class="ss-more" data-a="browse">All ranked lifts</button></div>`:''}
-      </div></div>
-      ${nodeHtml('2','Rehab cooldown',JN[jr]+': reset, stability and joint work',false,'Opens when you finish lifting')}
-      ${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}
-    </div>
-    <div class="ss-alt"><span>Something else today?</span>${segHtml(sess,true)}</div>
-    <div class="ss-out"><span>Not training today?</span>
-      <button data-a="gym2:pain">Pain day</button>${E.passLeft()?'<button data-a="gym2:pass">Rest day</button>':''}<button class="${sh.armed==='lazy'?'arm':''}" data-a="gym2:lazy">${sh.armed==='lazy'?'Tap again to skip':'Skip'}</button></div>
-    ${sh.armed==='lazy'?`<p class="ss-pen">${esc(penalty())}</p>`:''}
-    <div class="ss-did"><button data-a="didit2:${sess}" class="${sh.armed==='did'?'arm':''}">${sh.armed==='did'?'Tap again: '+esc(sess)+' was done':'Already trained today? Mark it done'}</button></div>`,
-    '<button class="btn" data-a="startLifts">Start '+esc(sess)+'</button>');
+  U.openSheet(sess,`<div class="ss-new">${U.muscleLine?`<button class="ss-fr${E.sessionFresh(sess).ready?' f':''}" data-a="muscles"><i></i>${esc(U.muscleLine(sess))}</button>`:''}
+    <div class="ss-lifts">${list.map(l=>liftRow(l)).join('')}</div>
+    <div class="ss-rows">${mobRow('before')}<button class="ss-mob" data-a="sschange" aria-expanded="${!!sh.change}"><span>Something else today</span><em class="${sh.change?'dn':''}">${IC.chev}</em></button></div>
+    ${sh.change?`<div class="ss-ch">${segHtml(sess,true)}<div class="ss-out"><button data-a="browse">All lifts</button><button data-a="gym2:pain">Pain day</button>${E.passLeft()?'<button data-a="gym2:pass">Rest day</button>':''}<button class="${sh.armed==='lazy'?'arm':''}" data-a="gym2:lazy">${sh.armed==='lazy'?'Tap again to skip':'Skip'}</button></div>${sh.armed==='lazy'?`<p class="ss-pen">${esc(penalty())}</p>`:''}</div>`:''}</div>`,
+    '<button class="btn" data-a="startLifts">Start '+esc(sess)+'</button><button class="btn ghost'+(sh.armed==='did'?' arm':'')+'" data-a="didit2:'+sess+'">'+(sh.armed==='did'?'Tap again: '+esc(sess)+' was done':'Already done')+'</button>');
 }
 function nodeHtml(i,t,s,on,note){return `<div class="ss-node${on?' ok':''}"><i>${i}</i><div><b>${esc(t)}</b><p>${esc(s)}</p>${note?`<em>${esc(note)}</em>`:''}</div></div>`}
 function segHtml(sess,sport){return `<div class="ss-seg${sport?' four':''}">${SESS.map(t=>`<button data-a="sess2:${t}" aria-pressed="${t===sess}">${t}</button>`).join('')}${sport?'<button data-a="activity">Sport</button>':''}</div>`}
@@ -99,7 +86,12 @@ A.ssback=function(){
   if(sh.view==='lift'&&sh.prev==='browse'){sh.view='browse';return render()}
   sh.view='main';sh.swap=null;render();
 };
-A.sstoggle=function(){U.sh.open=!U.sh.open;F.play('tick',80);U.keepScroll(render)};
+A.sschange=function(){const sh=U.sh;sh.change=!sh.change;sh.armed=null;F.play('tick',80);U.keepScroll(render);if(sh.change)$('#shBody').scrollTop=9999};
+/* the whole cooldown was done without the player: a second tap ticks every move */
+A.rehabAll=function(){
+  const sh=U.sh;if(sh.armed!=='reh'){sh.armed='reh';F.play('tick',90);U.keepScroll(render);return}
+  sh.armed=null;U.markRehab();U.settleRehab({type:'rehab'});sh.step='done';render();
+};
 A.sess2=function(v){
   const sh=U.sh;if(SESS.indexOf(v)<0)return;sh.armed=null;
   E.setSession(v);E.save();sh.sess=v;F.play('pick');render();
@@ -158,7 +150,7 @@ A.swapLift=function(){
 };
 A.useLift=function(){
   const sh=U.sh,sw=sh.swap;if(!sw)return;
-  if(E.setPick(sw.sess,sw.i<0?E.sessionPicks(sw.sess).length:sw.i,sh.lid)){F.play('quest');sh.view='main';sh.swap=null;sh.open=true;render()}
+  if(E.setPick(sw.sess,sw.i<0?E.sessionPicks(sw.sess).length:sw.i,sh.lid)){F.play('quest');sh.view='main';sh.swap=null;render()}
   else U.sys('That lift is already in today’s session.','bad');
 };
 })();

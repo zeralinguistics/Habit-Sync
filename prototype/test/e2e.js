@@ -89,30 +89,29 @@ const pin = (iso) => {
 
   /* ---------- plate: tiles, typing, ruler, stars ---------- */
   await pg.click('.td-go'); await pg.waitForTimeout(600);
-  await pg.click('.fadd >> nth=0'); await pg.waitForTimeout(150);
-  await pg.click('.fadd >> nth=3'); await pg.waitForTimeout(700);   /* salad and pappad: the typed rice and chapati below must not meet a tile of their own */
+  await pg.click('.fo[data-n]:not(.on) .fo-t >> nth=0'); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => document.querySelectorAll('.fo.on').length === 1 && !!document.querySelector('.fo.on .fo-s') && document.querySelectorAll('.fo-t').length > 5), 'a tap puts a food on the plate and its row turns into minus and plus where it is');
+  await pg.waitForTimeout(600);
   await pg.fill('#mIn', '200g rice, 2 chapati'); await pg.press('#mIn', 'Enter'); await pg.waitForTimeout(700);
   const items = (await S(pg)).days[TODAY].items;
   const rice = items.find(i => i.name === 'Plain rice'), chap = items.find(i => i.name === 'Chapati');
   ok(rice && rice.g === 200 && chap && chap.g === 80, 'typed grams stored exactly: rice ' + (rice && rice.g) + ' g, chapati ' + (chap && chap.g) + ' g');
   ok(await pg.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return r('#mIn').bottom <= innerHeight && r('[data-a="mealDone"]').bottom <= innerHeight && r('#rows').height > 120; }), 'input, tile rows and Done are all on screen together');
   await pg.screenshot({ path: out + 'a3-plate.png' });
-  await pg.click('#pbar'); await pg.waitForTimeout(300);   /* the amounts live on the plate, one tap from the foods */
-  await pg.evaluate(() => { const i = HS.E.day().items.findIndex(x => x.name === 'Plain rice'); document.querySelector('[data-a="edit:' + i + '"]').click(); });
+  await pg.evaluate(() => { document.querySelector('[data-a="edit:Plain rice"]').click(); });
   await pg.waitForTimeout(400);
   await pg.evaluate(() => { const r = document.querySelector('#ruler'); r.dispatchEvent(new Event('pointerdown')); r.scrollLeft = 520; });
   await pg.waitForTimeout(500);
   ok(await pg.evaluate(() => HS.E.day().items.find(x => x.name === 'Plain rice').g) === 260, 'scrolling the ruler sets the grams (200 g to 260 g)');
   await pg.click('[data-a="mealDone"]'); await pg.waitForTimeout(900);
-  ok(await pg.evaluate(() => !document.querySelector('#sheet').classList.contains('on') && /Lunch logged: \d+ kcal/.test(document.querySelector('#sysT').textContent) && !document.querySelector('#ovb .stars')), 'finishing a plate closes the sheet and says what was logged in one quiet line (no overlay)');
+  ok(await pg.evaluate(() => !document.querySelector('#sheet').classList.contains('on') && /Lunch logged: [\d,]+ kcal/.test(document.querySelector('#sysT').textContent) && !document.querySelector('#ovb .stars')), 'finishing a plate closes the sheet and says what was logged in one quiet line (no overlay)');
   await pg.screenshot({ path: out + 'a4-stars.png' });
   ok((await S(pg)).days[TODAY].done.lunch === true, 'lunch is marked done'); await clr(pg);
 
   /* ---------- usuals and repeat ---------- */
   await pg.evaluate(() => { const E = HS.E, k = E.addDays(E.dkey(), -1), d = E.day(k); d.items = [{ name: 'Boiled egg', meal: 'dinner', g: 100 }, { name: 'Chapati', meal: 'dinner', g: 80 }]; d.done.dinner = true; E.save(); });
   await pg.evaluate(() => HS.ui.plateSheet('dinner')); await pg.waitForTimeout(600);
-  await pg.click('[data-a="ptab:mine"]'); await pg.waitForTimeout(300);
-  ok(await pg.evaluate(() => !!document.querySelector('[data-a="qcopy"]') && /Copy last dinner/.test(document.querySelector('[data-a="qcopy"]').textContent) && !document.querySelector('#rows .repeat')), 'an empty plate offers "Copy last dinner" once (no second Same as last time in Mine)');
+  ok(await pg.evaluate(() => !!document.querySelector('[data-a="qcopy"]') && /Same as yesterday/.test(document.querySelector('[data-a="qcopy"]').textContent) && document.querySelectorAll('[data-a="qcopy"]').length === 1), 'an empty plate offers the last dinner as one row');
   await pg.click('[data-a="qcopy"]'); await pg.waitForTimeout(900);
   ok(await pg.evaluate(() => HS.E.day().items.filter(i => i.meal === 'dinner').length) === 2, 'one tap repeats the whole previous meal');
   await pg.evaluate(() => { HS.ui.closeSheet(); const d = HS.E.day(); d.items = d.items.filter(i => i.meal !== 'dinner'); delete d.done.dinner; HS.E.save(); }); await pg.waitForTimeout(300);
@@ -130,8 +129,9 @@ const pin = (iso) => {
   /* ---------- the session: no exercise logging, ranked lifts, then Finish ---------- */
   await pg.evaluate(() => HS.ui.render(true));
   await pg.click('[data-a="move"]'); await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => document.querySelectorAll('.ss-node').length === 3 && !document.querySelector('[data-a^="exedit"]') && !document.querySelector('[data-a^="set:"]')), 'the session screen is a path (lift, cooldown, complete) with no per-exercise logging');
-  await pg.click('[data-a="sstoggle"]'); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => document.querySelectorAll('.ss-lifts .lr').length === 6 && document.querySelectorAll('#shFoot .btn').length === 2 && !document.querySelector('[data-a^="exedit"]') && !document.querySelector('[data-a^="set:"]')), 'the session is its lifts and two buttons (Start, Already done), with no per-exercise logging');
+  await pg.click('[data-a="sschange"]'); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => { const f = document.querySelector('#shFoot').getBoundingClientRect().top, b = document.querySelector('[data-a="gym2:lazy"]').getBoundingClientRect(); return b.bottom <= f + 1 && !!document.querySelector('[data-a="gym2:pain"]') && !!document.querySelector('.ss-seg'); }), 'Something else today opens the other sessions, pain day and skip, in view');
   ok(await pg.evaluate(() => { const l = [...document.querySelectorAll('.ss-lifts .lr .tt')].map(x => x.textContent); return l.length === 6 && l.every(t => 'SAB'.indexOf(t) >= 0); }), 'the day\'s six lifts are shown with their S, A or B tier');
   await pg.click('.ss-lifts .lr >> nth=0'); await pg.waitForTimeout(400);
   ok(await pg.evaluate(() => !!document.querySelector('.ss-fig svg.fig') && /youtu\.be\/[\w-]{11}\?t=\d+/.test(document.querySelector('.ss-watch').href)), 'a lift shows its animation and a link that opens the video at its own moment');
@@ -249,7 +249,7 @@ const pin = (iso) => {
   await pg.screenshot({ path: out + 'b4-path.png' });
   const JX = await pg.evaluate(() => ({ chart: !!document.querySelector('.jchartc svg'), plan: !!document.querySelector('.jplan'), rail: !!document.querySelector('.jn-rail[data-a="campaign"], [data-a="campaign"] .jn-rail, [data-a="campaign"]'), hero: !!document.querySelector('#trendNum'),
     rings: document.querySelectorAll('.jn-week .jx-d').length, links: document.querySelectorAll('.jn-links button').length, text: document.querySelector('#screen').textContent }));
-  ok(JX.chart && JX.plan && JX.rail && JX.hero && JX.rings === 7 && JX.links === 3, 'the journey keeps the weight chart, adds the gates as one rail, this week (seven day rings) and three plain links ' + JSON.stringify({ chart: JX.chart, plan: JX.plan, rail: JX.rail, hero: JX.hero, rings: JX.rings, links: JX.links }));
+  ok(JX.chart && JX.plan && JX.rail && JX.hero && JX.rings === 7 && JX.links === 2, 'the journey keeps the weight chart, adds the gates as one rail, this week (seven day rings) and two plain links ' + JSON.stringify({ chart: JX.chart, plan: JX.plan, rail: JX.rail, hero: JX.hero, rings: JX.rings, links: JX.links }));
   ok(await pg.evaluate(() => { const sp = HS.E.sparkStates().map; return [...document.querySelectorAll('.jn-week .jx-d')].every((el, i) => { const k = HS.E.weekDays()[i]; return el.classList.contains(k.state) && (sp[k.k] ? sp[k.k] === k.state : true); }); }), 'the week rings show the same verdict as the streak for each day');
   ok(!/Samsung|Real burn|learning|Rough|Solid/.test(JX.text), 'the Journey has no Samsung Health or Real burn section and no confidence word');
   await pg.evaluate(() => HS.ui.healthSheet()); await pg.waitForTimeout(500);
@@ -509,12 +509,10 @@ const pin = (iso) => {
   ok(rd.walkOk > 0 && rd.light === 'red' && rd.walkRed === 0, 'after a red pain check-in the walking bonus is never offered (' + rd.walkOk + ' of 40 days before, ' + rd.walkRed + ' after)');
   const qz = await bq.evaluate(async () => {
     HS.ui.closeSheet(); await new Promise(r => setTimeout(r, 700));
-    HS.ui.tab = 'home'; HS.ui.render(); await new Promise(r => setTimeout(r, 120));
-    const plain = document.getAnimations().filter(a => a.animationName === 'rise' && a.effect.target.closest('#screen')).length;
-    HS.ui.render(true); await new Promise(r => setTimeout(r, 120));
-    return { plain: plain, full: document.getAnimations().filter(a => a.animationName === 'rise' && a.effect.target.closest('#screen')).length };
+    HS.ui.tab = 'home'; const node = document.querySelector('.td-hero .avl'); HS.ui.render(); await new Promise(r => setTimeout(r, 120));
+    return { same: document.querySelector('.td-hero .avl') === node, parts: document.getAnimations().filter(a => a.animationName === 'rise' && a.effect.target.closest('#screen')).length };
   });
-  ok(qz.plain === 0 && qz.full >= 3, 'a plain re-render does not replay the entrance animation; a tab switch does (' + qz.plain + ' vs ' + qz.full + ')');
+  ok(qz.same && qz.parts === 0, 'a plain re-render leaves the hunter alone and replays no entrance ' + JSON.stringify(qz));
   const pr = await bq.evaluate(() => { const E = HS.E, s = E.S(); s.claimed['bonus:2026-06-01:b_meals'] = 1; s.claimed['bonus:2026-10-04:b_meals'] = 1; E.compact(); return { old: !!s.claimed['bonus:2026-06-01:b_meals'], recent: !!s.claimed['bonus:2026-10-04:b_meals'] }; });
   ok(!pr.old && pr.recent, 'old bonus claims are pruned so the save stays small for years');
   ok(bq.errs.length === 0, 'no console errors with bonus quests ' + JSON.stringify(bq.errs));
@@ -1455,8 +1453,16 @@ const pin = (iso) => {
         old: !!q('#taskCard') || !!q('.clearbar') || !!q('.bonusbox') || !!q('[data-a="goalsOpen"]'), over: document.documentElement.scrollWidth <= window.innerWidth };
     });
     ok(H.bar && !H.scene && !H.card && H.chipH <= 44 && H.goTop < 844 && H.hunter && H.rings === 3 && H.fit, 'Home opens with a slim top bar, a small streak chip, the hunter between three dials and the big button on one screen, no scrolling (button ends at ' + Math.round(H.goTop) + ' px, chip ' + Math.round(H.chipH) + ' px)');
-    ok(H.taps <= 9 && H.seg === 6 && H.dayH >= 40 && !H.zeros && H.over && !H.old, 'calm: at most nine things to tap, one line for the six of the day, no empty numbers, no task list and nothing wider than the screen ' + JSON.stringify(H));
+    ok(H.taps <= 10 && H.seg === 6 && H.dayH >= 40 && !H.zeros && H.over && !H.old, 'calm: at most ten things to tap, one line for the six of the day, no empty numbers, no task list and nothing wider than the screen ' + JSON.stringify(H));
     ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; HS.ui.act.plus(); document.querySelector('#ad_water').click(); const r = (HS.E.day().water || 0) === w0 + 250 && document.querySelector('#undoBar').classList.contains('on'); HS.ui.act.close(); return r; }), 'the water tile adds 250 ml and offers Undo');
+    await hm.waitForTimeout(400); ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; document.querySelector('.td-w').click(); return (HS.E.day().water || 0) === w0 + 250; }), 'one tap on Today adds water');
+    /* nothing may cost the phone work while nobody touches it: no endless loop, and only whole pictures move (never a part inside a drawing) */
+    for (const t of ['home', 'armory', 'path', 'stats', 'health', 'forge']) {
+      const idle = await hm.evaluate(async t => { HS.ui.tab = t; HS.ui.render(true); await new Promise(r => setTimeout(r, 1500)); const raf = window.requestAnimationFrame; let n = 0; window.requestAnimationFrame = f => { n++; return raf(f); }; await new Promise(r => setTimeout(r, 700)); window.requestAnimationFrame = raf;
+        const bad = document.getAnimations().filter(a => a.playState === 'running').filter(a => { const el = a.effect.target; return el.ownerSVGElement || a.effect.getKeyframes().some(k => Object.keys(k).some(p => !/^(offset|computedOffset|easing|composite|transform|opacity)$/.test(p))); }).map(a => a.animationName || 'js'); return { n, bad: [...new Set(bad)] }; }, t);
+      ok(idle.n <= 2 && !idle.bad.length, 'at rest the ' + t + ' screen costs nothing ' + JSON.stringify(idle));
+    }
+    await hm.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await hm.waitForTimeout(400);
     /* every window, read for caveats: the app stays plain */
     const BAD = /estimate|draft|not medical|medical advice|diagnos|accura|tentative|approximate|ask your doctor|IFCT|REPORT\.md|not a prescription|where the numbers|physio confirmed/i;
     const texts = await hm.evaluate(async () => {
@@ -1551,20 +1557,20 @@ const pin = (iso) => {
 
     /* the food sheet: one compact total, shortcut chips, one row per food with a stepper */
     await v8.evaluate(() => { const E = HS.E; E.day().items = []; E.day().done = {}; E.save(); HS.ui.plateSheet('lunch'); }); await v8.waitForTimeout(700);
-    const QC = await v8.evaluate(() => ({ chips: document.querySelectorAll('#qrow2 .qc').length, sum: !!document.querySelector('.psum #sK'), noRing: !document.querySelector('.stage'), rowsEmpty: document.querySelectorAll('.pr').length }));
-    ok(QC.chips >= 3 && QC.sum && QC.noRing && QC.rowsEmpty === 0, 'the food sheet opens with a compact total and shortcut chips (' + QC.chips + ' chips)');
-    await v8.click('#qrow2 .qc >> nth=0'); await v8.waitForTimeout(500);
-    const ROW = await v8.evaluate(() => { const r = document.querySelectorAll('.pr'); return { n: r.length, g: HS.E.day().items.length && HS.E.day().items[0].g, name: r.length ? r[0].querySelector('b').textContent : '' }; });
-    ok(ROW.n >= 1, 'a shortcut chip puts the foods on the plate as rows (' + ROW.n + ')');
+    const QC = await v8.evaluate(() => ({ whole: document.querySelectorAll('.fo.whole').length, rows: document.querySelectorAll('.fo[data-n]').length, on: document.querySelectorAll('.fo.on').length, usual: /You usually have/.test(document.querySelector('#rows').textContent), amt: (document.querySelector('[data-n="Boiled egg"] small em') || {}).textContent, tabs: document.querySelectorAll('.ptabs').length }));
+    ok(QC.whole >= 2 && QC.rows > 6 && QC.on === 0 && QC.usual && QC.amt === '2 eggs' && !QC.tabs, 'the meal sheet is one list: whole meals first, then the foods you usually have with your usual amount ' + JSON.stringify(QC));
+    await v8.click('.fo.whole .fo-t >> nth=0'); await v8.waitForTimeout(500);
+    const ROW = await v8.evaluate(() => document.querySelectorAll('.fo.on').length);
+    ok(ROW === 2, 'one tap on a whole meal puts its foods on the plate (' + ROW + ')');
     const g0 = await v8.evaluate(() => HS.E.day().items[0].g);
-    await v8.click('.pr >> nth=0 >> [data-a^="pstep:"][data-a$=":1"]'); await v8.waitForTimeout(300);
+    await v8.click('.fo.on >> nth=0 >> [data-a^="pstep:"][data-a$=":1"]'); await v8.waitForTimeout(300);
     const g1 = await v8.evaluate(() => HS.E.day().items[0].g);
-    await v8.click('.pr >> nth=0 >> [data-a^="pstep:"][data-a$=":-1"]'); await v8.waitForTimeout(300);
+    await v8.click('.fo.on >> nth=0 >> [data-a^="pstep:"][data-a$=":-1"]'); await v8.waitForTimeout(300);
     const g2 = await v8.evaluate(() => HS.E.day().items[0].g);
     ok(g1 > g0 && g2 === g0, 'plus and minus on a row change the amount by half a serving (' + g0 + ' to ' + g1 + ' and back)');
     const n0 = await v8.evaluate(() => HS.E.day().items.length);
-    await v8.click('.pr >> nth=0 >> .px'); await v8.waitForTimeout(300);
-    ok(await v8.evaluate(n => HS.E.day().items.length === n - 1, n0), 'the cross on a row removes that food');
+    await v8.evaluate(() => { const n = HS.E.day().items[0].name; for (let i = 0; i < 40 && HS.E.day().items.some(x => x.name === n); i++) HS.ui.act.pstep(n + ':-1'); }); await v8.waitForTimeout(300);
+    ok(await v8.evaluate(n => HS.E.day().items.length === n - 1, n0), 'minus on the last piece takes the food off');
     await v8.click('[data-a="mealDone"]'); await v8.waitForTimeout(700);
     ok(await v8.evaluate(() => HS.E.day().done.lunch === true && !document.querySelector('#sheet').classList.contains('on')), 'Done marks the meal and closes the sheet');
 
@@ -1602,8 +1608,15 @@ const pin = (iso) => {
 
     /* easy to reach: its own tab in the dock */
     const DK = await v9.evaluate(() => [...document.querySelectorAll('#dock>button')].map(b => b.textContent.trim()));
-    ok(DK.join() === 'Today,Hunter,,Journey,Health', 'the dock has Today, Hunter, the plus, Journey and Health (' + DK.join(', ') + ')');
-    await v9.click('#dock [data-a="tab:health"]'); await v9.waitForTimeout(700);
+    ok(DK.join() === 'Today,Hunter,,Journey,Stats', 'the dock has Today, Hunter, the plus, Journey and Stats (' + DK.join(', ') + ')');
+    await v9.click('#dock [data-a="tab:stats"]'); await v9.waitForTimeout(700);
+    const SX = await v9.evaluate(() => { const sc = document.querySelector('#screen'); return { tiles: [...document.querySelectorAll('.nm-t')].map(x => x.querySelector('.nm-h b').textContent).join(), more: document.querySelectorAll('.nm-n button').length, over: sc.scrollHeight - sc.clientHeight }; });
+    ok(SX.tiles === 'Weight,Food,Protein,Nutrients,Sleep,Recovery,Strain,Steps' && SX.more === 4 && SX.over <= 1, 'Stats shows every number as a tile, and four doors below ' + JSON.stringify(SX));
+    for (const [a, t] of [['trends:sleep', 'trends'], ['trends:steps', 'trends'], ['trends:works', 'trends'], ['ahead', 'ahead'], ['energy', 'energy'], ['report', '']]) { await v9.click('.nm [data-a="' + a + '"]'); await v9.waitForTimeout(350); const ty = await v9.evaluate(() => HS.ui.sh ? HS.ui.sh.type || '?' : 'none'); ok(t ? ty === t : ty !== 'none', 'Stats: ' + a + ' opens its page (' + ty + ')'); await v9.evaluate(() => HS.ui.act.close()); await v9.waitForTimeout(350); }
+    await v9.click('.nm [data-a="health"]'); await v9.waitForTimeout(700);
+    ok(await v9.evaluate(() => document.querySelector('#dock [data-a="tab:stats"]').getAttribute('aria-selected') === 'true'), 'the nutrients belong to Stats in the dock');
+    await v9.goBack(); await v9.waitForTimeout(500); ok(await v9.evaluate(() => HS.ui.tab === 'stats'), 'Back from the nutrients returns to Stats');
+    await v9.click('.nm [data-a="health"]'); await v9.waitForTimeout(700);
     const HL = await v9.evaluate(() => {
       const sc = document.querySelector('#screen'), dock = document.querySelector('#dock').getBoundingClientRect(), det = document.querySelector('.hl-d').getBoundingClientRect();
       return { rings: document.querySelectorAll('.hl-r').length, cells: document.querySelectorAll('.hl-n').length, over: sc.scrollHeight - sc.clientHeight, clear: det.bottom <= dock.top + 1, sel: document.querySelectorAll('.hl-n.sel').length, sw: document.documentElement.scrollWidth <= innerWidth };
@@ -1691,8 +1704,8 @@ const pin = (iso) => {
     /* round 2: the Meals chip, saved meals that can be removed, no duplicate Copy last */
     const MC = await r1.evaluate(() => { const E = HS.E, d = E.day(); d.done.lunch = false; d.done.breakfast = false; d.skip = {}; const a = HS.ui.mealOpen(); d.done.lunch = true; const b = HS.ui.mealOpen(); return { a: a, b: b }; });
     ok(MC.a === 'lunch' && MC.b === 'breakfast', 'the Meals chip opens the meal of the hour, then the earliest meal still open ' + JSON.stringify(MC));
-    await r1.evaluate(() => { const E = HS.E; E.S().meals = [{ id: 'mtest', name: 'Test plate', meal: 'lunch', items: [{ name: 'Chicken breast, cooked', g: 100 }] }]; E.save(); HS.ui.plateSheet('lunch'); HS.ui.act.ptab('mine'); }); await r1.waitForTimeout(500);
-    ok(await r1.evaluate(() => !!document.querySelector('[data-a="qsavedel:mtest"]') && !document.querySelector('#rows [data-a="repeat"]')), 'Mine lists saved meals with Remove and no second Same as last time');
+    await r1.evaluate(() => { const E = HS.E; E.S().meals = [{ id: 'mtest', name: 'Test plate', meal: 'lunch', items: [{ name: 'Chicken breast, cooked', g: 100 }] }]; E.save(); HS.ui.plateSheet('lunch'); }); await r1.waitForTimeout(500);
+    ok(await r1.evaluate(() => !!document.querySelector('[data-a="qsavedel:mtest"]') && /Test plate/.test(document.querySelector('[data-a="qsaved:mtest"]').textContent)), 'a saved meal is one row to add, with its own way out');
     await r1.evaluate(() => { const b = document.querySelector('[data-a="qsavedel:mtest"]'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(200);
     ok(await r1.evaluate(() => HS.E.savedMeals().length === 1), 'one tap on Remove does not remove the saved meal');
     await r1.evaluate(() => { const b = document.querySelector('[data-a="qsavedel:mtest"]'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(300);
@@ -1712,7 +1725,7 @@ const pin = (iso) => {
     await r1.fill('#mIn', 'pasta 350 kcal 200g'); await r1.press('#mIn', 'Enter'); await r1.waitForTimeout(500);
     const PK = await r1.evaluate(() => { const E = HS.E, it = E.day().items.filter(i => i.meal === 'dinner').pop(); const f = it && E.food(it.name); return f ? Math.round(f.k100 * it.g / 100) : -1; });
     ok(PK === 350, 'typing "pasta 350 kcal 200g" logs 350 kcal, not 700 (' + PK + ')');
-    const ST = await r1.evaluate(() => { const E = HS.E, d = E.day(); E.addFood('Plain rice', 50, 'dinner'); const ix = d.items.length - 1; HS.ui.act.pstep(ix + ':-1'); return d.items[ix].g; });
+    const ST = await r1.evaluate(() => { const E = HS.E, d = E.day(); E.addFood('Plain rice', 50, 'dinner'); HS.ui.act.pstep('Plain rice:-1'); const it = d.items.find(i => i.name === 'Plain rice' && i.meal === 'dinner'); return it ? it.g : 0; });
     ok(ST <= 50, 'minus on a small amount never adds grams (' + ST + ' g)');
     await r1.evaluate(() => { const d = HS.E.day(); d.items = d.items.filter(i => i.meal !== 'dinner'); HS.E.save(); HS.ui.closeSheet(); HS.ui.plateSheet('dinner'); }); await r1.waitForTimeout(400);
     await r1.click('[data-a="mealSkip"]'); await r1.waitForTimeout(400);
@@ -1723,12 +1736,11 @@ const pin = (iso) => {
     await r1.evaluate(() => HS.ui.act.water()); await r1.waitForTimeout(300);
     ok(await r1.evaluate(() => document.querySelector('#undoBar').getBoundingClientRect().height < 56), 'the Undo bar stays one line on a 320 px phone');
     await r1.evaluate(() => { HS.ui.act.undoDo(); const E = HS.E; E.addMessPlate('breakfast'); E.addFood('Chapati', 80, 'breakfast'); E.addFood('Boiled egg', 100, 'breakfast'); HS.ui.plateSheet('breakfast'); }); await r1.waitForTimeout(500);
-    await r1.evaluate(() => { const d = HS.E.day(), ix = d.items.findIndex(i => i.meal === 'breakfast'); HS.ui.act.edit(ix); }); await r1.waitForTimeout(400);
-    const FP = await r1.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), foot = r('#shFoot').top; const sc = document.querySelector('.pscroll'); const del = document.querySelector('.edq .del'); const a = del ? del.getBoundingClientRect().bottom <= foot + 1 && del.getBoundingClientRect().top >= sc.getBoundingClientRect().top - 1 : false; return { a: a, plate: document.querySelector('.pl').classList.contains('m-plate') }; });
+    await r1.evaluate(() => { const d = HS.E.day(); HS.ui.act.edit(d.items.find(i => i.meal === 'breakfast').name); }); await r1.waitForTimeout(400);
+    const FP = await r1.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), foot = r('#shFoot').top; const sc = document.querySelector('#rows'); const del = document.querySelector('.edq .del'); const a = del ? del.getBoundingClientRect().bottom <= foot + 1 && del.getBoundingClientRect().top >= sc.getBoundingClientRect().top - 1 : false; return { a: a, plate: document.querySelectorAll('.ed').length === 1 }; });
     ok(FP.a && FP.plate, 'a full plate with the gram editor open still reaches the editor at 320x568 ' + JSON.stringify(FP));
-    await r1.click('.addfood'); await r1.waitForTimeout(400);
     const FP2 = await r1.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), foot = r('#shFoot').top; return { input: r('#mIn').top < foot, rows: r('#rows').height > 0, rowOne: r('#rows [data-a]').bottom <= foot + 1 }; });
-    ok(FP2.input && FP2.rows, 'in Add food mode the search and the food list are on screen at 320x568 ' + JSON.stringify(FP2));
+    ok(FP2.input && FP2.rows, 'the search and the food list are on screen at 320x568 ' + JSON.stringify(FP2));
     await r1.evaluate(() => HS.ui.closeSheet()); await r1.setViewportSize({ width: 390, height: 844 }); await r1.waitForTimeout(300);
     /* round 3: rehab counts when the sheet is closed; the two Samsung buttons are separate; sleep on screen is saved; chips above the dock; water can be taken back later; reset starts with the welcome; help has no retired features */
     await r1.evaluate(() => { const E = HS.E, d = E.day(); d.reh = { items: {}, day: 0, knee: 0, back: 0, sharp: false, done: false, n: 0, checked: false, sd: {} }; E.rehabKeys().filter(k => k[0] === 'b').forEach(k => { d.reh.items[k] = true; }); E.save(); HS.ui.rehabSheet('today'); }); await r1.waitForTimeout(400);
@@ -1764,10 +1776,10 @@ const pin = (iso) => {
     /* round 5: removing a food can be undone; the largest streak milestone is named; no double minus; the chart names never touch; the mess pill fits */
     await r1.evaluate(() => { const E = HS.E, d = E.day(); d.items = d.items.filter(i => i.meal !== 'lunch'); E.save(); HS.ui.closeSheet(); E.addFood('Chapati', 80, 'lunch'); HS.ui.plateSheet('lunch'); }); await r1.waitForTimeout(400);
     const RM0 = await r1.evaluate(() => HS.E.day().items.filter(i => i.meal === 'lunch').length);
-    await r1.evaluate(() => { const b = document.querySelector('.pl .pr .px'); b.scrollIntoView({ block: 'center' }); b.click(); }); await r1.waitForTimeout(300);
+    await r1.evaluate(() => { HS.ui.act.edit('Chapati'); document.querySelector('.edq .del').click(); }); await r1.waitForTimeout(300);
     const RM1 = await r1.evaluate(() => ({ n: HS.E.day().items.filter(i => i.meal === 'lunch').length, bar: !!document.querySelector('#undoBar.on') }));
     ok(RM1.n === RM0 - 1 && RM1.bar, 'removing a food from the plate offers Undo ' + JSON.stringify(RM1));
-    const UD = await r1.evaluate(() => { const b = document.querySelector('[data-a="mealDone"]').getBoundingClientRect(), u = document.querySelector('#undoBar').getBoundingClientRect(); return { ok: u.bottom <= b.top + 1, u: Math.round(u.bottom), done: Math.round(b.top), css: document.querySelector('#undoBar').style.bottom, h: innerHeight }; });
+    const UD = await r1.evaluate(() => { const b = document.querySelector('#shFoot .btn:not([hidden])').getBoundingClientRect(), u = document.querySelector('#undoBar').getBoundingClientRect(); return { ok: u.bottom <= b.top + 1, u: Math.round(u.bottom), done: Math.round(b.top), css: document.querySelector('#undoBar').style.bottom, h: innerHeight }; });
     ok(UD.ok, 'the Undo bar sits above the Done button, so Done stays free to tap ' + JSON.stringify(UD));
     await r1.evaluate(() => HS.ui.act.undoDo()); await r1.waitForTimeout(300);
     ok(await r1.evaluate(n => { const it = HS.E.day().items.filter(i => i.meal === 'lunch'); return it.length === n && it.some(i => i.name === 'Chapati' && Math.round(i.g) === 80); }, RM0), 'Undo puts the food back at the same amount');
@@ -1793,7 +1805,7 @@ const pin = (iso) => {
     const fitOf = () => { const sc = document.querySelector('#screen'), dk = document.querySelector('#dock').getBoundingClientRect(); const els = [...sc.querySelectorAll('*')].filter(e => e.getBoundingClientRect().height > 0 && getComputedStyle(e).position !== 'fixed'); const low = Math.max(...els.map(e => e.getBoundingClientRect().bottom)); return { over: sc.scrollHeight - sc.clientHeight, low: Math.round(low), dock: Math.round(dk.top) }; };
     for (const [vw, vh] of [[360, 640], [320, 568]]) {
       await w.setViewportSize({ width: vw, height: vh }); await w.waitForTimeout(250);
-      for (const t of ['home', 'armory', 'path', 'health', 'forge']) {
+      for (const t of ['home', 'armory', 'path', 'stats', 'health', 'forge']) {
         await w.evaluate(t => { HS.ui.closeSheet(); HS.ui.tab = t; HS.ui.render(); }, t); await w.waitForTimeout(450);
         const f = await w.evaluate(fitOf);
         ok(f.over <= 2 && f.low <= f.dock + 2, t + ' fits one screen at ' + vw + 'x' + vh + ' without scrolling or going behind the dock ' + JSON.stringify(f));
@@ -1849,19 +1861,20 @@ const pin = (iso) => {
     await w.evaluate(() => { HS.ui.closeSheet(); const d = HS.E.day(); d.reh = { items: {}, day: 0, knee: 7, back: 0, sharp: false, done: false, n: 0, checked: true }; HS.E.save(); HS.ui.tab = 'home'; HS.ui.render(); }); await w.waitForTimeout(1000);
     ok(await w.evaluate(() => /Rehab only/.test(document.querySelector('[data-a="dial:rec"]').getAttribute('aria-label')) && document.querySelector('[data-a="dial:rec"] .td-dn b').textContent <= 33), 'a red pain check turns Recovery red and says rehab only');
     await w.evaluate(() => { const d = HS.E.day(); d.reh = undefined; delete d.reh; HS.E.save(); });
-    /* the meal sheet in two modes */
+    /* the meal sheet, one list */
     await w.evaluate(() => { HS.ui.closeSheet(); HS.ui.plateSheet('dinner'); }); await w.waitForTimeout(600);
-    ok(await w.evaluate(() => document.querySelector('.pl').classList.contains('m-add') && !!document.querySelector('#qrow2') && getComputedStyle(document.querySelector('#plate')).display === 'none' && !document.querySelector('#mSkip').hidden), 'an empty plate opens on the foods, with Skip this meal offered');
+    ok(await w.evaluate(() => document.querySelector('#mGo').hidden && !document.querySelector('#mSkip').hidden), 'an empty plate offers Skip, not Log');
     ok(await w.evaluate(() => document.querySelectorAll('.pmeal button').length === 4 && [...document.querySelectorAll('.pmeal button')].every(b => b.getBoundingClientRect().height >= 36)), 'the meal switcher is four icon buttons');
     await w.fill('#mIn', '3 eggs'); await w.press('#mIn', 'Enter'); await w.waitForTimeout(500);
     ok(await w.evaluate(() => { const it = HS.E.day().items.filter(i => i.meal === 'dinner'); return it.length === 1 && /egg/i.test(it[0].name) && it[0].g === 150; }), 'typing "3 eggs" puts 150 g of egg on the plate');
-    ok(await w.evaluate(() => !document.querySelector('#pbar').hidden && /1 on your plate/.test(document.querySelector('#pbar').textContent) && document.querySelector('#mSkip').hidden), 'with food on the plate a bar says what is on it, and Skip this meal goes away');
-    await w.click('#pbar'); await w.waitForTimeout(300);
-    ok(await w.evaluate(() => document.querySelector('.pl').classList.contains('m-plate') && /3 eggs/.test(document.querySelector('.pr').textContent)), 'tapping the bar shows the plate with amounts in real units ("3 eggs")');
-    await w.click('.pr >> nth=0 >> [data-a^="pstep:"][data-a$=":1"]'); await w.waitForTimeout(300);
-    ok(await w.evaluate(() => HS.E.day().items.find(i => /egg/i.test(i.name)).g === 200 && /4 eggs/.test(document.querySelector('.pr').textContent)), 'the plus button adds a whole egg, not a fraction');
-    await w.click('[data-a="pmode:add"]'); await w.waitForTimeout(300);
-    ok(await w.evaluate(() => document.querySelector('.pl').classList.contains('m-add') && document.querySelectorAll('.rows .frow, .rows [data-a]').length > 3), 'Add food goes back to the foods');
+    ok(await w.evaluate(() => document.querySelector('#mSkip').hidden && /Log dinner/.test(document.querySelector('#mGo').textContent) && /kcal/.test(document.querySelector('#mGo').textContent)), 'with food on the plate the button says what is logged, and Skip goes away');
+    ok(await w.evaluate(() => /3 eggs/.test(document.querySelector('.fo.on').textContent)), 'the plate shows amounts in real units ("3 eggs")');
+    await w.click('.fo.on >> nth=0 >> [data-a^="pstep:"][data-a$=":1"]'); await w.waitForTimeout(300);
+    ok(await w.evaluate(() => HS.E.day().items.find(i => /egg/i.test(i.name)).g === 200 && /4 eggs/.test(document.querySelector('.fo.on').textContent)), 'the plus button adds a whole egg, not a fraction');
+    await w.fill('#mIn', '2 boiled eg'); await w.waitForTimeout(500);
+    ok(await w.evaluate(() => !!document.querySelector('.fo.on') && document.querySelectorAll('.fo').length >= 1), 'searching for what is on the plate shows it as on the plate');
+    await w.click('#mX'); await w.waitForTimeout(200);
+    ok(await w.evaluate(() => document.querySelectorAll('.fo').length > 5 && document.querySelector('#mIn').value === ''), 'the cross in the search brings the list back');
     await w.click('#sheet .shh [data-a="close"]'); await w.waitForTimeout(500);
     ok(await w.evaluate(() => HS.E.day().done.dinner === true), 'closing the meal sheet settles the plate as logged');
     /* the water chip and the dock dots */

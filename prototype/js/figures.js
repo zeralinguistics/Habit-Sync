@@ -121,18 +121,20 @@ function frame(key,u,ph){
 const LYING={kneechest:1,cobra:1,bridge:1,heelslide:1,deadbug:1,superman:1,sbbridge:1,hipthrust:1,rot:0};
 HS.FIG_LYING=LYING;
 HS.figSvg=function(key,cls){
+  wake();
   const vb=LYING[key]?'8 34 184 96':key==='rot'?'40 -14 120 148':'0 -14 200 148';
   return '<svg class="fig '+(cls||'')+'" data-fig="'+key+'" viewBox="'+vb+'" role="img" aria-label="Animated outline of the movement">'+frame(key,0)+'</svg>';
 };
 
-/* one shared animation loop for every figure on screen */
-let last=0;
+/* one shared animation loop for every figure on screen. It stops by itself when none is left, and figSvg() starts it again. */
+let last=0,run=false;
 function tick(ts){
   if(ts-last>33){
+    const els=document.querySelectorAll('svg.fig');
+    if(!els.length){run=false;return}
     last=ts;
     const u=(1-Math.cos(ts/2600*Math.PI*2))/2;
     const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const els=document.querySelectorAll('svg.fig');
     for(let i=0;i<els.length;i++){
       const el=els[i],r=el.getBoundingClientRect();
       if(r.bottom<0||r.top>innerHeight)continue;
@@ -142,6 +144,6 @@ function tick(ts){
   }
   requestAnimationFrame(tick);
 }
-requestAnimationFrame(tick);
+function wake(){if(run)return;run=true;setTimeout(()=>requestAnimationFrame(tick),30)}   /* a moment later the figure is in the page */
 HS.frame=frame;
 })();

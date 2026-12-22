@@ -166,6 +166,7 @@ window.addEventListener('popstate',()=>{
   if(going){going=false;clearTimeout(goT);syncHist();return}
   if(depth()>=want()){popHist();return}
   if(sheetOn()){U.settle(U.sh);U.hideSheet();U.render()}
+  else if(U.tab==='health')U.act.tab('stats');   /* the nutrients lie behind a tile of Stats */
   else if(U.tab!=='home')U.act.tab('home');
 });
 U.act.close=function(){U.settle(U.sh);U.closeSheet()};
@@ -217,7 +218,7 @@ let fresh=true,enteredAt=0;
 /* play a small motion on an element without forcing the page to be measured */
 U.play=function(el,frames,ms,ease){if(el&&el.animate&&!calm())try{el.animate(frames,{duration:ms||240,easing:ease||'cubic-bezier(.2,.9,.2,1)'})}catch(e){}};
 /* the dock: four screens with the plus in the middle. Settings is a page behind the name on Today and has no place in it. */
-const DOCK=['home','armory','add','path','health'];U.DOCK=DOCK;
+const DOCK=['home','armory','add','path','stats'];U.DOCK=DOCK;
 U.render=function(anim){
   F.applyTheme();
   /* a plain re-render (after logging something) must not replay the whole entrance; only tab switches and boot do */
@@ -225,10 +226,10 @@ U.render=function(anim){
   const entering=Date.now()-enteredAt<700;   /* a sync that lands while the screen is still arriving must not cut its entrance short */
   $('#screen').classList.toggle('quiet',!entering);$('#screen').classList.toggle('in',entering);
   /* the Health and Hunter screens fill the space above the dock and only scroll if a large system font needs it */
-  $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory'||U.tab==='forge');$('#screen').classList.toggle('tdx',U.tab==='home');$('#screen').classList.toggle('jnx',U.tab==='path');
+  $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory'||U.tab==='forge'||U.tab==='stats');$('#screen').classList.toggle('tdx',U.tab==='home');$('#screen').classList.toggle('jnx',U.tab==='path');
   const v=U.views[U.tab];if(v)v();
-  const idx=DOCK.indexOf(U.tab),S=E.S();
-  document.querySelectorAll('#dock>button[role="tab"]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.a==='tab:'+U.tab)});
+  const at=U.tab==='health'?'stats':U.tab,idx=DOCK.indexOf(at),S=E.S();
+  document.querySelectorAll('#dock>button[role="tab"]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.a==='tab:'+at)});
   $('#dock').classList.toggle('nosel',idx<0);if(idx>=0)$('#dockInd').style.transform='translateX('+(idx*100)+'%)';
   const dots={armory:S.newItems.length>0,path:E.reviewDue()};
   /* a gold dot means something is waiting there: it is its own button and takes you straight to it (new gear, the week's report). A backup or an update waits behind the name on Today. */

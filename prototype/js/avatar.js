@@ -87,18 +87,29 @@ A.svg=function(equip,o){
   const mood=o.mood||'idle',eye=EYE()[eq.eyes]||'#fff';
   const hasCape=!!CAPE[eq.body],mist=eq.aura==='aura_mist';
   let s='<svg class="av m-'+mood+(o.cls?' '+o.cls:'')+(o.zoom==='head'?' zh':'')+'" viewBox="'+(o.vb||(o.zoom==='head'?'22 -22 116 100':o.wide?'-34 -24 228 272':'0 0 160 220'))+'" aria-hidden="true" style="--eye:'+eye+'">';
-  s+=(AURA[eq.aura]||AURA.aura_none)();
+  if(!o.part)s+=(AURA[eq.aura]||AURA.aura_none)();
   s+=(PET[eq.pet]||PET.pet_none)();
   if(hasCape)s+=CAPE[eq.body]();
   s+='<path class="abody" d="'+BODY+'" fill="url(#hsBody)"/>';
   s+=(BDY[eq.body]||BDY.body_robe)();
   s+='<path class="ahead" d="'+HEAD+'" fill="url(#hsBody)"/>';
   s+=(HOOD[eq.hood]||HOOD.hood_plain)();
-  s+='<g class="eyes"><rect x="67" y="29" width="10" height="3.4" rx="1.7"/><rect x="83" y="29" width="10" height="3.4" rx="1.7"/></g>';
+  if(!o.part)s+='<g class="eyes"><rect x="67" y="29" width="10" height="3.4" rx="1.7"/><rect x="83" y="29" width="10" height="3.4" rx="1.7"/></g>';
   s+=(WPN[eq.weapon]||WPN.wpn_none)();
   if(mood==='tired')s+='<g class="zzz"><text x="104" y="22">z</text><text x="114" y="10">Z</text></g>';
   if(mood==='proud'||mood==='pumped')s+='<g class="sparks">'+[[22,40],[140,50],[30,150],[132,160],[80,-8]].map((p,i)=>'<path style="animation-delay:'+(i*.4)+'s" d="M'+p[0]+' '+(p[1]-5)+' L'+(p[0]+1.6)+' '+(p[1]-1.6)+' L'+(p[0]+5)+' '+p[1]+' L'+(p[0]+1.6)+' '+(p[1]+1.6)+' L'+p[0]+' '+(p[1]+5)+' L'+(p[0]-1.6)+' '+(p[1]+1.6)+' L'+(p[0]-5)+' '+p[1]+' L'+(p[0]-1.6)+' '+(p[1]-1.6)+'Z"/>').join('')+'</g>';
   return s+'</svg>';
+};
+/* the hunter in a few flat pictures that lie on each other: the aura in two halves, the hunter, the eyes. Each is painted once; only whole pictures move,
+   which the graphics chip does by itself, so a hunter who breathes, blinks and burns costs the app nothing. */
+A.live=function(equip,o){
+  o=o||{};const eq=Object.assign({},HS.EQUIP_DEFAULT,equip||{}),mood=o.mood||'idle',eye=EYE()[eq.eyes]||'#fff';
+  const au=(AURA[eq.aura]||AURA.aura_none)(),pic=(c,x)=>'<svg class="av avp '+c+'" viewBox="0 0 160 220" aria-hidden="true" style="--eye:'+eye+'">'+x+'</svg>';
+  let back='';
+  if(au){const m=au.match(/^(<g[^>]*>)([\s\S]*)<\/g>$/),b=m?m[2].match(/<g transform[\s\S]*?<\/g>|<ellipse[^>]*\/>/g)||[m[2]]:[au],o1=m?m[1]:'<g>';
+    back=pic('ab1',o1+b.filter((x,i)=>i%2===0).join('')+'</g>')+pic('ab2',o1+b.filter((x,i)=>i%2===1).join('')+'</g>')}
+  return '<span class="avl m-'+mood+' '+(eq.aura||'')+'">'+back+'<span class="avb">'+A.svg(eq,{mood:mood,part:true,cls:'avp'})
+    +pic('aeyes m-'+mood,'<g class="eyes"><rect x="67" y="29" width="10" height="3.4" rx="1.7"/><rect x="83" y="29" width="10" height="3.4" rx="1.7"/></g>')+'</span></span>';
 };
 /* an armory card: the hunter with one item swapped in, drawn wide so auras and companions fit */
 A.thumb=function(item,equip,vb){

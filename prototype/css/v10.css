@@ -90,20 +90,7 @@
 .slp-q button[aria-pressed="true"]{border-color:var(--glow);background:rgba(var(--glr),.22)}
 
 /* ---------- the meal sheet: one job at a time ---------- */
-.pl.m-plate .inrow,.pl.m-plate .ptabs,.pl.m-plate .rows,.pl.m-plate #qrow2,.pl.m-plate .pbar{display:none}
-.pl.m-add #plate,.pl.m-add #ed,.pl.m-add .addfood{display:none}
-.pl .addfood{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 6px;min-height:50px;border-radius:14px;border:1.5px dashed rgba(var(--glr),.5);background:rgba(var(--glr),.07);color:var(--fg);font:700 15px var(--body)}
-.pl .addfood i{font:500 22px/1 var(--body);color:var(--glow);font-style:normal}
-.pl .pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:2px 0 6px;padding:9px 14px;border-radius:14px;border:1px solid rgba(var(--glr),.35);background:rgba(var(--glr),.1);color:var(--fg);text-align:left}
-.pl .pbar[hidden]{display:none}
-.pl .pbar span{display:flex;flex-direction:column;min-width:0}.pl .pbar b{font:700 14px var(--body)}.pl .pbar small{font:500 12px var(--body);color:var(--mute)}
-.pl .pbar em{display:flex;align-items:center;gap:2px;font:700 12.5px var(--body);font-style:normal;color:var(--glow)}.pl .pbar .chev{width:14px;height:14px;display:flex}.pl .pbar .chev svg{width:100%;height:100%}
-.pl .inrow{padding:0 0 0}
-.pl .inrow{margin:2px 0 0}
 /* text tabs instead of five boxes */
-.pl .ptabs{gap:18px;padding:12px 2px 0;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto}
-.pl .ptabs button{min-height:40px;padding:0 1px;border:0;border-radius:0;background:none;box-shadow:none;font:700 13.5px var(--body);letter-spacing:0;text-transform:none;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
-.pl .ptabs button[aria-selected="true"]{background:none;box-shadow:none;color:var(--fg);border-bottom-color:var(--glow)}
 /* the meal switcher: four small pictures, the open one says its name */
 #sheet.pm .pmeal{display:flex;gap:4px;padding:3px;border-radius:14px}
 #sheet.pm .pmeal button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-width:44px;min-height:38px;padding:0 10px;border-radius:11px;font:700 13px var(--body);overflow:visible;text-overflow:clip}
@@ -113,17 +100,7 @@
 #sheet.pm .pmeal button[aria-selected="true"] .pm-t{position:static;width:auto;height:auto;clip:auto;overflow:visible}
 #sheet.pm .pmeal .pm-ok{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#7be0a8;box-shadow:0 0 6px rgba(123,224,168,.7)}
 #sheet.pm .pmeal button[aria-selected="true"] .pm-ok{display:none}
-.pl .inrow{padding:0 16px}
-.pl .ptabs{padding:10px 16px 0;margin:0}
-.pl .addfood{margin:8px 16px 6px;width:calc(100% - 32px)}
-.pl .pbar{margin:2px 16px 6px;width:calc(100% - 32px)}
-.pl .qscroll{padding:2px 16px 6px}
-.pl.m-add .rows>.rhd:not(.res){display:none}
-.pl .frow .fm small i{display:block;font-style:normal;color:var(--mute)}
 /* the total is one tight band */
-.pl .psum b{font-size:22px}.pl .psum{padding-top:0}.pl .psum em{margin-top:0}
-.pl .pbars{padding:5px 16px 4px;gap:4px}
-@media (max-height:700px){.pl .psum span{font-size:11.5px}.pl .qc{padding:7px 12px}.pl .qc small{font-size:11px}}
 @media (max-width:340px){#sheet.pm .pmeal{gap:2px}#sheet.pm .pmeal button{min-width:38px;padding:0 6px;gap:4px;font-size:12.5px}#sheet.pm .pmeal button[aria-selected="true"]{padding:0 9px}#sheet.pm .shh{gap:6px}}
 
 /* ---------- the energy sheet ---------- */
@@ -249,9 +226,7 @@
 [hidden]{display:none!important}
 .td-undo,.jn-chart .jtabs button,.hl-all{position:relative}
 .td-undo::after,.jn-chart .jtabs button::after{content:'';position:absolute;inset:-8px -6px}
-body:has(#screen.hlx) #bg,body:has(#screen.jnx) #bg,body:has(#screen.fitx) #bg{opacity:.3}
-.pl .pbar{padding:6px 14px}.pl .pbar span{flex-direction:row;align-items:baseline;gap:8px}
-.pl.m-add .pbars{display:none}
+
 /* the Gear sheet fits one screen on every phone: three cards across */
 @media (min-height:0px){.items{grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}.ic{padding:6px;gap:2px}.ic .ip{height:clamp(76px,15vh,112px)}.ic b{font-size:11.5px;letter-spacing:.04em}.ic small{font-size:10px;line-height:1.2}.ic .pp{font-size:10px}.slots{margin-bottom:8px}}
 .jn-links button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}

@@ -18,6 +18,7 @@ const SCREENS = [
   ['home', `HS.ui.tab='home';HS.ui.render()`, true],
   ['hunter', `HS.ui.tab='armory';HS.ui.render()`],
   ['journey', `HS.ui.tab='path';HS.ui.render()`, true],
+  ['stats', `HS.ui.tab='stats';HS.ui.render()`],
   ['health', `HS.ui.tab='health';HS.ui.render()`],
   ['settings', `HS.ui.tab='forge';HS.ui.render()`],
   ['report', `HS.ui.tab='path';HS.ui.render();HS.ui.reportSheet()`],
