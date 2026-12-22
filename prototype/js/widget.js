@@ -12,7 +12,7 @@ W.data=function(){
   const d=E.day(),T=E.T(),tot=E.totals(d),cfg=E.cfg(),th=HS.fx&&HS.fx.THEMES?HS.fx.THEMES[HS.fx.themeId()]:null,si=E.sparkInfo(),met=E.pillarsMet(),mv=HS.ui&&HS.ui.nextMove?HS.ui.nextMove():null,mo=E.mood?E.mood():{key:'calm',line:''};
   return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.sparkInfo().freeLeft,hour:Math.floor(E.nowMin()/6)/10,mood:mo.key,
     kcal:Math.round(tot.k),kcalT:T.kcal,protein:Math.round(tot.p),proteinT:T.protein,water:d.water||0,waterT:cfg.water,steps:+d.hSteps||+d.steps||0,
-    theme:th?{c:th.glow,c2:th.acc,rgb:th.glr}:null,stepGoal:E.stepGoal?E.stepGoal():8000,stepDays:W.stepDays(),
+    theme:th?{c:th.glow,c2:th.acc,rgb:th.glr}:null,stepGoal:E.stepGoal?E.stepGoal():8000,stepDays:W.stepDays(),act:E.activity?E.activity():null,
     next:mv?mv.title:'',ahead:W.ahead(),week:E.sparkWeek().map(x=>({st:x.st,d:x.d,today:x.today}))};
 };
 /* the steps of the last seven days, today last */
@@ -82,7 +82,7 @@ W.push=async function(force){
         scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,live:sc.live?sc.live.at:undefined,layers:sc.layers.map(l=>({m:l.m,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
       }
     }
-    await P().update({images:chunk,commit:true,day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
+    await P().update({images:chunk,commit:true,day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
     last=key;return true;
   }catch(e){return false}
   finally{busy=false;if(again){again=false;W.schedule()}}

@@ -25,6 +25,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager --licenses > /dev/null || true
       - name: Bundle the web app
@@ -34,6 +35,9 @@ jobs:
         run: |
           npm ci
           npx cap sync android
+      - name: Fetch the build's libraries (the server sometimes answers "too many requests")
+        working-directory: app/android
+        run: for i in 1 2 3 4 5; do ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon --console=plain -q > /dev/null 2> fetch.log && break; tail -2 fetch.log; [ $i = 5 ] || sleep $((i * 40)); done
       - name: Build the APK
         working-directory: app/android
         shell: bash
@@ -76,12 +80,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager --licenses > /dev/null || true
       - name: Bundle and sync
         run: |
           python3 prototype/build.py --native app/www --build ${{ github.run_number }}
           cd app && npm ci && npx cap sync android
+      - name: Fetch the build's libraries (the server sometimes answers "too many requests")
+        working-directory: app/android
+        run: for i in 1 2 3 4 5; do ./gradlew :app:dependencies --configuration debugUnitTestRuntimeClasspath --no-daemon --console=plain -q > /dev/null 2> fetch.log && break; tail -2 fetch.log; [ $i = 5 ] || sleep $((i * 40)); done
       - name: Widget tests
         working-directory: app/android
         shell: bash

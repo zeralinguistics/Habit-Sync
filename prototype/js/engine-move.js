@@ -58,4 +58,15 @@ E.moveFine=function(date,f,list){
 E.moveFromPhone=function(o){
   Object.keys(o||{}).forEach(date=>{const x=o[date];if(!x||typeof x!=='object')return;E.movePut(date,'s',x.s);Object.keys(x.t||{}).forEach(m=>E.movePut(date,'s',x.t[m],+m))});
 };
+/* the day's activity beside the steps: minutes and kcal, each with its goal.
+   m0: active minutes that make no steps (lifts, swimming, cycling); a walked minute is about 102 steps. The energy is the one the strain is made of, and its goal
+   is where today's strain range begins, so it asks for less after a bad night. per: kcal of one more step, from the day itself once it is long enough. */
+E.STEP_MIN=102;
+E.activity=function(k){
+  k=k||E.dkey();const d=S().days[k]||{},n=Math.round(+d.hSteps||+d.steps||0),gym=d.workout==='done'?Math.max(20,Math.min(150,+(d.hWork&&d.hWork.min)||+(d.mins&&d.mins.lift)||45)):0;
+  const m0=gym+E.actsOf(d).filter(a=>/^(swim|cycle|other)$/.test(a.type)).reduce((m,a)=>m+(+a.min||0),0),kcal=E.strainOf(k).kcal;
+  const b=(E.whoop(k)||{}).band||[10,14],aim=Math.max(5,b[0]>0?b[0]:b[1]*.6);
+  return{steps:n,goal:E.stepGoal?E.stepGoal():8000,m0:Math.round(m0),min:Math.round(m0+n/E.STEP_MIN),minGoal:60,kcal:kcal,kcalGoal:Math.round((E.STRAIN_BASE-E.STRAIN_TAU*Math.log(1-Math.min(18,aim)/21))/10)*10,
+    per:Math.round(1e4*(n>1500&&kcal>0?Math.max(.025,Math.min(.07,kcal/n)):.0005*(E.trend()||80)))/1e4};
+};
 })();

@@ -1227,7 +1227,7 @@ const pin = (iso) => {
     ok(W.sc.every(s => W.pics[s.o.base] && s.o.layers.length >= 1 && s.o.layers.every(l => W.pics[l.p] && W.motions.includes(l.m))), 'every scene has its still picture, and every layer a picture and a motion Android knows');
     ok(W.sc.every(s => s.o.layers.every(l => l.x >= 0 && l.y >= 0 && l.x + l.w <= s.o.w + .1 && l.y + l.h <= s.o.h + .1)), 'every layer lies inside its widget');
     ok(W.sc.every(s => { const b = W.pics[s.o.base]; return Math.abs(b[0] - s.o.w * s.o.s) <= 1 && Math.abs(b[1] - s.o.h * s.o.s) <= 1 && s.o.s >= 2.4; }), 'the still pictures are as sharp as the screen');
-    ok(W.sc.every(s => !!s.o.live === (s.id === 15)) && W.steps.goal > 0 && Object.keys(W.steps.days).length === 7 && '2026-10-05' in W.steps.days, 'the steps widget gets places for its numbers, the goal and seven days, so Android can count on by itself ' + JSON.stringify(W.steps));
+    ok(W.sc.every(s => !!s.o.live === (s.id === 15)) && W.steps.goal > 0 && Object.keys(W.steps.days).length === 7 && '2026-10-05' in W.steps.days && W.steps.act.day === '2026-10-05' && W.steps.act.minGoal === 60 && W.steps.act.kcalGoal > 0 && W.sc.find(s => s.id === 15).o.live.rows.length === 2, 'the steps widget gets places for its numbers, the goals and the minutes and kcal so far, so Android can count on by itself ' + JSON.stringify(W.steps));
     const offer = await wp.evaluate(() => { const b = document.querySelector('#undoBar'); return b && b.classList.contains('on') ? b.textContent : ''; });
     ok(/steps live/.test(offer) && /Allow/.test(offer), 'with the steps widget out, the app asks once to count live (' + offer + ')');
     await wp.click('#undoBar button'); await wp.waitForTimeout(400);

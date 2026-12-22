@@ -65,7 +65,8 @@ public class WidgetSceneTest {
         JSONArray pics = set.getJSONArray("pictures");
         for (int i = 0; i < pics.length(); i++) WidgetData.write(WidgetData.picFile(ctx, pics.getString(i)), bytes(pics.getString(i) + ".img"));
         WidgetData.sp(ctx).edit().putString("day", WidgetData.todayKey(3)).putInt("dayStart", 3).putString("mood", "lit").putString("timeline", "[]")
-            .putString(StepsLive.APP, week(6432)).putInt(StepsLive.GOAL, 9000).commit();
+            .putString(StepsLive.APP, week(6432)).putInt(StepsLive.GOAL, 9000)
+            .putString(StepsLive.ACT, "{\"day\":\"" + StepsLive.key(ctx, 0) + "\",\"m0\":0,\"minGoal\":60,\"kcal\":351,\"kcalGoal\":480,\"steps\":6432,\"per\":0.05}").commit();
     }
 
     /** Seven made-up days, today last. */

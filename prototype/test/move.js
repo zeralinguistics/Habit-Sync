@@ -6,7 +6,7 @@ global.Date = class extends RD { constructor(...a) { if (a.length) super(...a); 
 const at = s => { NOW = new RD(s).getTime(); };
 const store = {}; global.window = global; global.localStorage = { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 global.document = { addEventListener() {}, hidden: false };
-['nutri-data.js', 'data.js', 'content.js', 'lifts.js', 'joint.js', 'engine.js', 'engine-plus.js', 'nutri.js', 'engine-v8.js', 'engine-insight.js', 'engine-whoop.js', 'engine-move.js', 'health.js'].forEach(f => require(J(f)));
+['nutri-data.js', 'data.js', 'content.js', 'lifts.js', 'joint.js', 'engine.js', 'engine-plus.js', 'nutri.js', 'engine-v8.js', 'engine-insight.js', 'engine-whoop.js', 'engine-move.js', 'engine-predict.js', 'health.js'].forEach(f => require(J(f)));
 const E = HS.E; let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
 const fresh = () => { E._set(E.blank()); const S = E.S(); S.welcomed = true; S.start = '2026-09-20'; return S; };
 const log = k => (E.S().days[k] = E.S().days[k] || { items: [], done: {} });
@@ -43,6 +43,12 @@ const Y = '2026-10-04', T = '2026-10-05';
   const back = E.migrate(JSON.parse(JSON.stringify(Object.assign({}, S, { mv: { [Y]: { s: 'x', t: [1], u: { 60: 5, 999: 5, q: 1 } }, z: 1, [T]: { s: 50, a: 1e99, t: { 60: 20 } } } }))));
   ok(JSON.stringify(back.mv) === JSON.stringify({ [Y]: { s: 0, a: 0, t: {}, u: { 60: 5 } }, [T]: { s: 50, a: 300000, t: { 60: 20 }, u: {} } }), 'damaged step records are repaired'); ok(JSON.stringify(E.migrate({ v: 5, cfg: {}, mv: 7 }).mv) === '{}', 'or dropped');
   E.save(); ok(JSON.parse(store[E.KEY]).mv[Y].s === 9900, 'they are saved with the log');
+}
+{ /* what the steps widget shows beside the steps */
+  const S = fresh(), d = log(T); at('2026-10-05T18:00:00'); d.hSteps = 10200; d.hAct = 500; let a = E.activity(); ok(a.min === 100 && a.kcal === 500 && a.minGoal === 60 && a.per > .04 && a.per < .06, 'a hundred minutes for 10,200 steps, the kcal the strain is made of ' + JSON.stringify(a));
+  d.workout = 'done'; d.acts = [{ type: 'swim', min: 30, kcal: 200 }, { type: 'badminton', min: 60, kcal: 300 }]; a = E.activity(); ok(a.min === 175, 'a session and a swim count on top, a game that makes steps does not count twice (' + a.min + ')');
+  const g = v => { d.hSleep = v; const p = log(Y); p.hSleep = v; return E.activity().kcalGoal; }, hi = g(8.5), lo = g(4); ok(lo < hi && lo >= 100 && hi <= 1300, 'after a bad night it asks for less energy (' + lo + ' against ' + hi + ' kcal)');
+  delete S.days[T]; a = E.activity(); ok(a.min === 0 && a.steps === 0 && a.kcalGoal > 0 && isFinite(a.per), 'an empty day shows noughts');
 }
 (async () => { /* the whole sync, at 1 am and the morning after */
   const S = fresh(); log(Y); S.health.on = true; const day = { [Y]: 10000, [T]: 0 }; let kcal = { [Y]: 500, [T]: 0 };

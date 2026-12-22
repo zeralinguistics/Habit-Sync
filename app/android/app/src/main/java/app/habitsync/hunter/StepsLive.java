@@ -32,15 +32,16 @@ import java.util.Calendar;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** The steps while the app is closed. They come from two places: the phone's own step counter (StepsService), at once, and Health Connect (Samsung Health,
  *  the watch), whenever it has something new. Kept is one total per date since midnight, plus how it stood through the night, so a late walk can be counted
- *  for the day before: engine-move.js has the same rule, change both together. This class also draws the ring, the number and what is left of the Steps
+ *  for the day before: engine-move.js has the same rule, change both together. This class also draws the ring, the number, the minutes and the kcal of the Steps
  *  widget (A.live in widget-art.js is the same drawing for the preview). Read-only, and nothing leaves the phone. */
 final class StepsLive {
     static final String READ = "android.permission.health.READ_STEPS", BACK = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND", MOVE = "android.permission.ACTIVITY_RECOGNITION";
-    static final String APP = "stepsApp", RAW = "stepsRaw", CUT = "stepsCut", NIGHT = "stepsNight", GOAL = "stepsGoal", BUILT = "stepsBuilt", ON = "stepsLive";
+    static final String APP = "stepsApp", RAW = "stepsRaw", CUT = "stepsCut", NIGHT = "stepsNight", GOAL = "stepsGoal", ACT = "stepsAct", BUILT = "stepsBuilt", ON = "stepsLive";
     private static final int LAST = 360, HOUR = 3600000;
 
     private StepsLive() {}
@@ -111,7 +112,8 @@ final class StepsLive {
         try {
             JSONObject o = new JSONObject(json);
             WidgetData.sp(c).edit().putString(APP, o.getJSONObject("days").toString()).putInt(GOAL, Math.max(1, o.optInt("goal", 8000)))
-                .putString(CUT, String.valueOf(o.optJSONObject("cut"))).putString(NIGHT, String.valueOf(o.optJSONObject("night"))).apply();
+                .putString(CUT, String.valueOf(o.optJSONObject("cut"))).putString(NIGHT, String.valueOf(o.optJSONObject("night")))
+                .putString(ACT, String.valueOf(o.optJSONObject("act"))).apply();
         } catch (Throwable t) {
             // the last good numbers stay
         }
@@ -341,7 +343,7 @@ final class StepsLive {
 
     /* ---------------- drawing ---------------- */
 
-    /** The ring, the number, the goal and what is left of it on a clear picture as large as the widget, or null when this scene has no places for them. */
+    /** The ring, the number, the goal, the active minutes and the active kcal on a clear picture as large as the widget, or null when this scene has no places for them. */
     static Bitmap draw(Context c, JSONObject scene) {
         try {
             JSONObject l = scene.optJSONObject("live");
@@ -351,7 +353,7 @@ final class StepsLive {
             b.setDensity(Math.max(1, (int) Math.round(160.0 * b.getWidth() / w)));
             Canvas k = new Canvas(b);
             k.scale((float) (b.getWidth() / w), (float) (b.getHeight() / h));
-            int goal = Math.max(1, WidgetData.sp(c).getInt(GOAL, 8000)), now = steps(c, 0), left = goal - now;
+            int goal = Math.max(1, WidgetData.sp(c).getInt(GOAL, 8000)), now = steps(c, 0);
             int c1 = Color.parseColor(l.getString("c")), c2 = Color.parseColor(l.getString("c2"));
             ring(k, f(l, "cx"), f(l, "cy"), f(l, "r"), f(l, "lw"), Math.min(1f, now / (float) goal), c1, c2);
 
@@ -360,10 +362,26 @@ final class StepsLive {
             words(k, t, String.format(Locale.US, "%,d", now), f(l, "nx"), f(l, "ny"), f(l, "ns"), f(l, "nw"), 0, Color.WHITE);
             words(k, t, "OF " + String.format(Locale.US, "%,d", goal) + " STEPS", f(l, "nx"), f(l, "ly"), f(l, "ls"), f(l, "nw"), 0.06f, Color.argb(168, 214, 224, 255));
 
-            // on the right what is left of today, and past the goal what came on top
-            t.setTextAlign(Paint.Align.RIGHT);
-            words(k, t, String.format(Locale.US, left > 0 ? "%,d" : "+%,d", Math.abs(left)), f(l, "rx"), f(l, "ny"), f(l, "rs"), f(l, "rw"), 0, c1);
-            words(k, t, left > 0 ? "TO GO" : "GOAL DONE", f(l, "rx"), f(l, "ly"), f(l, "ls"), f(l, "rw"), 0.06f, Color.argb(168, 214, 224, 255));
+            // on the right the active minutes and kcal: what the app knew, and what every step since has added
+            JSONObject a = map(WidgetData.sp(c), ACT);
+            boolean today = key(c, 0).equals(a.optString("day"));
+            double min = (today ? a.optDouble("m0", 0) : 0) + now / 102.0;
+            double kcal = (today ? a.optDouble("kcal", 0) : 0) + Math.max(0, now - (today ? a.optInt("steps", 0) : 0)) * a.optDouble("per", 0.04);
+            JSONArray rows = l.optJSONArray("rows");
+            for (int i = 0; rows != null && i < Math.min(2, rows.length()); i++) {
+                JSONObject r = rows.getJSONObject(i);
+                int n = (int) Math.round(i == 0 ? min : kcal), g = Math.max(1, a.optInt(i == 0 ? "minGoal" : "kcalGoal", i == 0 ? 60 : 400));
+                ring(k, f(r, "cx"), f(r, "cy"), f(r, "r"), f(r, "lw"), Math.min(1f, n / (float) g), Color.parseColor(r.getString("c")), Color.parseColor(r.getString("c2")));
+                String big = String.format(Locale.US, "%,d", n), small = "/" + String.format(Locale.US, "%,d", g) + (i == 0 ? " min" : " kcal");
+                float vs = f(r, "vs"), us = f(r, "us"), gap = us * 0.22f, y = f(r, "cy") + vs * 0.33f;
+                t.setLetterSpacing(0);
+                t.setTextSize(vs);
+                float wa = t.measureText(big);
+                t.setTextSize(us);
+                float fit = Math.min(1, f(r, "w") / (wa + gap + t.measureText(small)));
+                words(k, t, big, f(r, "tx"), y, vs * fit, 9999, 0, Color.WHITE);
+                words(k, t, small, f(r, "tx") + (wa + gap) * fit, y, us * fit, 9999, 0, Color.argb(168, 214, 224, 255));
+            }
             return b;
         } catch (Throwable t) {
             return null;
