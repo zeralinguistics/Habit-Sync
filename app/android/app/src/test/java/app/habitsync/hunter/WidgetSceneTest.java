@@ -16,6 +16,7 @@ import android.view.animation.Transformation;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.RemoteViews;
+import android.widget.ViewAnimator;
 import android.widget.ViewFlipper;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -33,15 +35,22 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowView;
+import org.robolectric.shadows.ShadowViewGroup;
 import org.robolectric.util.ReflectionHelpers;
 
 /** Runs the widgets through Android's own RemoteViews, ViewFlipper and animation code, the way a launcher does: the layers are there, in their place,
  *  each one is moving from the first moment, and from one frame to the next nothing jumps. The scenes in test/resources/scene are made by
  *  prototype/tools/widgets/fixture.js from sample data. Frames are saved to build/widget-frames so they can be looked at. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {33, 35}, qualifiers = "w411dp-h891dp-420dpi", application = android.app.Application.class)
+@Config(sdk = {33, 35}, qualifiers = "w411dp-h891dp-420dpi", application = android.app.Application.class, shadows = WidgetSceneTest.RealAnimator.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class WidgetSceneTest {
+    /** The simulator replaces ViewAnimator with a stub that never starts an animation. This empty one lets Android's own code run. */
+    @Implements(ViewAnimator.class)
+    public static class RealAnimator extends ShadowViewGroup {}
+
     static final String[] KINDS = {"streak", "week", "today", "ahead"};
     static final int FRAME = 16;
     Context ctx;
@@ -49,12 +58,18 @@ public class WidgetSceneTest {
 
     @Before
     public void store() throws Exception {
+        ShadowView.setUseRealViewAnimations(true);
         ctx = RuntimeEnvironment.getApplication();
         set = new JSONObject(new String(bytes("scenes.json"), "UTF-8"));
         for (int i = 0; i < KINDS.length; i++) WidgetData.write(WidgetData.sceneFile(ctx, i + 1, "lit"), set.getJSONObject("scenes").getJSONObject(KINDS[i]).toString().getBytes("UTF-8"));
         JSONArray pics = set.getJSONArray("pictures");
         for (int i = 0; i < pics.length(); i++) WidgetData.write(WidgetData.picFile(ctx, pics.getString(i)), bytes(pics.getString(i) + ".img"));
         WidgetData.sp(ctx).edit().putString("day", WidgetData.todayKey(3)).putInt("dayStart", 3).putString("mood", "lit").putString("timeline", "[]").commit();
+    }
+
+    @After
+    public void restore() {
+        ShadowView.setUseRealViewAnimations(false);
     }
 
     byte[] bytes(String name) throws Exception {
@@ -131,7 +146,9 @@ public class WidgetSceneTest {
             for (ViewFlipper f : fl) {
                 View c = f.getChildAt(0);
                 Animation a = c.getAnimation();
+                assertNotNull(KINDS[i] + ": a layer that does not move", a);
                 a.initialize(c.getWidth(), c.getHeight(), f.getWidth(), f.getHeight());
+                a.setStartTime(Animation.START_ON_FIRST_FRAME);
                 float[] before = null;
                 float alpha = 0, far = 0;
                 long t0 = 100000;
@@ -194,17 +211,33 @@ public class WidgetSceneTest {
         assertTrue(WidgetData.pictures(ctx).size() < set.getJSONArray("pictures").length());
     }
 
-    /** A second of each widget as pictures, drawn by Android. */
+    /** Three seconds of each widget as pictures, drawn by Android. Two of them a moment apart must differ: the motion really reaches the screen. */
     @Test
-    public void framesToLookAt() throws Exception {
+    public void whatIsDrawnMoves() throws Exception {
         for (int i = 0; i < KINDS.length; i++) {
             View w = show(i);
-            save(w, KINDS[i], 1000);
-            for (int k = 0; k < 12; k++) save(w, KINDS[i] + "-" + (k < 10 ? "0" : "") + k, 1000 + k * 250L);
+            Bitmap sheet = Bitmap.createBitmap(w.getWidth() / 2 * 4, w.getHeight() / 2 * 3, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(sheet);
+            Bitmap last = null;
+            for (int k = 0; k < 12; k++) {
+                Bitmap b = save(w, KINDS[i] + "-" + (k < 10 ? "0" : "") + k, 1000 + k * 250L);
+                if (last != null) assertTrue(KINDS[i] + ": frame " + k + " is the same as the one before", !b.sameAs(last));
+                last = b;
+                c.drawBitmap(b, null, new android.graphics.Rect(k % 4 * (w.getWidth() / 2), k / 4 * (w.getHeight() / 2), (k % 4 + 1) * (w.getWidth() / 2), (k / 4 + 1) * (w.getHeight() / 2)), new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+            }
+            try (FileOutputStream out = new FileOutputStream(new File(dir(), "sheet-" + KINDS[i] + ".jpg"))) {
+                sheet.compress(Bitmap.CompressFormat.JPEG, 72, out);
+            }
         }
     }
 
-    void save(View w, String name, long ms) throws Exception {
+    static File dir() {
+        File d = new File("build/widget-frames/sdk" + android.os.Build.VERSION.SDK_INT);
+        d.mkdirs();
+        return d;
+    }
+
+    Bitmap save(View w, String name, long ms) throws Exception {
         Object info = ReflectionHelpers.getField(w, "mAttachInfo");
         long start = 500000;
         if (info != null) {
@@ -214,10 +247,9 @@ public class WidgetSceneTest {
         }
         Bitmap b = Bitmap.createBitmap(w.getWidth(), w.getHeight(), Bitmap.Config.ARGB_8888);
         w.draw(new Canvas(b));
-        File dir = new File("build/widget-frames/sdk" + android.os.Build.VERSION.SDK_INT);
-        dir.mkdirs();
-        try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
+        try (FileOutputStream out = new FileOutputStream(new File(dir(), name + ".png"))) {
             b.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
+        return b;
     }
 }
