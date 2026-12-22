@@ -252,6 +252,10 @@ E.qty=function(f,g){
   if(n>1&&(QPLURAL.test(noun)||noun==='egg white'))noun+=/(ss|ch|sh|x)$/.test(noun)?'es':'s';
   return num+' '+noun;
 };
+/* the amount as it stands between minus and plus: the count alone, or grams with their unit */
+E.qtyNum=function(f,g){const q=E.qty(f,g),i=q.indexOf(' '),n=i<0?q:q.slice(0,i);return{n:n,u:q.slice(i+1)==='g'?'g':''}};
+/* foods that are counted in pieces (eggs, chapati): how much one weighs, or 0 */
+E.qtyPiece=function(f){const u=qSplit(f);return f&&f.ug>0&&QCOUNT.test(u.unit)?f.ug/u.mult:0};
 E.qtyStep=function(f){
   const u=qSplit(f);
   return QCOUNT.test(u.unit)?Math.max(1,Math.round(f.ug/u.mult)):Math.max(5,Math.round(f.ug/2/5)*5);

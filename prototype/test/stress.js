@@ -32,7 +32,7 @@ const look = (p, at, set) => p.evaluate(([at, set]) => {
   window.__at(at); const E = HS.E, U = HS.ui, d = E.day(), out = [];
   if (set) { d.workout = set === 'going' ? null : set === 'open' ? null : set; d.going = null; if (set === 'going') E.startSession(E.planFor() === 'Rest' ? 'Push' : E.planFor()); }
   E.save(); U.closeSheet(); U.clearCele && U.clearCele();
-  ['home', 'armory', 'path', 'health', 'forge'].forEach(t => { U.tab = t; U.render(); const s = document.querySelector('#screen'); out.push([t, s.textContent, document.documentElement.scrollWidth > innerWidth + 1]); });
+  ['home', 'armory', 'path', 'health', 'stats', 'forge'].forEach(t => { U.tab = t; U.render(); const s = document.querySelector('#screen'); out.push([t, s.textContent, document.documentElement.scrollWidth > innerWidth + 1]); });
   ['ahead', 'muscles'].forEach(a => { U.act[a](); out.push([a, document.querySelector('#sheet').textContent, false]); U.closeSheet(); });
   U.act.trends('works'); out.push(['works', document.querySelector('#sheet').textContent, false]); U.closeSheet();
   const nm = U.nextMove(), wd = HS.widget.data(); out.push(['next', JSON.stringify([nm && nm.title, E.aheadLine(), E.mood().line, wd]), false]);
@@ -75,7 +75,7 @@ async function monkey(p, n, label) {
     const p = await page(null); await seed(p, 20);
     const r = await p.evaluate(() => {
       const E = HS.E, U = HS.ui, good = E.backupText ? JSON.parse(E.backupText()).state : E.S(), bad = [], junk = [null, 'x', -1, 1e12, [], {}, { a: { b: 'c' } }, NaN]; let n = 0;
-      const run = (o, name) => { n++; try { localStorage.setItem('habitsync.proto.v4', JSON.stringify(o)); const m = E.migrate(JSON.parse(JSON.stringify(o))), S = E.S(); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, m); E.save(); ['home', 'armory', 'path', 'health', 'forge'].forEach(t => { U.tab = t; U.render(); if (/\bNaN\b|undefined|\[object/.test(document.querySelector('#screen').textContent)) throw new Error('broken text on ' + t); }); HS.widget.data(); E.tomorrow(); E.works(); } catch (e) { bad.push(name + ': ' + e.message); } };
+      const run = (o, name) => { n++; try { localStorage.setItem('habitsync.proto.v4', JSON.stringify(o)); const m = E.migrate(JSON.parse(JSON.stringify(o))), S = E.S(); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, m); E.save(); ['home', 'armory', 'path', 'health', 'stats', 'forge'].forEach(t => { U.tab = t; U.render(); if (/\bNaN\b|undefined|\[object/.test(document.querySelector('#screen').textContent)) throw new Error('broken text on ' + t); }); HS.widget.data(); E.tomorrow(); E.works(); } catch (e) { bad.push(name + ': ' + e.message); } };
       Object.keys(good).forEach(k => junk.forEach(j => { if (k === 'v') return; const o = JSON.parse(JSON.stringify(good)); o[k] = j; run(o, k + '=' + JSON.stringify(j)); }));
       const dk = Object.keys(good.days).slice(-1)[0]; Object.keys(good.days[dk]).concat(['at', 'going', 'wake', 'bed', 'hSleepSt', 'hWork', 'acts']).forEach(f => junk.forEach(j => { const o = JSON.parse(JSON.stringify(good)); o.days[dk][f] = j; run(o, 'day.' + f + '=' + JSON.stringify(j)); }));
       Object.keys(good.cfg).forEach(f => junk.forEach(j => { const o = JSON.parse(JSON.stringify(good)); o.cfg[f] = j; run(o, 'cfg.' + f + '=' + JSON.stringify(j)); }));

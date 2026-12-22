@@ -59,8 +59,8 @@ sheet.addEventListener('touchend',e=>end(e.timeStamp),{passive:true});sheet.addE
 sheet.addEventListener('click',e=>{if(sheet._mv){e.preventDefault();e.stopPropagation()}},true);
 
 /* ---------------- screens ---------------- */
-/* the direction is the dock's: Hunter lies right of Today, Settings lies left of it (it is behind the name) */
-const POS={forge:-1,home:0,armory:1,path:3,health:4};
+/* the direction is the dock's; the Hunter opens from the hunter on Today, Settings lies left of it (it is behind the name) */
+const POS={forge:-1,home:0,armory:.5,health:1,path:3,stats:4};
 let dir=0,from=null;
 const heroOf=()=>document.querySelector('#screen .avl');
 U.leave=function(to){

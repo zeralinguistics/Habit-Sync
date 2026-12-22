@@ -24,8 +24,9 @@ function pitchIn(x, at, lo, hi) {
   return pf;
 }
 const rendered = {};
-for (const pack of C.ORDER) for (const cat of C.CATS) {
-  const x = C.render(pack, cat.id), f = C.file(pack, cat.id);
+ok(C.FILES.length === 26, 'six sounds of its own in Signature, four in each older pack');
+for (const [pack, cat] of C.FILES) {
+  const x = C.render(pack, cat), f = C.file(pack, cat);
   rendered[f] = x;
   let pk = 0; for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i]));
   const tail = Math.sqrt(x.slice(-1920).reduce((a, v) => a + v * v, 0) / 1920);
@@ -38,7 +39,7 @@ for (const pack of C.ORDER) for (const cat of C.CATS) {
   ok(Array.from(x).every(v => isFinite(v)), f + ' has only real numbers');
 }
 const loud = Object.values(rendered).map(x => db(C.loudness(x)));
-ok(Math.max(...loud) - Math.min(...loud) <= 3, 'all 20 sounds are within 3 dB of each other (' + (Math.max(...loud) - Math.min(...loud)).toFixed(1) + ' dB)');
+ok(Math.max(...loud) - Math.min(...loud) <= 3, 'all 26 sounds are within 3 dB of each other (' + (Math.max(...loud) - Math.min(...loud)).toFixed(1) + ' dB)');
 /* every sound is its own: no two pairs are the same samples, and each pack differs from the others in the same kind */
 const keys = Object.keys(rendered);
 let same = 0; for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) { const a = rendered[keys[i]], b = rendered[keys[j]]; if (a.length === b.length && a.every((v, k) => v === b[k])) same++; }
@@ -65,7 +66,12 @@ for (const k of keys) {
   ok(b.length === want.length && Buffer.compare(b, want) === 0, k + ' matches what chimes.js makes now (run tools/sound/render.js if not)');
   ok(b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WAVE' && b.readUInt32LE(24) === 32000 && b.readUInt16LE(22) === 1 && b.readUInt16LE(34) === 16, k + ' is a 32 kHz mono 16-bit WAV');
 }
-ok(fs.readdirSync(raw).filter(n => /^hs_/.test(n)).length === 20, 'exactly 20 nudge files in res/raw');
+ok(fs.readdirSync(raw).filter(n => /^hs_/.test(n)).length === 26, 'exactly 26 nudge files in res/raw');
+/* the six Signature sounds are told apart without looking: each pair differs clearly in brightness, in length or in where its energy sits in time */
+const face = x => { const N = 1024, b = [0, 0, 0, 0, 0, 0], tm = [0, 0, 0, 0, 0]; let e = 0; for (let s = 0; s + N < x.length; s += N) { const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[s + i]; fft(re, im); for (let k = 1; k < N / 2; k++) { const p = re[k] * re[k] + im[k] * im[k], f = k * C.SR / N; b[f < 400 ? 0 : f < 800 ? 1 : f < 1400 ? 2 : f < 2200 ? 3 : f < 4000 ? 4 : 5] += p; tm[Math.min(4, Math.floor(s / C.SR / .28))] += p; e += p; } } return b.concat(tm).map(v => v / e); };
+const faces = C.CATS.map(c => face(rendered[C.file('own', c.id)]));
+for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) { const d = faces[i].reduce((a, v, k) => a + Math.abs(v - faces[j][k]), 0); ok(d > .5, 'Signature ' + C.CATS[i].id + ' and ' + C.CATS[j].id + ' do not sound alike (' + d.toFixed(2) + ')'); }
+ok(C.file('koto', 'rehab') === 'hs_koto_train.wav' && C.file('koto', 'sleep') === 'hs_koto_day.wav' && C.file('own', 'sleep') === 'hs_own_sleep.wav', 'an older pack lends its nearest sound to the two newer kinds');
 /* names a notification channel can use */
 ok(C.CATS.every(c => /^[a-z]+$/.test(c.id)) && C.ORDER.every(p => /^[a-z]+$/.test(p)), 'pack and kind ids are plain lowercase words');
 ok(C.channel('koto', 'meal') === 'hs-koto-meal' && C.file('koto', 'meal') === 'hs_koto_meal.wav', 'channel and file names follow one pattern');

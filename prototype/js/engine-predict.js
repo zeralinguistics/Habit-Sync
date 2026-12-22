@@ -345,9 +345,9 @@ E.METRICS={
   sleep:{t:'Sleep',u:' h',f:k=>E.sleepOf(k).h,up:1,d:1},
   steps:{t:'Steps',u:'',f:k=>{const d=dayAt(k),v=d?+d.hSteps||+d.steps||0:0;return v>0?v:null},up:1,d:0},
   burned:{t:'Burned',u:' kcal',f:k=>{const d=dayAt(k),e=d?E.energyDay(d,k):null;return e&&e.act>0?Math.round(e.bmr+e.act):null},up:0,d:0},
-  ate:{t:'Ate',u:' kcal',f:k=>logged(dayAt(k))?Math.round(E.totals(dayAt(k)).k):null,up:0,d:0,target:()=>E.T().kcal},
+  ate:{t:'Food',u:' kcal',f:k=>logged(dayAt(k))?Math.round(E.totals(dayAt(k)).k):null,up:0,d:0,target:()=>E.T().kcal},
   protein:{t:'Protein',u:' g',f:k=>logged(dayAt(k))?Math.round(E.totals(dayAt(k)).p):null,up:1,d:0,target:()=>E.T().protein},
-  water:{t:'Water',u:' L',f:k=>{const d=dayAt(k);return d&&d.water>0?Math.round(d.water/100)/10:null},up:1,d:1,target:()=>E.cfg().water/1000}
+  water:{t:'Water',u:' L',f:k=>{const d=dayAt(k);return d&&d.water>0?d.water/1000:null},up:1,d:1,target:()=>E.cfg().water/1000}
 };
 E.trendOf=function(id,days){
   const M=E.METRICS[id];if(!M)return null;days=days||28;

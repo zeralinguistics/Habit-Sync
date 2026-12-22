@@ -7,7 +7,9 @@
      water  two notes falling, the second softer      "a drop"
      train  two quick hits, then a jump up           "get up and go"
      day    a bigger rising run with a sparkle      "level up / day's ending"
-   Five voices (packs) play the same grammar in different clothes. Every sound is under 1.4 s, mono, with a gentle tail, and levelled to the same loudness. */
+   Five voices (packs) play the same grammar in different clothes. Since version 0.15 there is a sixth, Signature, where every kind is its own thing you know from life:
+     meal a pan and a dinner bell, water bubbles, train drum and iron, rehab a slow breath and two soft bars, sleep a music box winding down, day a run of bells and a blade.
+   Each kind of reminder can take its sound from a different pack. The five older packs have four files: rehab borrows train and sleep borrows day. Every sound is under 1.4 s, mono, with a gentle tail, and levelled to the same loudness. */
 (function(){
 'use strict';
 const root=typeof window!=='undefined'?window:globalThis;
@@ -88,6 +90,34 @@ function shing(dur,o){
   }
   return out;
 }
+/* a pan on the stove: hiss with little crackles in it */
+function sizzle(dur){
+  const out=buf(dur),r=rng(77);let lp=0,hp=0,pop=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/SR,n=r()*2-1;lp+=(n-lp)*.55;hp+=(lp-hp)*.16;if(r()<.0022)pop=1;pop*=.985;
+    out[i]=(lp-hp)*(.55+pop*1.5*r())*Math.pow(1-t/dur,1.5)*atk(t,.02);
+  }
+  return out;
+}
+/* a drop or bubble: the pitch runs up as it closes */
+function bubble(f,dur,o){
+  o=o||{};const out=buf(dur);let ph=0;
+  for(let i=0;i<out.length;i++){const t=i/SR,fr=f*(1+(o.up||1.5)*(1-Math.exp(-t/.045)));ph+=TAU*fr/SR;out[i]=(Math.sin(ph)+.16*Math.sin(2*ph))*Math.exp(-t/(o.tau||.055))*atk(t,.004)}
+  return out;
+}
+/* breath: soft noise that swells and goes */
+function breath(dur){
+  const out=buf(dur),r=rng(91);let a=0,b=0;
+  for(let i=0;i<out.length;i++){const t=i/SR,u=t/dur,k=.04+.10*Math.sin(Math.PI*u);a+=((r()*2-1)-a)*k;b+=(a-b)*k;out[i]=b*Math.pow(Math.sin(Math.PI*Math.min(1,u)),1.3)*3.2}
+  return out;
+}
+/* a charge: a tone and air that climb together */
+function charge(f0,f1,dur){
+  const out=buf(dur),r=rng(55);let ph=0,lo=0,bp=0;
+  for(let i=0;i<out.length;i++){const t=i/SR,u=t/dur,f=f0*Math.pow(f1/f0,u*u);ph+=TAU*f/SR;const ff=2*Math.sin(Math.PI*Math.min(9000,f*3)/SR),n=r()*2-1;lo+=ff*bp;const hi=n-lo-bp*.3;bp+=ff*hi;
+    out[i]=(.55*Math.sin(ph)+.25*Math.sin(ph*2)+bp*.35)*u*u*atk(t,.01)*(1-Math.pow(u,14))}
+  return out;
+}
 /* ---------- space ---------- */
 function reverb(x,wet,size){
   const sc=SR/44100,ct=[1116,1188,1277,1356,1422,1491].map(v=>Math.round(v*sc*(size||1))),ap=[556,441].map(v=>Math.round(v*sc)),out=new Float32Array(x.length);
@@ -118,6 +148,15 @@ function tonal(voice,f0,over,o){
   };
 }
 const PACKS={
+  own:{name:'Signature',tag:'Six sounds, one for each kind.',wet:.2,size:1,make:cat=>{
+    const out=buf(MAXLEN),put=(x,t,g)=>mixIn(out,x,t,g),iron=(f,t,d,g)=>put(bell(f,d,{ratios:[1,1.51,2.33,3.17,4.61,6.35],amps:[1,.8,.7,.5,.4,.25],decay:6}),t,g);
+    if(cat==='meal'){put(sizzle(.62),0,.75);put(block(1250,.16),.12,.75);put(block(1500,.16),.24,.9);put(bell(1568,.5,{decay:5}),.40,.8);put(bell(2093,.95,{decay:4}),.55,1)}
+    else if(cat==='water'){[[430,0,1],[640,.13,.8],[520,.24,.65],[900,.36,.95]].forEach(b=>put(bubble(b[0],.3),b[1],b[2]));put(bell(1760,.8,{ratios:[1,2.01],amps:[1,.12],decay:4.5}),.44,.28)}
+    else if(cat==='train'){put(drum(190,.35),0,1);put(drum(190,.35),.15,1);put(charge(170,900,.34),.27,.75);iron(620,.60,.75,.75);put(drum(150,.75),.60,1.1)}
+    else if(cat==='rehab'){put(breath(1.1),0,1);put(mallet(523.3,.7),0,.75);put(mallet(784,1.0),.34,.85)}
+    else if(cat==='sleep'){[[2093,0],[1568,.17],[1318.5,.36],[1046.5,.58]].forEach((n,i)=>put(bell(n[0],.75,{ratios:[1,3.0,5.9],amps:[1,.16,.06],decay:3.6}),n[1],1-i*.12))}
+    else{[784,988,1175,1568].forEach((f,i)=>put(bell(f,.45,{decay:5}),i*.07,.6+i*.1));put(shing(.4,{from:1500,to:9500}),.22,.55);put(bell(2349,.95,{decay:4}),.36,.8);put(bell(3136,.8,{decay:5}),.44,.35)}
+    return out}},
   system:{name:'System',tag:'Glass bell. The quest chime.',wet:.2,size:1,
     make:tonal(bell,1046.5,{day:[[0,0,.3,.7],[.11,5,.3,.85],[.22,12,1.0,1],[.4,24,.8,.3]]},{})},
   koto:{name:'Koto',tag:'A plucked string. Calm and clean.',wet:.18,size:1.1,
@@ -140,11 +179,16 @@ const PACKS={
     return out}}
 };
 C.PACKS=PACKS;
-C.ORDER=['system','koto','taiko','blade','spark'];
-C.CATS=[{id:'meal',name:'Meal',nudge:'Meal nudges'},{id:'water',name:'Water',nudge:'Water nudges'},{id:'train',name:'Train',nudge:'Training nudges'},{id:'day',name:'Day',nudge:'Day nudges'}];
+C.ORDER=['own','system','koto','taiko','blade','spark'];
+C.CATS=[{id:'meal',name:'Food',nudge:'Meal nudges'},{id:'water',name:'Water',nudge:'Water nudges'},{id:'train',name:'Training',nudge:'Training nudges'},{id:'rehab',name:'Rehab',nudge:'Rehab nudges'},{id:'sleep',name:'Bedtime',nudge:'Bedtime nudges'},{id:'day',name:'Day',nudge:'Day nudges'}];
 /* the sound a slot makes: which family it belongs to */
-C.CAT_OF_SLOT={breakfast:'meal',lunch:'meal',dinner:'meal',water:'water',midwater:'water',rehab:'train',gym:'train',weigh:'day',spark:'day',clear:'day'};
-C.file=(pack,cat)=>'hs_'+pack+'_'+cat+'.wav';
+C.CAT_OF_SLOT={breakfast:'meal',lunch:'meal',dinner:'meal',water:'water',midwater:'water',rehab:'rehab',gym:'train',weigh:'day',spark:'day',clear:'day',bed:'sleep',weak:'day'};
+/* the older packs have no sound of their own for the two newer kinds */
+const LENT={rehab:'train',sleep:'day'};
+C.catIn=(pack,cat)=>pack==='own'?cat:LENT[cat]||cat;
+C.file=(pack,cat)=>'hs_'+pack+'_'+C.catIn(pack,cat)+'.wav';
+/* every file there is, once: [pack, kind] */
+C.FILES=[].concat.apply([],C.ORDER.map(p=>C.CATS.filter(c=>C.catIn(p,c.id)===c.id).map(c=>[p,c.id])));
 C.channel=(pack,cat)=>'hs-'+pack+'-'+cat;
 
 /* ---------- finishing: no DC, a soft ceiling, the same loudness everywhere, a clean tail ---------- */
@@ -179,7 +223,7 @@ function finish(x){
 }
 C.render=function(pack,cat){
   const p=PACKS[pack]||PACKS.system;
-  return finish(reverb(p.make(cat),p.wet,p.size));
+  return finish(reverb(p.make(C.catIn(PACKS[pack]?pack:'system',cat)),p.wet,p.size));
 };
 /* a plain 16-bit mono WAV, as bytes */
 C.wav=function(samples){

@@ -2,7 +2,7 @@
 # every check, in parallel. Usage: PLAYWRIGHT_PATH=... CHROME=... prototype/test/all.sh [outDir]
 cd "$(dirname "$0")/.." || exit 1
 out=${1:-/tmp/hs-tests/}; mkdir -p "$out"; bad=0
-for t in insight predict mood sound brand calories world mobility coach foodlink static; do
+for t in insight predict mood sound brand calories world mobility coach verdict foodlink static; do
   [ -f test/$t.js ] || continue
   if node test/$t.js > "$out/$t.log" 2>&1; then echo "ok    $t: $(tail -1 "$out/$t.log")"; else echo "FAIL  $t"; grep -a FAIL "$out/$t.log" | head -20; tail -3 "$out/$t.log"; bad=1; fi
 done

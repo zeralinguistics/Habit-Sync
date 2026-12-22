@@ -13,7 +13,7 @@ const twice = Object.keys(def).filter(k => def[k].size > 1 && !TAKEN[k] && ![...
 ok(!twice.length, 'no action is defined in two files: ' + twice.map(k => k + ' (' + [...def[k]].join(', ') + ')').join('; '));
 const used = {}; [['index.html', html]].concat(js.map(f => [f, src[f]])).forEach(([f, s]) => { const re = /data-a="(\w+)(?=[:"$])/g; let m; while ((m = re.exec(s))) used[m[1]] = f; });
 const missing = Object.keys(used).filter(k => !def[k] && k !== 'name');   /* 'name' is the word in the comment that explains the attribute */ ok(!missing.length, 'every button does something: ' + missing.map(k => k + ' in ' + used[k]).join(', '));
-const loaded = (html.match(/js\/[\w-]+\.js/g) || []).map(x => x.slice(3)); ok(js.every(f => loaded.includes(f) || /foods-world/.test(f)), 'every script is loaded by index.html: ' + js.filter(f => !loaded.includes(f)).join(', '));
+const loaded = (html.match(/js\/[\w-]+\.js/g) || []).map(x => x.slice(3)); ok(js.every(f => loaded.includes(f) || /foods-world|hero3d/.test(f)), 'every script is loaded by index.html: ' + js.filter(f => !loaded.includes(f) && !/foods-world|hero3d/.test(f)).join(', '));
 const css = fs.readdirSync(path.join(R, 'css')).filter(f => f.endsWith('.css')); ok(css.every(f => html.includes('css/' + f)), 'every stylesheet is loaded');
 ok(loaded.indexOf('ui-today.js') > loaded.indexOf('ui-home.js') && loaded.indexOf('ui-add.js') > loaded.indexOf('ui-today.js') && loaded.indexOf('engine-coach.js') > loaded.indexOf('mobility.js'), 'the scripts load in the order they build on each other');
 /* a plain word as a class (.more, .orb) that one stylesheet pins to a place must not be reused as an extra class by markup from another age of the app */

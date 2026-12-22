@@ -13,6 +13,8 @@ let rulerTimer=null;
 const MEAL_IC={breakfast:'<path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 5v3M4.6 9.6l1.9 1.9M19.4 9.6l-1.9 1.9"/>',lunch:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',dinner:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',snack:'<path d="M12 8c-3-3-8-1-8 4 0 4 3 8 5.5 8 1 0 1.7-.5 2.5-.5s1.5.5 2.5.5c2.500 0 5.500-4 5.500-8 0-5-5-7-8-4z"/><path d="M12 8c0-2 1-3.500 3-4"/>'};
 const SNACKS=['Banana','Apple','Orange','Dates','Almonds','Peanuts, roasted','Roasted chana','Makhana, roasted','Curd','Milk','Boiled egg','Egg white','Oats with milk','Protein bar (20 g protein)','Protein bar (10 g protein)','Plant protein powder (1 scoop)','Peanut butter','Grapes','Guava','Pineapple','Mango','Pomegranate','Sapota (chikoo)','Muskmelon','Papaya','Watermelon','Mixed fruits','Coconut water','Bread, butter, jam','Whey protein (1 scoop)','Sattu drink','Tea (no sugar)','Black tea or coffee'];
 const on=()=>!!(U.sh&&U.sh.type==='plate');
+/* ten grams and more need no decimal: the line stays whole beside the minus and plus */
+const pg=v=>v>=10?Math.round(v):r1(v);
 function items(){const m=U.sh.meal;return E.day().items.map((it,ix)=>({it:it,ix:ix})).filter(o=>o.it.meal===m&&E.food(o.it.name))}
 const ixOf=name=>{const l=items().filter(o=>o.it.name===name);if(!l.length)return -1;const own=l.filter(o=>!o.it.hc);return(own.length?own:l)[(own.length?own:l).length-1].ix};
 const gOf=name=>items().reduce((a,o)=>o.it.name===name?a+o.it.g:a,0);
@@ -36,19 +38,20 @@ U.plateRedraw=function(){if(!on())return;drawList();drawFoot()};
 
 /* ---------------- one row ---------------- */
 const act=(n,g)=>esc(n)+'|'+g;
+const numOf=(f,g)=>{const q=E.qtyNum(f,g);return '<b>'+q.n+'</b>'+(q.u?'<i>'+q.u+'</i>':'')};
 function row(name,g,o){
   o=o||{};const f=E.food(name);if(!f)return'';
   const have=gOf(name),amt=have||g||U.sh.amt(name),n=E.nut(f,amt),sel=have&&U.sh.edit>=0&&(E.day().items[U.sh.edit]||{}).name===name;
-  const text=`<span class="fo-e">${HS.emoji(name)}</span><span class="fo-n"><b>${esc(name)}</b><small><em>${esc(E.qty(f,amt))}</em> \u00B7 ${Math.round(n.k)} kcal \u00B7 ${r1(n.p)} g protein</small></span>`;
+  const text=`<span class="fo-e">${HS.emoji(name)}</span><span class="fo-n"><b>${esc(name)}</b><small><em>${esc(E.qty(f,amt))}</em> \u00B7 ${Math.round(n.k)} kcal \u00B7 ${pg(n.p)} g protein</small></span>`;
   return `<div class="fo${have?' on':''}${sel?' sel':''}" data-n="${esc(name)}" data-g="${g||''}">${have
-    ?`<button class="fo-t" data-a="edit:${esc(name)}" aria-label="${esc(name)}, ${esc(E.qty(f,amt))}. Change the amount">${text}</button><span class="fo-s"><button data-a="pstep:${esc(name)}:-1" aria-label="Less ${esc(name)}">\u2212</button><button data-a="pstep:${esc(name)}:1" aria-label="More ${esc(name)}">+</button></span>`
+    ?`<button class="fo-t" data-a="edit:${esc(name)}" aria-label="${esc(name)}, ${esc(E.qty(f,amt))}. Change the amount">${text}</button><span class="fo-s"><button data-a="pstep:${esc(name)}:-1" aria-label="Less ${esc(name)}">\u2212</button><button class="fo-q" data-a="edit:${esc(name)}" aria-label="${esc(E.qty(f,amt))}. Type or pick the amount">${numOf(f,amt)}</button><button data-a="pstep:${esc(name)}:1" aria-label="More ${esc(name)}">+</button></span>`
     :`<button class="fo-t" data-a="${o.res?'sugadd':'add'}:${act(name,amt)}" aria-label="Add ${esc(name)}, ${esc(E.qty(f,amt))}">${text}<i class="fo-p">+</i></button>`}</div>${sel?editor():''}`;
 }
 /* a food from the big table: the name, whose it is, and one serving in numbers */
 function wrow(i,amtOf){
   const f=E.world.at(i);if(!f)return'';
   const c=f.name.indexOf(' \u00B7 '),nm=c<0?f.name:f.name.slice(0,c),br=c<0?'':f.name.slice(c+3),g=amtOf(f)||f.ug,n=E.nut(f,g);
-  return `<div class="fo wld"><button class="fo-t" data-a="wadd:${i}|${g}" aria-label="Add ${esc(f.name)}"><span class="fo-e">${HS.emoji(nm)}</span><span class="fo-n"><b>${esc(nm)}</b><small><em>${esc(E.qty(f,g))}</em> \u00B7 ${Math.round(n.k)} kcal \u00B7 ${r1(n.p)} g protein</small>${br?'<small>'+esc(br)+'</small>':''}</span><i class="fo-p">+</i></button></div>`;
+  return `<div class="fo wld"><button class="fo-t" data-a="wadd:${i}|${g}" aria-label="Add ${esc(f.name)}"><span class="fo-e">${HS.emoji(nm)}</span><span class="fo-n"><b>${esc(nm)}</b><small><em>${esc(E.qty(f,g))}</em> \u00B7 ${Math.round(n.k)} kcal \u00B7 ${pg(n.p)} g protein</small>${br?'<small>'+esc(br)+'</small>':''}</span><i class="fo-p">+</i></button></div>`;
 }
 /* a whole meal in one tap: the last one, today's mess plate, a saved one */
 function mealRow(a,t,l,extra){
@@ -216,10 +219,11 @@ function drop(ix){
 }
 function editor(){
   const it=E.day().items[U.sh.edit];if(!it)return'';
+  const f=E.food(it.name),pc=E.qtyPiece(f),n=pc?Math.round(it.g/pc*4)/4:0;
   let lab='';for(let g=0;g<=MAXG;g+=100)lab+='<b style="left:'+(g*PX)+'px">'+g+'</b>';
-  return `<div class="ed" id="ed"><div class="gbigr"><b id="gNum">${Math.round(it.g)}</b><span>g</span></div>
+  return `<div class="ed" id="ed">${pc?`<div class="edn" role="group" aria-label="How many">${[1,2,3,4,5,6,7,8,9,10].map(x=>`<button data-a="gn:${x}" aria-pressed="${n===x}">${x}</button>`).join('')}</div>`:''}<div class="gbigr"><b id="gNum">${Math.round(it.g)}</b><span>g</span></div>
     <div class="rw"><div class="ruler" id="ruler" aria-label="Scroll to set grams"><i class="sp"></i><div class="rin">${lab}</div><i class="sp"></i></div><div class="needle"></div></div>
-    <div class="edq"><button data-a="gx:.5">\u00BD</button><button data-a="gx:1">1</button><button data-a="gx:1.5">1\u00BD</button><button data-a="gx:2">2</button><button data-a="foodInfo">Facts</button><button class="del" data-a="gdel">Remove</button></div></div>`;
+    <div class="edq">${pc?'':'<button data-a="gx:.5">\u00BD</button><button data-a="gx:1">1</button><button data-a="gx:1.5">1\u00BD</button><button data-a="gx:2">2</button>'}<button data-a="foodInfo">Facts</button><button class="del" data-a="gdel">Remove</button></div></div>`;
 }
 function wireRuler(){
   const sh=U.sh,ru=$('#ruler'),it=E.day().items[sh.edit];if(!ru||!it||ru.dataset.w)return;
@@ -232,7 +236,7 @@ function onRuler(){
   const d=E.day(),it=d.items[sh.edit],ru=$('#ruler');if(!it||!ru)return;
   const g=Math.max(5,Math.min(MAXG,Math.round(ru.scrollLeft/PX/5)*5));if(g===it.g)return;
   const was=Math.floor(it.g/10);it.g=g;if(Math.floor(g/10)!==was){F.play('tick',g);F.vib(4)}
-  $('#gNum').textContent=g;const f=E.food(it.name),n=E.nut(f,g),s=document.querySelector('#rows .fo.sel small');if(s)s.innerHTML='<em>'+esc(E.qty(f,g))+'</em> \u00B7 '+Math.round(n.k)+' kcal \u00B7 '+r1(n.p)+' g protein';
+  $('#gNum').textContent=g;const f=E.food(it.name),n=E.nut(f,g),s=document.querySelector('#rows .fo.sel small'),sq=document.querySelector('#rows .fo.sel .fo-q');if(sq)sq.innerHTML=numOf(f,g);{const pc=E.qtyPiece(f);if(pc)document.querySelectorAll('.edn button').forEach((b,i)=>b.setAttribute('aria-pressed',Math.round(g/pc*4)/4===i+1))}if(s)s.innerHTML='<em>'+esc(E.qty(f,g))+'</em> \u00B7 '+Math.round(n.k)+' kcal \u00B7 '+pg(n.p)+' g protein';
   drawFoot();clearTimeout(rulerTimer);rulerTimer=setTimeout(()=>{E.recheckDay(d);E.save()},180);
 }
 A.edit=function(name){
@@ -241,6 +245,11 @@ A.edit=function(name){
   F.play('pick');const e=$('#ed');if(e){U.play(e,[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],240,U.SOFT);e.scrollIntoView({block:'nearest'})}
 };
 A.gx=function(v){const it=E.day().items[U.sh.edit],ru=$('#ruler');if(!it||!ru)return;const f=E.food(it.name);if(!f)return;U.sh.rulerUser=true;ru.scrollTo({left:Math.round(f.ug*(+v))*PX,behavior:'smooth'})};
+/* seven eggs are one tap on 7 */
+A.gn=function(v){
+  if(!on())return;const d=E.day(),it=d.items[U.sh.edit],f=it&&E.food(it.name),pc=f?E.qtyPiece(f):0;if(!pc)return;
+  it.g=Math.round(pc*+v);clearTimeout(rulerTimer);E.recheckDay(d);E.save();F.play('tick',it.g);F.vib(8);redo(it.name);drawFoot();
+};
 A.gdel=function(){if(U.sh.edit>=0)drop(U.sh.edit)};
 
 /* ---------------- finishing ---------------- */

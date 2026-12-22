@@ -312,12 +312,12 @@ ok(typeof damaged.insight==='object'&&!Array.isArray(damaged.insight)&&Array.isA
  const sl=E.sleepOf(today);ok(sl.h===6&&sl.pct===80&&sl.zone==='yellow'&&sl.short===1.5&&sl.stages.deep===70,'sleep is hours against the 7.5 h need ('+sl.pct+'%, short by '+sl.short+')');
  ok(E.whoop(today).sleep.pct===80,'the Today bundle carries the same sleep');
  /* the week */
- for(let i=0;i<7;i++){const k=E.addDays(today,-i),dd=day(k);dd.done={breakfast:true,lunch:true,dinner:true};dd.items=[{name:'Chicken breast, cooked',g:300,meal:'lunch'}];dd.sleep=6+i%3;dd.hAct=400+i*80;dd.pAward=i%2===0;dd.waterHit=i%3===0}
+ for(let i=0;i<8;i++){const k=E.addDays(today,-i),dd=day(k);dd.done={breakfast:true,lunch:true,dinner:true};dd.items=[{name:'Chicken breast, cooked',g:i%2?600:300,meal:'lunch'}];dd.sleep=6+i%3;dd.hAct=400+i*80;dd.pAward=!!(i%2);dd.water=i%3===0?3000:1000;dd.waterHit=i%3===0}
  E.save();const wr=E.weekReport();
- ok(wr.days.length===7&&wr.days[6].today,'the weekly report has seven days, today last');
+ ok(wr.days.length===7&&!wr.days.some(x=>x.today)&&wr.days[6].k===E.addDays(today,-1),'the weekly report is the last seven finished days');
  ok(wr.burned>0&&wr.burnedDays===7,'total calories burned adds up the week ('+wr.burned+')');
  ok(wr.best&&wr.worst&&wr.best.k!==wr.worst.k,'a best and a worst day are named');
- ok(wr.proteinDays===4&&wr.waterDays===3,'protein and water hit days are counted ('+wr.proteinDays+', '+wr.waterDays+')');
+ ok(wr.proteinDays===4&&wr.waterDays===2,'protein and water hit days are counted ('+wr.proteinDays+', '+wr.waterDays+')');
  ok(wr.takeaway&&wr.takeaway.h&&wr.takeaway.t.length>20,'one takeaway for next week: '+wr.takeaway.h);
  ok(!/\b(fat|obese|lazy|ugly)\b/i.test(JSON.stringify(wr.takeaway)),'the takeaway has no body words');
  ok(Object.keys(E.STAT_INFO).length===4&&Object.keys(E.STAT_INFO).every(k=>E.STAT_INFO[k].name&&E.STAT_INFO[k].what&&E.STAT_INFO[k].grow),'every stat has a plain name, what it is and how to grow it');}

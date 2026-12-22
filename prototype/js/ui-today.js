@@ -94,7 +94,7 @@ U.views.home=function(){
   U.paint(`<div class="td${fat?' fat':''}">
     <header class="td-top rise" style="--i:0"><button class="td-id" data-a="tab:forge" aria-label="${esc(cfg.name||'Player')}, level ${L.L}. Open settings${wait?'. Something is waiting there':''}"><b>${esc(cfg.name||'PLAYER')}${wait?'<i class="td-dot"></i>':''}</b><small>Level ${L.L}${L.locked||fat?' · locked until you train':''}</small></button>${streakChip()}</header>
     ${dialsHtml(W)}
-    <button class="td-hero rise" style="--i:2" data-a="poke" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')}" aria-label="Poke your hunter">${HS.avatar.live(S.equip,{mood:E.mood().key==='sleep'?'tired':'idle'})}</button>
+    <button class="td-hero rise" style="--i:2" data-a="hunter" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')+(S.newItems.length?1:0)}" aria-label="${S.newItems.length?'New gear. Open your hunter':'Open your hunter'}">${S.newItems.length?'<em class="td-new">New gear</em>':''}${HS.avatar.live(S.equip,{mood:E.mood().key==='sleep'?'tired':'idle'})}</button>
     ${say?`<div class="td-say" id="bubble">${say}</div>`:`<button class="td-say" id="bubble" data-a="${esc(one.go)}">${sayHtml(one.t)}</button>`}
     <div class="td-cta rise" style="--i:3"><button class="td-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span><b>${esc(cta.l)}</b><small>${esc(cta.r)}</small></span><i>${IC.chev}</i></button><button class="td-w${E.day().waterHit?' ok':''}" data-a="water" aria-label="Add 250 millilitres of water. ${fmt(E.day().water||0)} of ${fmt(cfg.water)} today"><u style="transform:scaleY(${Math.min(1,(E.day().water||0)/cfg.water).toFixed(3)})"></u>${IC.drop}</button></div>
     <button class="td-day${met>=goal?' lit':''}" data-a="dayline" aria-label="${met} of 6 done today, ${goal} light the day. Open the day."><b><u data-roll>${met}</u> of 6</b><span>${[0,1,2,3,4,5].map(i=>`<i class="${i<met?'on':''}${i===fresh_?' new':''}${i===goal-1?' g':''}"></i>`).join('')}</span>${IC.chev}</button>
@@ -111,9 +111,12 @@ U.bubble=function(txt,tone){
   U.play(b,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],320);
   if(txt)bubT=setTimeout(()=>{if(U.tab==='home'&&!U.sh&&$('#bubble'))U.bubble()},6000);
 };
+/* the hunter is the way to the Hunter screen: gear, stats, unlocks. New gear opens at once. */
+A.hunter=function(){const n=E.S().newItems.length;A.tab('armory');if(n&&U.tab==='armory')U.gearSheet()};
 A.poke=function(){
   F.play('tap');F.vib(8);
   U.hero('hop');
+  if(U.tab==='armory')U.play(document.querySelector('.hn-hero .avl'),[{transform:'none'},{transform:'scale(1.05,.93)',offset:.14},{transform:'translateY(-18px) scale(.97,1.05)',offset:.42},{transform:'none'}],520);
   const d=E.day();pokes=pokes.filter(t=>Date.now()-t<8000);pokes.push(Date.now());
   if(pokes.length>=7&&!d.poked){d.poked=true;pokes=[];E.addAura(5);E.save();U.bubble('Okay okay, you are persistent. +5 XP. Now go do a quest.','good');F.burstCenter(30);return}
   if(Math.random()<.5){const k=E.situation();const t=k&&U.say('roast',k);if(t){U.bubble(t,'bad');return}}

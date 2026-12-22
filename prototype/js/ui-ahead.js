@@ -48,14 +48,14 @@ A.wakeStep=function(v){
   if(U.sh&&U.sh.type==='ahead')U.keepScroll(renderAhead);
 };
 /* ======================== Trends ======================== */
-const ORDER=['recovery','sleep','strain','steps','ate','protein','burned','water'];
+const ORDER=['ate','protein','water','sleep','training','steps','recovery','strain'];
 const COL={recovery:'#7be0a8',sleep:'#b48cff',strain:'#35e0ff',steps:'#5ec8ff',ate:'#ffb86b',protein:'#ff8fb1',burned:'#ff9a6b',water:'#4fb4ff'};
-const nf=(M,v)=>v==null?'–':M.d?v.toFixed(M.d):fmt(Math.round(v));
-const val=(M,v)=>v==null?'–':nf(M,v)+(M.u?'<i>'+M.u+'</i>':'');
+const nf=(M,v)=>v==null?'–':M.t==='Sleep'?U.fmtHm(v):M.d?v.toFixed(M.d):fmt(Math.round(v));
+const val=(M,v)=>v==null?'–':nf(M,v)+(M.u&&M.t!=='Sleep'?'<i>'+M.u+'</i>':'');
 const DL='MTWTFSS';
 const dshort=k=>{const p=k.split('-').map(Number);return p[2]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][p[1]-1]};
 function bars(T){
-  const vs=T.pts.map(p=>p.v).filter(v=>v!=null),tgt=T.target,mx=Math.max.apply(null,vs.concat([tgt||0,1]))*1.08,W=340,sc=(Math.min(innerWidth,480)-52)/340,H=Math.round(Math.max(98,Math.min(330,innerHeight-(T.best?530:460)))/sc),b0=H-16,cw=W/T.pts.length,bw=Math.max(4,cw-3),Y=v=>b0-v/mx*(b0-6);
+  const vs=T.pts.map(p=>p.v).filter(v=>v!=null),tgt=T.target,mx=Math.max.apply(null,vs.concat([tgt||0,1]))*1.08,W=340,sc=(Math.min(innerWidth,480)-52)/340,H=Math.round(Math.max(98,Math.min(330,innerHeight-(T.best?548:476)))/sc),b0=H-16,cw=W/T.pts.length,bw=Math.max(4,cw-3),Y=v=>b0-v/mx*(b0-6);
   const col=p=>T.id==='recovery'?ZONE[p.v>=67?'green':p.v>=34?'yellow':'red']:COL[T.id];
   let g='';
   if(T.usual)g+=`<rect class="tr-u" x="0" y="${Y(T.usual[1]).toFixed(1)}" width="${W}" height="${Math.max(2,Y(T.usual[0])-Y(T.usual[1])).toFixed(1)}" rx="4"/>`;
@@ -68,12 +68,30 @@ function bars(T){
   if(tgt)g+=`<line x1="0" x2="${W}" y1="${Y(tgt).toFixed(1)}" y2="${Y(tgt).toFixed(1)}" class="tr-t"/>`;
   return `<svg class="tr-c" id="trc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T.m.t} over the last four weeks, average ${nf(T.m,T.avg)} in the last seven days">${g}<line id="trl" class="tr-l" y1="0" y2="${b0}" hidden/></svg>`;
 }
+/* training: eight weeks, one bar a week, the sessions of each */
+function trainWeeks(){
+  const S=E.S(),out=[];
+  for(let w=7;w>=0;w--){let n=0,any=false;for(let i=0;i<7;i++){const k=E.keyOffset(-(w*7+i+1));if(k<S.start)continue;any=true;const d=S.days[k];if(d&&d.workout==='done')n++}
+    out.push({n:n,any:any,k:E.keyOffset(-(w*7+7))})}
+  return out;
+}
+function trainHtml(chips){
+  const w=trainWeeks().filter(x=>x.any),v=E.verdict('training'),mx=Math.max(7,Math.max.apply(null,w.map(x=>x.n).concat([1]))),by={Push:0,Pull:0,Legs:0},S=E.S();
+  for(let i=1;i<=28;i++){const k=E.keyOffset(-i),d=S.days[k];if(d&&d.workout==='done'){const s=d.sess||E.planFor(k);if(by[s]!=null)by[s]++}}
+  const said=saidHtml(v);if(w.length<1||v.st==='none')return chips+said+'<div class="tr-e"><b>Training</b><span>Your first sessions show up here.</span></div>';
+  return chips+said+`<div class="twk" role="img" aria-label="Sessions in each of the last weeks: ${w.map(x=>x.n).join(', ')}">${w.map((x,i)=>`<div class="${i===w.length-1?'now':''}"><b>${x.n}</b><span><u style="height:${pct(x.n,mx)}%"></u></span><small>${i===w.length-1?'now':dshort(x.k)}</small></div>`).join('')}</div>
+    <div class="tr-bw three">${Object.keys(by).map(s=>`<div><small>${s.toUpperCase()}</small><b>${by[s]}</b><span>4 wk</span></div>`).join('')}</div>`;
+}
+/* what the number says and what it is for, above the number itself */
+const saidHtml=v=>v?`<div class="vh">${U.mark(v.st)}<div><b>${esc(v.say)}</b><span>${esc(v.why)}</span></div></div>`:'';
 function numbersHtml(){
-  const id=U.sh.m,T=E.trendOf(id,28),M=T.m;
-  const chips=`<div class="tr-m">${ORDER.map(k=>`<button data-a="trm:${k}" aria-pressed="${k===id}">${E.METRICS[k].t}</button>`).join('')}</div>`;
+  const id=U.sh.m,v=E.verdict(id);
+  if(id==='training')return trainHtml(`<div class="tr-m">${ORDER.map(k=>`<button data-a="trm:${k}" aria-pressed="${k===id}">${k==='training'?'Training':E.METRICS[k].t}</button>`).join('')}</div>`);
+  const T=E.trendOf(id,28),M=T.m;
+  const chips=`<div class="tr-m">${ORDER.map(k=>`<button data-a="trm:${k}" aria-pressed="${k===id}">${k==='training'?'Training':E.METRICS[k].t}</button>`).join('')}</div>`+saidHtml(v);
   if(T.n<4)return chips+`<div class="tr-e"><b>${M.t}</b><span>${id==='sleep'||id==='recovery'?'Add your sleep each morning and this fills in.':'Fills in after a few logged days.'}</span></div>`;
   const ch=T.change,good=ch==null?'':(M.up&&ch>.03)?'good':(M.up&&ch<-.03)?'warn':'';
-  const cap=T.usual?'Usual '+nf(M,T.usual[0])+' to '+nf(M,T.usual[1])+M.u:'';
+  const cap=T.usual?'Usual '+nf(M,T.usual[0])+' to '+nf(M,T.usual[1])+(M.t==='Sleep'?'':M.u):'';
   return chips+`<div class="tr-h"><b style="color:${COL[id]}">${val(M,T.avg)}</b><span><em>last 7 days</em>${ch==null?'':`<strong class="${good}">${Math.abs(ch)<.03?'level':(ch>0?'up ':'down ')+Math.round(Math.abs(ch)*100)+'%'}</strong>`}</span></div>
     ${bars(T)}
     <div class="tr-i" id="tri"><span>${cap}</span>${T.target?`<span class="tg">Target ${nf(M,T.target)}${M.u}</span>`:''}</div>
@@ -90,13 +108,15 @@ function worksHtml(){
 }
 function renderTrends(){
   const v=U.sh.v;
-  U.openSheet('Trends',`<div class="trn"><div class="tr-s" role="tablist"><button role="tab" data-a="trv:n" aria-selected="${v==='n'}">Numbers</button><button role="tab" data-a="trv:w" aria-selected="${v==='w'}">What works</button></div>${v==='w'?worksHtml():numbersHtml()}</div>`,'<button class="btn ghost" data-a="close">Close</button>',{full:true});
+  U.openSheet('Trends',`<div class="trn"><div class="tr-s" role="tablist"><button role="tab" data-a="trv:n" aria-selected="${v==='n'}">Numbers</button><button role="tab" data-a="trv:w" aria-selected="${v==='w'}">What works</button></div>${v==='w'?worksHtml():numbersHtml()}</div>`,v==='n'&&act(U.sh.m)||'<button class="btn ghost" data-a="close">Close</button>',{full:true});
 }
+/* the one thing to do about it, as the button of the page */
+const act=id=>{const v=E.verdict(id);return v&&v.act?`<div class="va"><span>${esc(v.act.t)}</span><button class="btn" data-a="${v.act.a}">${esc(v.act.l)}</button></div>`:''};
 A.trends=function(m){
-  F.play('nav');const id=E.METRICS[m]?m:(E.trendOf('recovery',28).n>=8?'recovery':'steps');
+  F.play('nav');const id=E.METRICS[m]||m==='training'?m:(E.trendOf('recovery',28).n>=8?'recovery':'steps');
   U.sh={type:'trends',m:id,v:m==='works'?'w':'n'};renderTrends();
 };
-A.trm=function(m){if(!E.METRICS[m])return;U.sh.m=m;F.play('tick',110);U.keepScroll(renderTrends)};
+A.trm=function(m){if(!E.METRICS[m]&&m!=='training')return;U.sh.m=m;F.play('tick',110);U.keepScroll(renderTrends)};
 A.trv=function(v){U.sh.v=v==='w'?'w':'n';F.play('tick',90);renderTrends()};
 /* touch the chart: the line under it says which day and how much */
 function scrub(e){

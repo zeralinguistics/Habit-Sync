@@ -183,9 +183,11 @@ E.rankInfo=function(){
 };
 E.PILLAR_IDS=['check','fuel','protein','move','rehab','water'];
 /* the last seven days, oldest first, today last: how many pillars each one lit and whether it lit the streak */
-E.weekDays=function(){
+/* back 1: the last seven finished days, without today */
+E.weekDays=function(back){
+  back=back||0;
   const today=dkey(),out=[],map=E.sparkStates().map,start=S().start;
-  for(let i=6;i>=0;i--){
+  for(let i=6+back;i>=back;i--){
     const k=E.keyOffset(-i),p=E.pillarsFor(k),met=p.filter(x=>x.met).length,dt=new Date(k+'T12:00:00');
     /* the same verdict as the streak itself: lit, safe (pain day, rest pass, old shield), free, miss, open (today) or before the start */
     const state=map[k]||(k<start?'before':'miss');
@@ -194,8 +196,8 @@ E.weekDays=function(){
   return out;
 };
 /* each pillar across the week: seven dots and a total */
-E.weekPillars=function(){
-  const days=E.weekDays(),tot={};
+E.weekPillars=function(back){
+  const days=E.weekDays(back),tot={};
   E.PILLAR_IDS.forEach(id=>{tot[id]=days.filter(d=>d.pillars.some(p=>p.id===id&&p.met)).length});
   return{days:days,tot:tot,lit:days.filter(d=>d.state==='lit').length,kept:days.filter(d=>d.state==='lit'||d.state==='safe').length};
 };

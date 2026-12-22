@@ -79,32 +79,31 @@ const SPARK_GEN={nice:['Your streak is waiting for tonight. A couple of pillars 
 const pick=(arr,seed)=>arr[seed%arr.length];
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 
-/* the sound of a nudge: one pack chosen in Settings (js/chimes.js), four kinds. Android fixes a channel's sound when the channel is made, so each
-   pack and kind has its own channel; the unused packs' channels are removed. */
+/* the sound of a nudge (js/chimes.js): six kinds, and each kind can take its sound from another pack (S.nudge, chosen in Settings; Signature until something else is
+   picked). Android fixes a channel's sound when the channel is made, so each pack and kind has its own channel; the ones not in use are removed. */
 const CH=()=>HS.chimes;
-N.pack=()=>{const k=E.cfg().nudgeSound;return CH()&&CH().PACKS[k]?k:'system'};
+N.packOf=kind=>{const k=(E.S().nudge||{})[kind];return CH()&&CH().PACKS[k]?k:'own'};
 N.kindOf=slot=>(CH()&&CH().CAT_OF_SLOT[slot])||'day';
-N.channelOf=slot=>CH().channel(N.pack(),N.kindOf(slot));
-N.soundOf=slot=>CH().file(N.pack(),N.kindOf(slot));
+N.channelOf=slot=>{const c=N.kindOf(slot);return CH().channel(N.packOf(c),c)};
+N.soundOf=slot=>{const c=N.kindOf(slot);return CH().file(N.packOf(c),c)};
+/* one word for the Settings row */
+N.soundName=()=>{const C=CH();if(!C)return'';const l=C.CATS.map(c=>N.packOf(c.id));return l.every(k=>k===l[0])?C.PACKS[l[0]].name:'My mix'};
 let chans='';
+const chosen=()=>CH().CATS.map(c=>N.packOf(c.id)).join();
 N.channels=async function(force){
   const p=LN(),C=CH();if(!p||!C)return;
-  const pack=N.pack();if(!force&&chans===pack)return;
-  try{
-    for(const cat of C.CATS){
-      try{await p.createChannel({id:C.channel(pack,cat.id),name:cat.nudge,description:'Reminders from the System, '+C.PACKS[pack].name+' sound',sound:C.file(pack,cat.id),importance:4,visibility:1,vibration:true})}catch(e){}
-    }
-    chans=pack;
-  }catch(e){}
+  if(!force&&chans===chosen())return;
+  for(const cat of C.CATS){
+    const pack=N.packOf(cat.id);
+    try{await p.createChannel({id:C.channel(pack,cat.id),name:cat.nudge,description:'Reminders from the System, '+C.PACKS[pack].name+' sound',sound:C.file(pack,cat.id),importance:4,visibility:1,vibration:true})}catch(e){}
+  }
+  chans=chosen();
 };
-/* after the reminders have moved to the new channels: forget the other packs' channels and the old shared one */
+/* after the reminders have moved to the new channels: forget the channels no kind uses any more, and the old shared one */
 N.tidyChannels=async function(){
   const p=LN(),C=CH();if(!p||!C||typeof p.deleteChannel!=='function')return;
-  const pack=N.pack();
-  try{
-    for(const k of C.ORDER){if(k===pack)continue;for(const cat of C.CATS){try{await p.deleteChannel({id:C.channel(k,cat.id)})}catch(e){}}}
-    try{await p.deleteChannel({id:'hs-nudges'})}catch(e){}
-  }catch(e){}
+  for(const cat of C.CATS){const use=N.packOf(cat.id);for(const k of C.ORDER){if(k===use)continue;try{await p.deleteChannel({id:C.channel(k,cat.id)})}catch(e){}}}
+  try{await p.deleteChannel({id:'hs-nudges'})}catch(e){}
 };
 N.enable=async function(){
   const p=LN();

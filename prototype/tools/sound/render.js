@@ -1,5 +1,5 @@
 /* render.js: writes the nudge sounds (js/chimes.js) as WAV files for Android's notification channels, and prints what they measure.
-   5 packs x 4 kinds = 20 files in app/android/app/src/main/res/raw/hs_<pack>_<kind>.wav (32 kHz, mono, 16-bit, under 1.4 s).
+   Six kinds in the Signature pack and four in each of the five others = 26 files in app/android/app/src/main/res/raw/hs_<pack>_<kind>.wav (32 kHz, mono, 16-bit, under 1.4 s).
    Run:  node prototype/tools/sound/render.js            (writes the files and prints the table)
          node prototype/tools/sound/render.js --check    (prints the table and fails if a sound is too long, too loud, uneven, or has a hard tail)
    The results are committed; run this again only when chimes.js changes. */
@@ -47,8 +47,8 @@ function measure(x) {
 }
 const rows = [], bad = [];
 fs.mkdirSync(dir, { recursive: true });
-for (const pack of C.ORDER) for (const cat of C.CATS) {
-  const x = C.render(pack, cat.id), m = measure(x), f = C.file(pack, cat.id);
+for (const [pack, cat] of C.FILES) {
+  const x = C.render(pack, cat), m = measure(x), f = C.file(pack, cat);
   if (!check) fs.writeFileSync(path.join(dir, f), Buffer.from(C.wav(x)));
   rows.push([f, m]);
   if (m.dur > 1.4 || m.dur < .35) bad.push(f + ' length ' + m.dur.toFixed(2));

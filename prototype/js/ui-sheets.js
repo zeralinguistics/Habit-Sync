@@ -348,7 +348,7 @@ function renderRehab(){
   if(sh.tab==='guide')return renderGuide();
   const rg=E.rehabGroups(),t=rg.t,pr=E.rehabProgress(),green=E.light(r)||'green';
   const chips=it=>it.sides==='each'?`<div class="sidechips"><button data-a="rside:${esc(it.key)}:L" aria-pressed="${sideOf(r,it.key,'L')}">Left</button><button data-a="rside:${esc(it.key)}:R" aria-pressed="${sideOf(r,it.key,'R')}">Right</button></div>`:'';
-  const row=it=>`<div class="rx"><button class="chk" data-a="rt:${esc(it.key)}" aria-pressed="${!!r.items[it.key]}"><i>✓</i><span>${esc(it.name)}<small>${esc(it.rx)}${it.sides==='alt'?' · swap sides each set':''}</small></span>${it.fig?'<div class="rxm">'+HS.figSvg(it.fig,'mini')+'</div>':''}</button>${chips(it)}</div>`;
+  const row=it=>`<div class="rx"><button class="chk" data-a="rt:${esc(it.key)}" aria-pressed="${!!r.items[it.key]}"><i>✓</i><span>${esc(it.name)}<small>${esc(it.rx)}${it.sides==='alt'?' · swap sides each set':''}</small></span>${it.fig?'<div class="rxm">'+HS.figSvg(it.fig,'mini')+'</div>':''}</button>${U.vid(HS.videoOf(it),it.name)}${chips(it)}</div>`;
   const cov=it=>`<div class="rx cov"><div class="chk" aria-disabled="true"><i style="${d.workout==='done'?'background:var(--glow);border-color:var(--glow);color:#02101f':''}">✓</i><span>${esc(it.name)}<small>${esc(it.rx)}</small></span></div></div>`;
   const mins=Math.max(4,Math.round(E.rehabKeys().filter(x=>x!=='aero').length*1.4));
   const left=pr.total-pr.done;
@@ -433,6 +433,7 @@ function renderGuide(){
       <div class="gfig${sideNow==='RIGHT'?' flip':''}">${it.fig?HS.figSvg(it.fig,'big'):''}<div class="holdr" id="holdr" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc k" id="holdArc" cx="60" cy="60" r="52" pathLength="100" style="stroke-dashoffset:0"/></svg><b id="holdT">${px.secs||0}</b></div></div>
       <h3>${esc(it.name)}</h3>${sideTxt?'<div class="gside '+(sideNow==='RIGHT'?'r':'l')+'">'+esc(sideTxt)+'</div>':''}<div class="grx">${esc(it.rx)}${px.note?' · '+esc(px.note):''}</div>
       ${HS.CUES&&HS.CUES[it.fig]?'<div class="gcue">'+esc(HS.CUES[it.fig])+'</div>':''}
+      ${U.vid(HS.videoOf(it),it.name,HS.formBy(it.fig))}
       ${nextSide&&g.set===total-1?'<div class="gcue">'+nextSide+'</div>':''}
       <div class="gsets">${Array.from({length:total},(_,i)=>`<i class="${i<g.set?'on':''}"></i>`).join('')}</div>
 </div>`,

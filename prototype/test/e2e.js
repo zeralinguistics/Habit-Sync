@@ -75,8 +75,17 @@ const pin = (iso) => {
   await pg.click('#undoBar button'); await pg.waitForTimeout(300);
   ok((await S(pg)).days[TODAY].water === 250, 'water: the Undo bar takes 250 ml back');
   await pg.click('.dk-plus'); await pg.waitForTimeout(500); ok(await pg.evaluate(() => !document.querySelector('#sheet').classList.contains('on')), 'the same plus, now a cross, closes it');
-  await pg.evaluate(() => { HS.ui.act.poke(); }); await pg.waitForTimeout(200);
-  ok(await pg.evaluate(() => document.querySelector('#bubble').textContent.length > 10), 'poking the hunter makes him talk');
+  await pg.waitForTimeout(400); await pg.click('.td-hero'); await pg.waitForTimeout(600);
+  ok(await pg.evaluate(() => HS.ui.tab === 'armory' && !!document.querySelector('.hn') && document.querySelector('#dock [data-a="tab:home"]').getAttribute('aria-selected') === 'true'), 'tapping the hunter on Today opens the hunter, with no tab of its own');
+  await pg.click('.hn-hero'); await pg.waitForSelector('#qt blockquote', { timeout: 20000 }); await pg.waitForTimeout(900);
+  const QT = await pg.evaluate(() => ({ on: !!document.querySelector('#qt'), w: document.querySelector('#qt blockquote').textContent, by: document.querySelector('#qt cite').textContent, id: HS.E.S().quote.id, cv: document.querySelector('#qt canvas').width > 300 }));
+  const Q0 = await pg.evaluate(id => HS.QUOTES.find(q => q.id === id), QT.id); ok(QT.on && QT.w === Q0.t && QT.by === Q0.by && QT.cv, 'tapping him there opens the quote scene with the quote of the day ' + JSON.stringify(QT));
+  const lit = await pg.evaluate(() => { const c = document.querySelector('#qt canvas'), d = c.getContext('2d').getImageData(0, Math.round(c.height * .45), c.width, Math.round(c.height * .4)).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] > 90) n++; return n / (d.length / 16); }); ok(lit > .04, 'the figure is really drawn (' + (lit * 100).toFixed(0) + '% of the middle)');
+  await pg.click('#qt .qt-n'); await pg.waitForTimeout(900); ok(await pg.evaluate(w => document.querySelector('#qt blockquote').textContent !== w, QT.w), 'Next brings another one');
+  await pg.click('#qt [data-a="qtFav"]'); ok(await pg.evaluate(() => HS.E.S().quote.fav.length === 1 && document.querySelector('#qt [data-a="qtFav"]').getAttribute('aria-pressed') === 'true'), 'the heart keeps it');
+  const PIC = await pg.evaluate(async () => { const c = await HS.ui.quotePicture(HS.QUOTES.find(q => q.id === 'doubts')); return [c.width, c.height, c.toDataURL('image/jpeg', .8).length > 60000].join(); }); ok(PIC === '1080,1920,true', 'the picture to share is a full phone screen (' + PIC + ')');
+  await pg.goBack(); await pg.waitForTimeout(500); ok(await pg.evaluate(() => !document.querySelector('#qt') && HS.ui.tab === 'armory'), 'Back closes the scene and stays with the hunter');
+  await pg.goBack(); await pg.waitForTimeout(500); ok(await pg.evaluate(() => HS.ui.tab === 'home'), 'and Back again is Today');
 
   /* ---------- weigh-in with sleep ---------- */
   await pg.click('.dk-plus'); await pg.waitForTimeout(500); await pg.click('#ad_check'); await pg.waitForTimeout(500);
@@ -190,7 +199,7 @@ const pin = (iso) => {
     const fr = await mk(); await fr.goto(url); await fr.waitForTimeout(700);
     await fr.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.clearCele(); HS.ui.tab = 'armory'; HS.ui.render(true); }); await fr.waitForTimeout(600);
     const FH = await fr.evaluate(() => ({ lv: !!document.querySelector('.hn-lh'), stats: document.querySelectorAll('.hn-st').length, txt: document.querySelector('#screen').textContent }));
-    ok(FH.lv && FH.stats === 4 && /D at level 6/.test(FH.txt) && fr.errs.length === 0, 'a fresh install shows the Hunter tab without errors ' + JSON.stringify(fr.errs));
+    ok(FH.lv && FH.stats === 4 && /D at level 6/.test(FH.txt) && fr.errs.length === 0, 'a fresh install shows the Hunter page without errors ' + JSON.stringify(fr.errs));
     await fr.context().close();
   }
   await pg.evaluate(() => HS.ui.act.tab('armory')); await pg.waitForTimeout(800);
@@ -307,6 +316,16 @@ const pin = (iso) => {
   await pg.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.set_('backup'); }); await pg.waitForTimeout(500);
 
   /* ---------- the data vault ---------- */
+  ok(await pg.evaluate(() => document.querySelector('#shT').textContent === 'Save my data' && /In the app/.test(document.querySelector('.sv').textContent) && /Outside this phone/.test(document.querySelector('.sv').textContent)), 'Save my data says where the log is');
+  const AS = await pg.evaluate(async () => {   /* the daily file, on a phone that is played here */
+    const disk = {}, cap = window.Capacitor, E = HS.E, f = { checkPermissions: async () => ({ publicStorage: 'granted' }), writeFile: async o => { disk[o.directory + '/' + o.path] = o.data; return { uri: 'x' }; }, readFile: async o => ({ data: disk[o.directory + '/' + o.path] }), deleteFile: async o => { delete disk[o.directory + '/' + o.path]; } };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem: f } }; const r = {};
+    const a0 = await HS.autosave.run(true), k = Object.keys(disk); r.one = a0 && k.length === 1 && k[0] === 'DOCUMENTS/Habit Sync/habit-sync-' + E.dkey() + '.json'; r.same = disk[k[0]] === E.backupText() || JSON.parse(disk[k[0]]).state.aura === E.S().aura; r.fresh = HS.autosave.fresh();
+    const a = E.S().autoSave; a.files = Array.from({ length: 9 }, (_, i) => 'habit-sync-2026-09-0' + (i + 1) + '.json'); a.files.forEach(n => { disk['DOCUMENTS/Habit Sync/' + n] = 'old'; }); await HS.autosave.run(true); r.kept = Object.keys(disk).length;
+    f.readFile = async () => ({ data: 'cut off' }); a.at = 0; r.bad = await HS.autosave.run(true) === false && a.err > 0 && a.at === 0;
+    f.readFile = async o => ({ data: disk[o.directory + '/' + o.path] }); f.checkPermissions = async () => ({ publicStorage: 'prompt' }); r.asked = await HS.autosave.run(true) === false; HS.autosave.no = false;
+    window.Capacitor = cap; E.S().autoSave = E.blank().autoSave; E.save(); return r; });
+  ok(AS.one && AS.same && AS.fresh && AS.kept === 7 && AS.bad && AS.asked, 'a copy of the log is written to the phone, read back, the last seven are kept, a damaged copy is not called saved ' + JSON.stringify(AS));
   const backup = await pg.evaluate(() => HS.E.backupText());
   ok(/"app":"habit-sync"/.test(backup) && backup.length > 500, 'backup text is produced (' + backup.length + ' bytes)');
   const before = await S(pg);
@@ -439,17 +458,17 @@ const pin = (iso) => {
     const slots = [...new Set(all().map(n => n.extra.slot))].sort();
     const first = window.__chan.map(c => c.id + ':' + c.sound);
     const del0 = window.__del.slice(); window.__del.length = 0;
-    HS.E.cfg().nudgeSound = 'koto'; await HS.notify.channels(true); await HS.notify.schedule();
+    HS.E.S().nudge = { meal: 'koto', train: 'koto' }; await HS.notify.channels(true); await HS.notify.schedule();
     const k2 = {}; all().forEach(n => { k2[n.extra.slot] = n.channelId + '|' + n.sound; });
     const gym = all().filter(n => n.extra.slot === 'gym');
     return { kinds, slots, first, k2, del: window.__del.slice(), del0: del0, gymDays: gym.length, ids: all().map(n => n.id), chIds: window.__chan.map(c => c.id) };
   });
   ok(['gym', 'breakfast', 'midwater', 'lunch', 'weigh', 'water', 'rehab', 'dinner'].every(x => NS.slots.includes(x)), 'breakfast, gym and morning water reminders exist beside the old ones ' + JSON.stringify(NS.slots));
-  ok(NS.kinds.lunch.startsWith('hs-system-meal|hs_system_meal.wav|mood_hungry') && NS.kinds.water.startsWith('hs-system-water|hs_system_water.wav|mood_thirsty') && NS.kinds.gym.startsWith('hs-system-train|hs_system_train.wav|mood_lift') && NS.kinds.weigh.startsWith('hs-system-day|hs_system_day.wav'), 'each reminder uses the sound channel of its kind and the picture of its mood ' + JSON.stringify(NS.kinds));
-  ok(NS.first.length === 4 && NS.first.every(x => /^hs-system-(meal|water|train|day):hs_system_/.test(x)), 'four channels are made for the chosen pack ' + JSON.stringify(NS.first));
-  ok(NS.k2.lunch === 'hs-koto-meal|hs_koto_meal.wav' && NS.k2.gym === 'hs-koto-train|hs_koto_train.wav' && NS.chIds.includes('hs-koto-day'), 'changing the pack moves every reminder to the new channels');
-  ok(NS.del0.includes('hs-nudges') && NS.del0.includes('hs-koto-meal') && !NS.del0.some(x => /^hs-system-/.test(x)), 'the old shared channel and the unused packs are removed, the chosen pack is kept ' + JSON.stringify(NS.del0.slice(0, 5)));
-  ok(NS.del.includes('hs-system-meal') && NS.del.includes('hs-taiko-day') && !NS.del.some(x => /^hs-koto-/.test(x)), 'after changing the pack the old pack\'s channels go and the new pack\'s stay ' + JSON.stringify(NS.del.slice(0, 5)));
+  ok(NS.kinds.lunch.startsWith('hs-own-meal|hs_own_meal.wav|mood_hungry') && NS.kinds.water.startsWith('hs-own-water|hs_own_water.wav|mood_thirsty') && NS.kinds.gym.startsWith('hs-own-train|hs_own_train.wav|mood_lift') && NS.kinds.rehab.startsWith('hs-own-rehab|hs_own_rehab.wav') && NS.kinds.weigh.startsWith('hs-own-day|hs_own_day.wav'), 'food, water, training, rehab and the day each have a sound of their own, and the picture of their mood ' + JSON.stringify(NS.kinds));
+  ok(NS.first.length === 6 && NS.first.every(x => /^hs-own-(meal|water|train|rehab|sleep|day):hs_own_/.test(x)), 'one channel for each of the six kinds ' + JSON.stringify(NS.first));
+  ok(NS.k2.lunch === 'hs-koto-meal|hs_koto_meal.wav' && NS.k2.gym === 'hs-koto-train|hs_koto_train.wav' && NS.k2.water === 'hs-own-water|hs_own_water.wav' && NS.k2.rehab === 'hs-own-rehab|hs_own_rehab.wav', 'another sound for two kinds moves those reminders, the others keep theirs ' + JSON.stringify(NS.k2));
+  ok(NS.del0.includes('hs-nudges') && NS.del0.includes('hs-system-meal') && !NS.del0.some(x => /^hs-own-/.test(x)), 'the channels of older versions are removed, the ones in use are kept ' + JSON.stringify(NS.del0.slice(0, 5)));
+  ok(NS.del.includes('hs-own-meal') && NS.del.includes('hs-own-train') && !NS.del.includes('hs-own-water') && !NS.del.includes('hs-koto-meal'), 'after a change only the channels nobody uses any more go ' + JSON.stringify(NS.del.slice(0, 5)));
   ok(NS.gymDays <= 3 && Math.max(...NS.ids) < 1140 && new Set(NS.ids).size === NS.ids.length, 'the session reminder covers a few days, and reminder ids never collide (' + NS.gymDays + ' gym days)');
   ok(np.errs.length === 0, 'no console errors with reminders ' + JSON.stringify(np.errs));
 
@@ -593,6 +612,7 @@ const pin = (iso) => {
   await rs.evaluate(`(${seedSrc})(31)`);
   await rs.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'forge'; HS.ui.render(true); HS.ui.act.set_('backup'); }); await rs.waitForTimeout(600);
   const days0 = await rs.evaluate(() => Object.keys(HS.E.S().days).length);
+  await rs.evaluate(() => { document.querySelector('.sv-more').open = true; });
   await rs.click('#resetBtn'); await rs.waitForTimeout(60); await rs.click('#resetBtn'); await rs.waitForTimeout(200);
   ok(await rs.evaluate(() => Object.keys(HS.E.S().days).length) === days0, 'an instant double tap on Reset does nothing');
   await rs.waitForTimeout(900); await rs.click('#resetBtn'); await rs.waitForTimeout(500);
@@ -839,7 +859,7 @@ const pin = (iso) => {
     const cp2 = await mk();
     await cp2.goto(url); await cp2.waitForTimeout(700);
     await cp2.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.tab = 'forge'; HS.ui.render(true); HS.ui.act.set_('backup'); }); await cp2.waitForTimeout(500);
-    await cp2.click('[data-a="bkPaste"]'); await cp2.fill('#pasteBk', text);
+    await cp2.click('.sv-more summary'); await cp2.click('[data-a="bkPaste"]'); await cp2.fill('#pasteBk', text);
     await cp2.click('[data-a="bkPasteGo"]'); await cp2.waitForTimeout(150);
     ok(await cp2.evaluate(() => Object.keys(HS.E.S().days).length) < 3, 'pasting backup text needs a deliberate second tap');
     await cp2.waitForTimeout(900); await cp2.click('[data-a="bkPasteGo"]'); await cp2.waitForTimeout(500);
@@ -847,7 +867,7 @@ const pin = (iso) => {
     ok(got.days >= 20 && got.aura === srcAura && got.name === 'HUNTER', 'pasted backup text restores the whole save (' + got.days + ' days)');
     await cp2.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.act.set_('backup'); }); await cp2.waitForTimeout(600);
     const a0 = await cp2.evaluate(() => HS.E.S().aura);
-    await cp2.click('[data-a="bkPaste"]'); await cp2.fill('#pasteBk', 'not a backup'); await cp2.click('[data-a="bkPasteGo"]'); await cp2.waitForTimeout(1000); await cp2.click('[data-a="bkPasteGo"]'); await cp2.waitForTimeout(400);
+    await cp2.click('.sv-more summary'); await cp2.click('[data-a="bkPaste"]'); await cp2.fill('#pasteBk', 'not a backup'); await cp2.click('[data-a="bkPasteGo"]'); await cp2.waitForTimeout(1000); await cp2.click('[data-a="bkPasteGo"]'); await cp2.waitForTimeout(400);
     ok(await cp2.evaluate(a => /not a Habit Sync backup/i.test(document.querySelector('#sysT').textContent) && HS.E.S().aura === a, a0), 'wrong text is refused and nothing is lost');
     ok(cp1.errs.length === 0 && cp2.errs.length === 0, 'no console errors with pasted restore ' + JSON.stringify(cp1.errs.concat(cp2.errs)));
   }
@@ -1608,15 +1628,19 @@ const pin = (iso) => {
 
     /* easy to reach: its own tab in the dock */
     const DK = await v9.evaluate(() => [...document.querySelectorAll('#dock>button')].map(b => b.textContent.trim()));
-    ok(DK.join() === 'Today,Hunter,,Journey,Stats', 'the dock has Today, Hunter, the plus, Journey and Stats (' + DK.join(', ') + ')');
+    ok(DK.join() === 'Today,Health,,Journey,Stats', 'the dock has Today, Health, the plus, Journey and Stats (' + DK.join(', ') + ')');
     await v9.click('#dock [data-a="tab:stats"]'); await v9.waitForTimeout(700);
-    const SX = await v9.evaluate(() => { const sc = document.querySelector('#screen'); return { tiles: [...document.querySelectorAll('.nm-t')].map(x => x.querySelector('.nm-h b').textContent).join(), more: document.querySelectorAll('.nm-n button').length, over: sc.scrollHeight - sc.clientHeight }; });
-    ok(SX.tiles === 'Weight,Food,Protein,Nutrients,Sleep,Recovery,Strain,Steps' && SX.more === 4 && SX.over <= 1, 'Stats shows every number as a tile, and four doors below ' + JSON.stringify(SX));
-    for (const [a, t] of [['trends:sleep', 'trends'], ['trends:steps', 'trends'], ['trends:works', 'trends'], ['ahead', 'ahead'], ['energy', 'energy'], ['report', '']]) { await v9.click('.nm [data-a="' + a + '"]'); await v9.waitForTimeout(350); const ty = await v9.evaluate(() => HS.ui.sh ? HS.ui.sh.type || '?' : 'none'); ok(t ? ty === t : ty !== 'none', 'Stats: ' + a + ' opens its page (' + ty + ')'); await v9.evaluate(() => HS.ui.act.close()); await v9.waitForTimeout(350); }
-    await v9.click('.nm [data-a="health"]'); await v9.waitForTimeout(700);
-    ok(await v9.evaluate(() => document.querySelector('#dock [data-a="tab:stats"]').getAttribute('aria-selected') === 'true'), 'the nutrients belong to Stats in the dock');
-    await v9.goBack(); await v9.waitForTimeout(500); ok(await v9.evaluate(() => HS.ui.tab === 'stats'), 'Back from the nutrients returns to Stats');
-    await v9.click('.nm [data-a="health"]'); await v9.waitForTimeout(700);
+    const SX = await v9.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: [...document.querySelectorAll('.vr')].map(x => x.querySelector('b').firstChild.textContent).join(), say: [...document.querySelectorAll('.vr small')].every(x => x.textContent.length > 6), nums: [...document.querySelectorAll('.vr em')].filter(x => /\d/.test(x.textContent)).length, first: (document.querySelector('.vt b') || {}).textContent, more: document.querySelectorAll('.vn button').length, over: sc.scrollHeight - sc.clientHeight }; });
+    ok(SX.rows === 'Weight,Food,Protein,Water,Sleep,Training,Steps' && SX.say && SX.nums >= 5 && SX.first.length > 8 && SX.more === 4 && SX.over <= 1, 'Stats says how each number is going, with the number beside it, and what to do first ' + JSON.stringify(SX));
+    const SQ = await v9.evaluate(() => { const E = HS.E, n = id => document.querySelector('.vr[data-a="stat:' + id + '"] em').textContent.replace(/[^\d.:]/g, ''); return ['protein', 'steps'].every(id => { const a = E.trendOf(id, 28).avg; return a == null ? n(id) === '' : +n(id) === Math.round(a); }) && JSON.stringify(E.weekReport()).length > 20; }); ok(SQ, 'the number in a line is the average of its own page');
+    for (const [a, t] of [['stat:sleep', 'trends'], ['stat:steps', 'trends'], ['stat:training', 'trends'], ['trends:works', 'trends'], ['ahead', 'ahead'], ['coach', 'coach'], ['report', '']]) { await v9.click('.vs [data-a="' + a + '"]'); await v9.waitForTimeout(350); const ty = await v9.evaluate(() => HS.ui.sh ? HS.ui.sh.type || '?' : 'none'); ok(t ? ty === t : ty !== 'none', 'Stats: ' + a + ' opens its page (' + ty + ')'); await v9.evaluate(() => HS.ui.act.close()); await v9.waitForTimeout(350); }
+    await v9.click('.vr[data-a="stat:protein"]'); await v9.waitForTimeout(400);
+    ok(await v9.evaluate(() => { const v = HS.E.verdict('protein'), t = document.querySelector('#sheet').textContent; return t.includes(v.say) && t.includes(v.why) && (!v.act || t.includes(v.act.l)); }), 'its page starts with what the number says, what it is for, and what to do'); await v9.evaluate(() => HS.ui.closeSheet()); await v9.waitForTimeout(400);
+    await v9.click('.vr[data-a="stat:weight"]'); await v9.waitForTimeout(500); ok(await v9.evaluate(() => HS.ui.tab === 'path'), 'the weight line leads to the Journey');
+    await v9.click('#dock [data-a="tab:health"]'); await v9.waitForTimeout(700);
+    ok(await v9.evaluate(() => document.querySelector('#dock [data-a="tab:health"]').getAttribute('aria-selected') === 'true' && /Health/.test(document.querySelector('#screen h1').textContent)), 'Health is a tab of its own');
+    await v9.goBack(); await v9.waitForTimeout(500); ok(await v9.evaluate(() => HS.ui.tab === 'home'), 'Back from Health is Today');
+    await v9.click('#dock [data-a="tab:health"]'); await v9.waitForTimeout(700);
     const HL = await v9.evaluate(() => {
       const sc = document.querySelector('#screen'), dock = document.querySelector('#dock').getBoundingClientRect(), det = document.querySelector('.hl-d').getBoundingClientRect();
       return { rings: document.querySelectorAll('.hl-r').length, cells: document.querySelectorAll('.hl-n').length, over: sc.scrollHeight - sc.clientHeight, clear: det.bottom <= dock.top + 1, sel: document.querySelectorAll('.hl-n.sel').length, sw: document.documentElement.scrollWidth <= innerWidth };
@@ -1638,7 +1662,7 @@ const pin = (iso) => {
     await v9.click('.hl-n[data-a="hnut:fe"]'); await v9.waitForTimeout(300);
     ok(await v9.evaluate(() => /Iron/.test(document.querySelector('.hl-dh b').textContent) && /Target/.test(document.querySelector('.hl-ds').textContent)), 'tapping a nutrient opens its detail: average, today, what is left and the target');
     await v9.click('[data-a="hmode:today"]'); await v9.waitForTimeout(300);
-    ok(await v9.evaluate(() => /today so far/.test(document.querySelector('.hl-top small').textContent) && document.querySelector('.hl-seg [aria-pressed="true"]').dataset.a === 'hmode:today'), 'the Today switch shows today so far');
+    ok(await v9.evaluate(() => /so far today/.test(document.querySelector('.hl-top small').textContent) && document.querySelector('.hl-seg [aria-pressed="true"]').dataset.a === 'hmode:today'), 'the Today switch shows today so far');
     await v9.click('[data-a="hmode:week"]'); await v9.waitForTimeout(200);
     const sp0 = await v9.evaluate(() => HS.E.suppTaken('d3k2'));
     await v9.click('.hl-sp [data-a="hsupp:d3k2"]'); await v9.waitForTimeout(300);
@@ -1844,17 +1868,17 @@ const pin = (iso) => {
     await w.setViewportSize({ width: 320, height: 568 }); await w.waitForTimeout(300); await brandFit('Your icon');
     await w.setViewportSize({ width: 360, height: 640 }); await w.waitForTimeout(300);
     await w.evaluate(() => { HS.ui.closeSheet(); HS.ui.act.nudgeSound(); }); await w.waitForTimeout(500);
-    ok(await w.evaluate(() => document.querySelectorAll('.ns-o').length === 5 && document.querySelectorAll('.ns-kinds button').length === 4 && document.querySelector('.ns-o.sel b').textContent === 'System'), 'Nudge sound lists five sounds, System chosen, and four kinds to hear');
+    ok(await w.evaluate(() => document.querySelectorAll('.nk').length === 6 && document.querySelectorAll('.nk-all button').length === 6 && [...document.querySelectorAll('.nk-c')].every(b => b.textContent === 'Signature')), 'Nudge sounds has a row for food, water, training, rehab, bedtime and the day, each with its own sound');
     await brandFit('Nudge sound');
-    await w.click('[data-a="nsPick:koto"]'); await w.waitForTimeout(300);
-    ok(await w.evaluate(() => HS.E.cfg().nudgeSound === 'koto' && document.querySelector('.ns-o.sel b').textContent === 'Koto'), 'choosing a sound saves it');
-    ok(await w.evaluate(() => { try { HS.ui.act.nsKind('water'); HS.ui.act.nsPlay('blade'); } catch (e) { return false; } return document.querySelector('.ns-kinds .on').textContent === 'Water' && HS.E.cfg().nudgeSound === 'koto'; }), 'hearing a kind or another sound never changes the choice');
-    ok(await w.evaluate(() => !/estimate|approximate|accura|disclaim|may not|might|not medical/i.test(document.querySelector('#sheet').textContent)), 'Nudge sound carries no caveat words');
-    await w.setViewportSize({ width: 320, height: 568 }); await w.waitForTimeout(300); await brandFit('Nudge sound');
-    await w.setViewportSize({ width: 360, height: 640 }); await w.waitForTimeout(300);
-    await w.evaluate(() => { HS.E.cfg().nudgeSound = 'system'; HS.E.save(); HS.ui.closeSheet(); });
+    await w.click('[data-a="nsKind:water"]'); await w.waitForTimeout(300); await w.click('[data-a="nsPick:koto"]'); await w.waitForTimeout(300);
+    ok(await w.evaluate(() => HS.E.S().nudge.water === 'koto' && HS.notify.packOf('meal') === 'own' && document.querySelector('.nk.on .nk-c').textContent === 'Koto' && HS.notify.soundName() === 'My mix'), 'one kind can have another sound, the rest keep theirs');
+    ok(await w.evaluate(() => { const a = JSON.stringify(HS.E.S().nudge); try { HS.ui.act.nsPlay('meal', document.querySelector('.nk-p')); } catch (e) { return false; } return JSON.stringify(HS.E.S().nudge) === a; }), 'hearing a sound never changes the choice');
+    await w.click('[data-a="nsAll:taiko"]'); await w.waitForTimeout(300); ok(await w.evaluate(() => HS.chimes.CATS.every(c => HS.notify.packOf(c.id) === 'taiko')), 'one tap gives everything the same set');
+    ok(await w.evaluate(() => !/estimate|approximate|accura|disclaim|may not|might|not medical/i.test(document.querySelector('#sheet').textContent)), 'Nudge sounds carries no caveat words');
+    await w.evaluate(() => { HS.E.S().nudge = {}; HS.E.save(); HS.ui.act.nudgeSound(); }); await w.setViewportSize({ width: 320, height: 568 }); await w.waitForTimeout(300); await brandFit('Nudge sound');
+    await w.setViewportSize({ width: 360, height: 640 }); await w.waitForTimeout(300); await w.evaluate(() => HS.ui.closeSheet());
     await w.evaluate(() => { HS.ui.act.more(); }); await w.waitForTimeout(400);
-    ok(await w.evaluate(() => !!document.querySelector('#sheet [data-a="iconSheet"]') && !!document.querySelector('#sheet [data-a="nudgeSound"]')), 'More links to Your icon and Nudge sound');
+    ok(await w.evaluate(() => { const on = HS.E.S().quote.on; document.querySelector('#sheet [data-a="quoteSw"]').click(); const r = HS.E.S().quote.on === !on; document.querySelector('#sheet [data-a="quoteSw"]').click(); return r && !!document.querySelector('#sheet [data-a="nudgeSound"]'); }), 'More has the nudge sounds and the switch of the morning quote');
     await brandFit('More');
     await w.evaluate(() => HS.ui.closeSheet()); await w.waitForTimeout(200);
     /* safety: a red pain check turns recovery to rehab only */
@@ -1880,9 +1904,9 @@ const pin = (iso) => {
     /* the water chip and the dock dots */
     ok(await w.evaluate(() => { HS.ui.act.plus(); const lv = () => document.querySelector('#ad_water .ad-w i').style.transform, a = lv(), w0 = HS.E.day().water || 0; document.querySelector('#ad_water').click(); return lv() !== a && (HS.E.day().water || 0) === w0 + 250; }), 'the water tile fills with every tap');
     await w.evaluate(() => { HS.E.S().newItems = [HS.ITEMS[3].id]; HS.ui.closeSheet(); HS.ui.render(); }); await w.waitForTimeout(300);
-    ok(await w.evaluate(() => { const b = document.querySelector('#dkdots .dkd[data-a="dkdot:armory"]'); return !!b && b.getBoundingClientRect().width >= 24; }), 'a dot on the dock is a real button');
-    await w.click('#dkdots .dkd[data-a="dkdot:armory"]'); await w.waitForTimeout(600);
-    ok(await w.evaluate(() => HS.ui.tab === 'armory' && document.querySelector('#shT').textContent === 'Gear'), 'tapping the Hunter dot opens the new gear');
+    ok(await w.evaluate(() => !!document.querySelector('.td-new') && !document.querySelector('#dkdots [data-a="dkdot:armory"]')), 'new gear is said beside the hunter');
+    await w.click('.td-hero'); await w.waitForTimeout(700);
+    ok(await w.evaluate(() => HS.ui.tab === 'armory' && document.querySelector('#shT').textContent === 'Gear'), 'tapping the hunter opens the new gear');
     await fits('gear');
     await w.evaluate(() => HS.ui.closeSheet());
     /* reminders: a title, a short line, the right icon, and each opens its screen */

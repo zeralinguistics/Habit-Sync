@@ -31,23 +31,30 @@ function strictTxt(s){return s==='chill'?'Skipping a session costs 30 XP. No fat
 function roastTxt(r){return r==='off'?'No teasing. Only encouragement.':r==='savage'?'Savage: sharper lines when you skip.':'Playful: light teasing when you skip.'}
 
 /* ---------------- data vault ---------------- */
+const ago=t=>{if(!t)return'never';const n=E.daysBetween(E.dkey(new Date(t)),E.dkey());return n<=0?'today':n===1?'yesterday':n+' days ago'};
+/* saving, said plainly: where the log is, that today's copy is there, one button for a copy that survives a lost phone, one to bring a copy back */
 function vaultHtml(){
-  const info=E.dataInfo(),P=HS.pwa||{},kb=(info.bytes/1024).toFixed(0);
-  const age=info.backupAgeDays;
-  const bk=info.lastBackup?(age===0?'today':age===1?'yesterday':age+' days ago'):'never';
-  const due=E.backupDue();
-  return `<div class="vault ${due?'due':''}"><div><span>DAYS STORED</span><b>${info.days}</b></div><div><span>SIZE</span><b>${kb} KB</b></div><div><span>LAST BACKUP</span><b>${bk}</b></div></div>
-   ${due?'<div class="warn" style="margin-top:10px">Save a backup file. Your data lives only on this phone.</div>':''}
-   <div class="stack2"><button class="btn good" data-a="bkSave">${IC.down.replace('<svg','<svg class="bi"')}Save a backup file</button>
-    <button class="btn ghost" data-a="bkCopy">Copy backup text</button>
-    <label class="btn ghost filebtn">Restore from a backup file<input type="file" accept=".json,application/json,text/plain" id="restoreFile" hidden></label>
-    <button class="btn ghost" data-a="bkPaste">Restore from pasted text</button>
-    <button class="btn ghost" data-a="bkAuto">Restore yesterday’s automatic copy</button>
+  const info=E.dataInfo(),P=HS.pwa||{},a=E.S().autoSave,V=HS.autosave,nat=!!(HS.native&&HS.native.native()),ok=!!V&&V.fresh(),old=nat&&V&&V.no;
+  const line=(st,t,s,btn)=>`<div class="sv-r ${st}"><i>${st==='ok'?IC.check:''}</i><div><b>${t}</b><span>${s}</span></div>${btn||''}</div>`;
+  const bk=info.lastBackup?ago(info.lastBackup):'never',due=E.backupDue();
+  return `<div class="sv">
+   ${line('ok','In the app',info.days+' days, saved the moment you tap')}
+   ${nat&&!old?line(ok?'ok':a.on?'':'off','In your phone\u2019s files',a.on?(ok?ago(a.at).replace(/^./,c=>c.toUpperCase())+', '+V.where:'Every day by itself, '+(V?V.where:'')):'Off',`<button class="sv-sw" role="switch" data-a="autoSw" aria-checked="${a.on}" aria-label="Save a copy every day"><i></i></button>`):''}
+   ${line(due?'due':info.lastBackup?'ok':'','Outside this phone',info.lastBackup?'Copied '+bk:'Not yet. This one survives a lost phone')}</div>
+   <div class="stack2"><button class="btn good" data-a="bkSave">${nat?'Save to Drive or WhatsApp':'Save a backup file'}</button>
+    <label class="btn ghost filebtn">Bring back a saved file<input type="file" accept=".json,application/json,text/plain" id="restoreFile" hidden></label>
     ${E.undoInfo()?'<button class="btn ghost" data-a="undo">Undo last reset or restore \u00B7 '+E.undoInfo().days+' days</button>':''}</div>
+   <details class="sv-more"><summary>Other ways</summary><div class="stack2"><button class="btn ghost" data-a="bkCopy">Copy as text</button>
+    <button class="btn ghost" data-a="bkPaste">Restore from pasted text</button>
+    <button class="btn ghost" data-a="bkAuto">Restore yesterday\u2019s automatic copy</button>
+    <button class="btn bad" data-a="reset" id="resetBtn">Reset everything</button></div></details>
    ${P.deferred?'<div class="stack2"><button class="btn vio" data-a="install">Install on this phone</button></div>':''}
    <div id="exWrap"></div>`;
 }
-E.backupDue=function(){const i=E.dataInfo();return i.days>=7&&(i.backupAgeDays==null||i.backupAgeDays>=21)};
+A.autoSw=async function(){const a=E.S().autoSave;a.on=!a.on;E.persist();F.play('pick');refreshSet();if(a.on){await HS.autosave.run(true);if(U.sh&&U.sh.type==='set')refreshSet()}};
+/* with a copy written to the phone every day, a copy elsewhere is asked for once a month */
+E.backupDue=function(){const i=E.dataInfo(),n=HS.autosave&&HS.autosave.fresh()?30:21;return i.days>=7&&(i.backupAgeDays==null||i.backupAgeDays>=n)};
+A.quoteSw=function(){const q=E.S().quote;q.on=!q.on;E.save();F.play('pick');A.more()};
 E.on('pwa',()=>{if(U.tab==='forge'&&!U.sh)U.views.forge()});
 
 
@@ -85,7 +92,7 @@ const SECS={
     return `<label class="fr"><span>Daily nudges</span>${seg('remind',[[1,'On'],[0,'Off']],rm.on?1:0)}</label>
       ${rm.on?`<label class="fr"><span>Follow my routine</span>${seg('remindSmart',[[1,'On'],[0,'Off']],HS.notify.smart()?1:0)}</label>
       <div class="rmg">${['weigh','breakfast','midwater','lunch','water','gym','rehab','dinner','spark','clear'].map(k=>`<label><span>${{weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Water AM',lunch:'Lunch',water:'Water PM',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak',clear:'Wrap-up'}[k]}</span><input type="time" data-rm="${k}" value="${esc(HS.notify.timeOf(k).t)}" class="${HS.notify.timeOf(k).src==='usual'?'us':''}" aria-label="${esc({weigh:'Weigh-in',breakfast:'Breakfast',midwater:'Morning water',lunch:'Lunch',water:'Afternoon water',gym:'Gym',rehab:'Rehab',dinner:'Dinner',spark:'Streak at risk',clear:'Evening wrap-up'}[k])}"></label>`).join('')}
-        <button class="rmt" data-a="nudgeSound"><span>Sound</span><b>${esc(HS.chimes.PACKS[E.cfg().nudgeSound]?HS.chimes.PACKS[E.cfg().nudgeSound].name:'System')}</b></button>
+        <button class="rmt" data-a="nudgeSound"><span>Sound</span><b>${esc(HS.notify.soundName())}</b></button>
         <button class="rmt" data-a="iconSheet"><span>Icon</span><b>${esc(E.MOOD_INFO[E.mood().key].name)}</b></button></div>`:''}`}},
   widgets:{t:'Home-screen widgets',html:()=>{const W=HS.widget,nat=W&&W.available();
     /* your own widgets, moving as they do on the home screen (played once the sheet is open) */
@@ -96,7 +103,7 @@ const SECS={
   menu:{t:'Mess menu',html:()=>{const di=E.di(),d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);
     return `<div class="mm-days" role="group" aria-label="Day">${DAYN.map((n,i)=>`<button data-a="menuday:${i}" class="${i===di?'today':''}" aria-pressed="${d===i}">${n.slice(0,3)}</button>`).join('')}</div>
       ${['breakfast','lunch','dinner'].map(k=>`<div class="mm-m"><b>${cap(k)}</b><p>${mm[k].map(n=>esc(n.split('|').join(' or '))).join(' · ')}</p></div>`).join('')}`}},
-  backup:{t:'Backup and data',html:()=>`<div id="vaultWrap">${vaultHtml()}<div class="stack2"><button class="btn bad" data-a="reset" id="resetBtn">Reset everything</button></div></div>`}
+  backup:{t:'Save my data',html:()=>`<div id="vaultWrap">${vaultHtml()}</div>`}
 };
 function renderSetting(sec){
   const s=SECS[sec];if(!s)return;
@@ -120,12 +127,12 @@ U.views.forge=function(){
   if(U.update)h+=`<a class="st-up lnk" target="_blank" rel="noopener" href="${esc(U.update.url)}"><span>Update ready: download build ${U.update.latest} (you have ${HS.BUILD})</span><i class="chev">${IC.chev}</i></a>`;
   h+=`<div class="st-top rise" style="--i:0"><button class="st-back" data-a="tab:home" aria-label="Back to Today">${IC.chev}</button><button class="st-head" data-a="set_:profile"><b>${esc(c.name||'PLAYER')}<i class="chev">${IC.chev}</i></b><span>Level ${L.L} · rank ${L.rank} · ${S.startW.toFixed(1)} → ${c.goalW.toFixed(1)} kg</span></button></div>
   <div class="mn-list rise" style="--i:1">
+    ${row('set_:backup','Save my data',due?'Copy to Drive':HS.autosave&&HS.autosave.fresh()?'Saved '+ago(S.autoSave.at):E.dataInfo().days+' days',due?'!':'')}
     ${row('set_:targets','Daily targets',fmt(c.kcal)+' kcal · '+c.protein+' g')}
     ${row('set_:routine','Training routine','Push · Pull · Legs')}
     ${row('set_:remind','Reminders',S.remind.on?'On':'Off')}
     ${row('set_:samsung','Samsung Health',hs.on?'Connected':'Off')}
     ${row('set_:look','Look and sound',(c.theme==='auto'?'My realm':'Fixed')+' · '+(c.sound?'sound on':'sound off'))}
-    ${row('set_:backup','Backup and data',due?'Back up now':E.dataInfo().days+' days',due?'!':'')}
     ${row('more','More','Rules, menu, widgets')}
   </div>
   <div class="st-foot rise" style="--i:2">Habit Sync ${HS.VERSION||''}${HS.BUILD?' · build '+HS.BUILD:''}</div></section>`;
@@ -143,8 +150,8 @@ A.more=function(){
     ${row('set_:menu','Mess menu',HS.MENU_MONTH||'')}
     ${row('foodLink','Food from another app',E.S().foodLink.on?E.S().foodLink.label||'On':'Off')}
     ${row('set_:widgets','Home-screen widgets','3')}
-    ${row('iconSheet','Your icon',E.MOOD_INFO[E.mood().key].name)}
-    ${row('nudgeSound','Nudge sound',HS.chimes.PACKS[c.nudgeSound]?HS.chimes.PACKS[c.nudgeSound].name:'System')}
+    ${row('nudgeSound','Nudge sounds',HS.notify.soundName())}
+    ${row('quoteSw','Quote every morning',E.S().quote.on?'On':'Off')}
     ${row('help','How the game works','')}</div>`,'<button class="btn ghost" data-a="close">Close</button>');
 };
 
@@ -160,9 +167,9 @@ A.help=function(){
     sec('Plates and stars','Every finished plate gets up to three stars: one for logging it, one for 25 g of protein or more, one for balance (a veg side, no sugar, not more than half your day\u2019s calories). Stars pay XP. Sugar and outside food cost a little XP, on purpose.')+
     sec('Streaks','A lit day adds to your streak. You can miss two days in any seven and the streak keeps going; the third ends it. Pain days and your rest day are protected. Streaks pay milestone rewards at 3, 7, 14, 30 and 60 days.')+
     sec('Gates, bosses and realms','You are going from '+S.startW+' kg to '+c.goalW+' kg in '+pl.gates.length+' gates of '+c.gateStep+' kg of <i>trend</i>. Every fourth kilo is a <b>boss gate</b>: it opens a new realm that changes the colours, backdrop and weather of the whole app, unlocks gear, lowers your daily calories a little, and starts a <b>camp week</b> at maintenance so you recover before the next push.')+
-    sec('Gear','Gear is never bought. It unlocks when you do the work, and the closest unlock is always shown on the Hunter tab. Wear whatever you have earned.')+
+    sec('Gear','Gear is never bought. It unlocks when you do the work, and the closest unlock is always shown on your hunter\u2019s page: tap the hunter on Today. Wear whatever you have earned.')+
     sec('Rehab','Rehab comes from your physio\u2019s list, spread over the training cycle. The guided session shows one move at a time with a moving outline and a hold timer. Your pain check-in sets a traffic light: green carries on, amber holds the strength work back, red keeps it gentle and tells you to message your physio.')+
-    sec('Your data','Everything is stored on this phone only. Save a backup file now and then from Backup and data in Settings. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart==null?3:c.dayStart)+' am, so a meal logged after midnight still counts for yesterday.'),
+    sec('Your data','Everything is stored on this phone, and a copy goes to your files every day. Save my data in Settings also puts a copy on Drive. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart==null?3:c.dayStart)+' am, so a meal logged after midnight still counts for yesterday.'),
     '<button class="btn" data-a="close">Got it</button>');
 };
 
@@ -244,7 +251,7 @@ function armed(el,label,again){
 }
 A.bkAuto=function(b,el){
   if(!armed(el,'Restore yesterday’s automatic copy','Tap again to replace everything with the automatic copy'))return;
-  try{const n=E.restoreAuto();U.sys('Restored '+n+' days from the automatic copy. You can undo this in Backup and data.','good');U.tab='home';U.render(true)}catch(err){U.sys(err.message,'bad')}
+  try{const n=E.restoreAuto();U.sys('Restored '+n+' days from the automatic copy. You can undo this in Save my data.','good');U.tab='home';U.render(true)}catch(err){U.sys(err.message,'bad')}
 };
 A.bkPaste=function(){
   $('#exWrap').innerHTML='<div class="small">Paste the backup text here, then restore. It replaces what is on this phone, and you can undo it.</div><textarea class="ta" id="pasteBk" aria-label="Backup text to restore" placeholder="Paste the backup text"></textarea><div class="stack2"><button class="btn ghost" data-a="bkPasteGo">Restore from this text</button></div>';
@@ -253,7 +260,7 @@ A.bkPaste=function(){
 A.bkPasteGo=function(v,el){
   const t=($('#pasteBk')||{}).value;if(!t||!t.trim()){U.sys('Paste the backup text first.','bad');return}
   if(!armed(el,'Restore from this text','Tap again to replace everything with this text'))return;
-  try{const n=E.importText(t.trim());U.sys('Restored '+n+' days from the pasted text. You can undo this in Backup and data.','good');U.tab='home';U.render(true)}
+  try{const n=E.importText(t.trim());U.sys('Restored '+n+' days from the pasted text. You can undo this in Save my data.','good');U.tab='home';U.render(true)}
   catch(err){U.sys(err.message,'bad')}
 };
 A.undo=function(b,el){
@@ -262,7 +269,7 @@ A.undo=function(b,el){
 };
 A.reset=function(v,b){
   if(!armed(b,'Reset everything','Tap again to erase everything'))return;
-  E.reset();U.tab='home';F.applyTheme();U.render(true);U.sys('Everything cleared. You can undo this in Backup and data.','');
+  E.reset();U.tab='home';F.applyTheme();U.render(true);U.sys('Everything cleared. You can undo this in Save my data.','');
   setTimeout(()=>{if(!E.S().welcomed&&!U.sh)U.welcome()},400);   /* a fresh start begins with the welcome, as on a new phone */
 };
 document.addEventListener('input',e=>{

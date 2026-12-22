@@ -28,7 +28,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},nudge:{},autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
 /* bring any saved state up to the current schema without losing anything */
 const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -82,6 +82,10 @@ function migrate(p){
     st.v=SCHEMA;
   }
   ['equip','stats','counters','health','remind','rehab','pass','cycle','shield'].forEach(k=>{st[k]=Object.assign({},d[k],st[k])});
+  {const q=st.quote&&typeof st.quote==='object'&&!Array.isArray(st.quote)?st.quote:{};st.quote={on:q.on!==false,day:typeof q.day==='string'?q.day:'',dk:typeof q.dk==='string'?q.dk:'',id:typeof q.id==='string'?q.id:'',seen:Array.isArray(q.seen)?q.seen.filter(x=>typeof x==='string').slice(-30):[],fav:Array.isArray(q.fav)?q.fav.filter(x=>typeof x==='string').slice(0,200):[]}}
+  {const n=st.nudge&&typeof st.nudge==='object'&&!Array.isArray(st.nudge)?st.nudge:{};st.nudge={};Object.keys(n).forEach(k=>{if(/^[a-z]+$/.test(k)&&['own','system','koto','taiko','blade','spark'].indexOf(n[k])>=0)st.nudge[k]=n[k]})}   /* the sound of each kind of reminder (0.15) */
+  st.autoSave=Object.assign({},d.autoSave,st.autoSave&&typeof st.autoSave==='object'&&!Array.isArray(st.autoSave)?st.autoSave:{});   /* the daily copy on the phone (0.15) */
+  {const a=st.autoSave;a.on=a.on!==false;a.at=a.at>0&&isFinite(a.at)?Math.min(+a.at,Date.now()):0;a.files=Array.isArray(a.files)?a.files.filter(x=>typeof x==='string'&&/^habit-sync-[\w-]+\.json$/.test(x)).slice(-7):[]}
   ['used','checked'].forEach(k=>{if(!st.shield[k]||typeof st.shield[k]!=='object')st.shield[k]={}});
   st.equip=Object.assign({},HS.EQUIP_DEFAULT,st.equip);
   /* the training cycle keeps every anchor, so correcting today's session never rewrites past days.

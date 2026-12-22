@@ -24,7 +24,7 @@ function renderList(){
   if(!p.items.length){
     U.openSheet(p.title,'<div class="mol-none"><b>Not today</b><p>Your pain check asks for rest. The daily block is enough.</p></div>','<button class="btn ghost" data-a="close">Close</button>');return;
   }
-  const row=it=>`<button class="mol-row${doneOf(it)?' ok':''}" data-a="mobOne:${it.key}" aria-label="${esc(it.name)}, ${esc(it.rx)}${doneOf(it)?', done':''}"><span class="mol-f">${HS.figSvg(it.fig,'mini')}</span><span class="mol-n"><b>${esc(it.name)}</b><small>${esc(rxSay(it))}</small></span><i>${doneOf(it)?'✓':IC.chev}</i></button>`;
+  const row=it=>`<div class="mol-w2"><button class="mol-row${doneOf(it)?' ok':''}" data-a="mobOne:${it.key}" aria-label="${esc(it.name)}, ${esc(it.rx)}${doneOf(it)?', done':''}"><span class="mol-f">${HS.figSvg(it.fig,'mini')}</span><span class="mol-n"><b>${esc(it.name)}</b><small>${esc(rxSay(it))}</small></span><i>${doneOf(it)?'✓':''}</i></button>${U.vid(HS.videoOf(it),it.name)}</div>`;
   U.openSheet(p.title,`<div class="mol"><p class="mol-s">${esc(p.sub)}<span>${p.min} min</span></p>
       <div class="mol-l">${p.items.map(row).join('')}</div>
       ${p.when==='after'?`<button class="mol-c" data-a="mobCheck"><span>${p.focus?esc(HS.MOB_AREA[p.focus])+' go first':'Find your tightest joint'}</span><em>${due?'2 min check':'Check again'}</em><i>${IC.chev}</i></button>`:''}
@@ -65,7 +65,7 @@ function draw(){
       <h3>${esc(it.name)}</h3>
       <div class="mop-m"><b id="mpN"></b><span id="mpT"></span></div>
       <p class="mop-q">${esc(it.cue)}</p>
-      <a class="mop-v" href="${esc(url(it))}" target="_blank" rel="noopener" data-a="mobWatch">${play}<span>${esc(it.by)}</span></a></div>`,
+      ${U.vid(url(it),it.name,it.by)}</div>`,
     `<div class="mop-b"><button data-a="mobPrev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M17 6l-7 6 7 6M7 6v12"/></svg></button><button class="pp" id="mpP" data-a="mobPause" aria-label="Pause">${pause}</button><button data-a="mobSkip" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M7 6l7 6-7 6M17 6v12"/></svg></button></div>`);
   $('#sheet').classList.add('mopsh');paintClock();
 }
@@ -140,7 +140,7 @@ function renderCheck(){
   const body=id==='ankle'?st('al','Left')+st('ar','Right'):id==='overhead'?yn('ov','Hands touch the wall'):yn('hl','Left thigh rests flat')+yn('hr','Right thigh rests flat');
   const ok=id==='ankle'||(id==='overhead'?v.ov!=null:v.hl!=null&&v.hr!=null);
   U.openSheet('Joint check',`<div class="moc"><div class="gseg">${CK.map((x,i)=>`<i class="${i<sh.i?'d':i===sh.i?'n':''}"></i>`).join('')}</div><div class="moc-f">${HS.figSvg(o.fig,'big')}</div><h3>${esc(o.t)}</h3><p>${esc(o.how)}</p>${body}
-      <a class="mop-v" href="https://www.youtube.com/watch?v=${o.v}" target="_blank" rel="noopener">${play}<span>Squat University</span></a></div>`,
+      ${U.vid('https://www.youtube.com/watch?v='+o.v,o.t,'Squat University')}</div>`,
     `<button class="btn" data-a="mcNext"${ok?'':' disabled'}>${sh.i<2?'Next':'See the result'}</button>`);
 }
 A.mcv=function(x){const p=x.split(':');U.sh.v[p[0]]=+p[1];F.play('tick',120);F.vib(6);U.keepScroll(renderCheck)};

@@ -1,4 +1,4 @@
-/* ui-hunter.js: the Hunter tab of version 0.9. One screen with a job: change what the hunter wears and see what to chase.
+/* ui-hunter.js: the Hunter screen. Since version 0.15 it has no tab: a tap on the hunter on Today opens it (also Settings, More). One screen with a job: change what the hunter wears and see what to chase.
    Name, title and rank badge, the hunter, the level bar, the LOADOUT (one small picture per slot, tap one to change it, the realm sits on the
    same line), the four stats on one scale in a single row (the weakest one is named with what grows it), and the two closest unlocks.
    No rank ladder and no stat cards. Nothing to scroll.
@@ -23,7 +23,7 @@ U.views.armory=function(){
   const S=E.S(),cfg=E.cfg(),L=E.lv(),R=E.rankInfo(),eq=S.equip,fat=E.fatigued();
   const title=(HS.ITEM_BY_ID[eq.title]||{}).name||'Rookie Hunter';
   const st=E.statsNorm(),fed=E.statToday(),weak=E.weakStat(),chase=E.nextUnlocks(2);
-  const owned=HS.ITEMS.filter(i=>S.owned[i.id]).length,realm=E.realm(),fresh=S.newItems;
+  const owned=HS.ITEMS.filter(i=>S.owned[i.id]).length,realm=E.realm(),fresh=S.newItems,q=E.quoteToday();
   const lvLine=L.locked?'Level locked · train to unlock it':fmt(Math.max(0,L.need-L.have))+' XP to level '+(L.L+1);
   const rankLine='Rank '+R.rank+(R.next?' · '+R.next+' at level '+R.nextLevel:' · top rank');
   const slot=s=>{
@@ -31,9 +31,9 @@ U.views.armory=function(){
     return `<button class="hn-sl" data-a="gear:${s[0]}" aria-label="${esc(s[1])}: ${esc(it?it.name:'empty')}. Tap to change."><span class="hn-sp">${it?slotThumb(it,eq):''}${isNew?'<i class="hn-new"></i>':''}</span><small>${esc(s[1]==='Companion'?'Pet':s[1])}</small></button>`;
   };
   U.paint(`<section class="hn${fat?' fat':''}">
-    <header class="hn-top rise" style="--i:0"><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
+    <header class="hn-top rise" style="--i:0"><button class="st-back" data-a="tab:home" aria-label="Back to Today">${IC.chev}</button><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
       <div class="hn-rk" role="img" aria-label="Rank ${R.rank}">${badge(R.rank)}</div></header>
-    <div class="hn-hero rise" style="--i:1">${HS.avatar.live(eq,{mood:E.mood().key==='sleep'?'tired':'idle'})}</div>
+    <button class="hn-hero rise" style="--i:1" data-a="quote" aria-label="Quote of the day: ${esc(q.t)} ${esc(q.by)}">${HS.avatar.live(eq,{mood:E.mood().key==='sleep'?'tired':'idle'})}<span class="hn-q"><q>${esc(q.t)}</q><small>${esc(q.by)}</small></span></button>
     <div class="hn-lv rise" style="--i:2"><div class="hn-lh"><b>Level ${L.L}</b><span class="${L.locked?'lk':''}">${esc(lvLine)}</span></div>
       <div class="hn-bar${L.locked?' lk':''}"><i style="width:${Math.round((L.locked?1:L.pct)*100)}%"></i></div>
       <div class="hn-rl">${esc(rankLine)}</div></div>

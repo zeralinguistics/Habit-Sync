@@ -239,7 +239,7 @@ U.reportSheet=function(){
   const gapTxt=R.gap==null?'—':fmt(Math.abs(R.gap));
   const gapUnit=R.gap==null?'':(R.gap<=0?'under':'over');
   const dn=x=>new Date(x.k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'}),best=R.best?dn(R.best):null,worst=R.worst?dn(R.worst):null;
-  const chg=R.change!=null?(Math.abs(R.change)<.05?'0.0':(R.change>0?'−':'+')+Math.abs(R.change).toFixed(1)):'—';
+  const chg=R.pace!=null?'−'+R.pace.toFixed(1):R.change!=null?(Math.abs(R.change)<.05?'0.0':(R.change>0?'−':'+')+Math.abs(R.change).toFixed(1)):'—';
   U.openSheet('Your week',
     `<div class="wr"><div class="wr-rng">${esc(rng)} · ${R.lit} of 7 days lit · ${R.streak}-day streak</div>
     <div class="wr-tk"><small>FOR NEXT WEEK</small><b>${esc(R.takeaway.h)}</b><span>${esc(R.takeaway.t)}</span></div>
@@ -251,7 +251,7 @@ U.reportSheet=function(){
     </div>
     <div class="wr-ax">${dow}</div>
     <div class="wr-l">
-      <div><span>Weight trend</span><b>${chg} kg</b><em>${R.weight.toFixed(1)} kg now</em></div>
+      <div><span>Weight</span><b>${chg} kg a week</b><em>${R.weight.toFixed(1)} kg now</em></div>
       <div><span>Protein</span>${dots(x=>x.proteinHit)}<b>${R.proteinDays}/7</b></div>
       <div><span>Water</span>${dots(x=>x.waterHit)}<b>${R.waterDays}/7</b></div>
       <div><span>Sessions</span>${dots(x=>x.workout==='done')}<b>${R.sessions}</b></div>
@@ -265,8 +265,8 @@ A.weekSleep=function(){U.closeSheetQuiet();A.dial('sleep')};
 A.weekRecovery=function(){U.closeSheetQuiet();A.dial('rec')};
 A.report=function(){F.play('nav');U.reportSheet()};
 A.shareWeek=function(){
-  const S=E.S(),r=E.report(),L=E.lv(),tr=E.trend(),n=S.cfg.name||'Hunter';
-  const t=n+' \u00B7 Level '+L.L+' (rank '+L.rank+') \u00B7 '+tr.toFixed(1)+' kg ('+(tr<=S.startW?'\u2212':'+')+Math.abs(S.startW-tr).toFixed(1)+' since the start)\nThis week: '+r.workouts+' workouts, '+r.rehab+' rehab days, protein hit '+r.protein+' days, water '+r.water+' days.\nDaily streak: '+E.sparkInfo().n+' days. Gates cleared: '+S.gates.length+' of '+E.ladder().length+'.';
+  const S=E.S(),R=E.weekReport(),L=E.lv(),tr=E.trend(),n=S.cfg.name||'Hunter';
+  const t=n+' \u00B7 Level '+L.L+' (rank '+L.rank+') \u00B7 '+tr.toFixed(1)+' kg ('+(tr<=S.startW?'\u2212':'+')+Math.abs(S.startW-tr).toFixed(1)+' since the start)\nThis week: '+R.sessions+' workouts, protein hit '+R.proteinDays+' days, water '+R.waterDays+' days.\nDaily streak: '+E.sparkInfo().n+' days. Gates cleared: '+S.gates.length+' of '+E.ladder().length+'.';
   if(navigator.share){navigator.share({title:'My week on Habit Sync',text:t}).catch(()=>{});return}
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');
 };

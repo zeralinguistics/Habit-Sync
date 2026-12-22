@@ -155,7 +155,7 @@ U.views.health=function(){
   const all7=E.healthNutrients(7),fixN=all7.filter(n=>n.kind==='min'&&(n.pt||0)<.9).sort((x,y)=>(x.pw||0)-(y.pw||0))[0]||null;
   const sel=nuts.find(n=>n.k===hNut)||(hMode==='today'&&fixN?nuts.find(n=>n.k===fixN.k):null)||nuts[0],supps=E.supps(),isFix=!!(fixN&&sel&&sel.k===fixN.k&&hMode==='today'&&!hNut);
   U.paint(`<section class="hl">
-    <header class="hl-top"><button class="hl-b" data-a="tab:stats" aria-label="Back to Stats">${IC.chev}</button><div><h1>Nutrients</h1><small>${hMode==='today'?'today so far':days?'7 days · '+days+' logged':'no meals logged yet'}</small></div>
+    <header class="hl-top"><div><h1>Health</h1><small>${hMode==='today'?'vitamins and minerals so far today':days?'vitamins and minerals, '+days+' day'+(days===1?'':'s'):'no meals logged yet'}</small></div>
       <div class="hl-seg" role="group" aria-label="Period"><button data-a="hmode:today" aria-pressed="${hMode==='today'}">Today</button><button data-a="hmode:week" aria-pressed="${hMode==='week'}">7 days</button></div></header>
     <div class="hl-rings">${areas.map(a=>ring(a,hArea===a.id)).join('')}</div>
     <div class="hl-grid">${nuts.map(n=>cell(n,hArea&&n.areas.indexOf(hArea)<0,sel&&sel.k===n.k)).join('')}</div>

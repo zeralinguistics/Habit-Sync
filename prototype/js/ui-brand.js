@@ -31,24 +31,22 @@ A.iconPin=async function(){
 
 /* ---------- Nudge sound ---------- */
 const kinds=()=>HS.chimes.CATS;
+const KIC={meal:'M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 12.500V21M17 3c-2 1.500-2.500 4-2.500 7.500H17V21',water:'M12 3.500c3.500 4 5.500 6.700 5.500 9.500a5.500 5.500 0 0 1-11 0c0-2.800 2-5.500 5.500-9.500z',train:'M3 12h2M19 12h2M6.500 7.500v9M9.500 9.500v5M14.500 9.500v5M17.500 7.500v9M9.500 12h5',rehab:'M12 5.500a2 2 0 1 0 0-.01M4 20l5-4 3-6 3 6 5 4M8 10h8',sleep:'M19 14.500A7.500 7.500 0 1 1 10 5a6 6 0 0 0 9 9.500z',day:'M12 3l2.200 6.200L20.500 12l-6.300 2.800L12 21l-2.200-6.200L3.500 12l6.300-2.800z'};
+const SAMPLE={meal:'Lunch and dinner',water:'Time to drink',train:'Your session is due',rehab:'The cooldown',sleep:'In bed on time',day:'Weigh-in and streak'};
+const WAVE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.800v12.400l10-6.200z" fill="currentColor"/></svg>';
+/* one row per kind: tap it to hear it, tap the name on the right to give it another sound */
 function nudgeSheet(){
-  const C=HS.chimes,cur=E.cfg().nudgeSound||'system',kind=(U.sh&&U.sh.type==='nudge'&&U.sh.kind)||'meal';
-  U.sh={type:'nudge',kind:kind};
-  U.openSheet('Nudge sound',`<div class="ns">
-    <div class="ns-list" role="radiogroup" aria-label="Sound">${C.ORDER.map(k=>{const p=C.PACKS[k];return `<div class="ns-o${k===cur?' sel':''}" role="radio" aria-checked="${k===cur}">
-      <button class="ns-pick" data-a="nsPick:${k}"><i></i><span><b>${esc(p.name)}</b><small>${esc(p.tag)}</small></span></button>
-      <button class="ns-play" data-a="nsPlay:${k}" aria-label="Hear ${esc(p.name)}"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button></div>`}).join('')}</div>
-    <div class="ns-kinds" role="group" aria-label="Which reminder to hear">${kinds().map(c=>`<button class="${c.id===kind?'on':''}" data-a="nsKind:${c.id}" aria-pressed="${c.id===kind}">${esc(c.name)}</button>`).join('')}</div>
-    <div class="ns-hint">Meal rises, water drips, training hits, the day climbs.</div>
-  </div>`,'<button class="btn ghost" data-a="close">Done</button>');
+  const C=HS.chimes,N=HS.notify,open=U.sh&&U.sh.type==='nudge'?U.sh.open:null,one=C.ORDER.filter(k=>C.CATS.every(c=>N.packOf(c.id)===k))[0]||'';
+  U.sh={type:'nudge',open:open};
+  const row=c=>{const p=N.packOf(c.id),on=open===c.id;return `<div class="nk${on?' on':''}" data-key="${c.id}">
+      <button class="nk-p" data-a="nsPlay:${c.id}" aria-label="Hear the ${esc(c.name)} sound"><i class="k-${c.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${KIC[c.id]}"/></svg></i><span><b>${esc(c.name)}</b><small>${esc(SAMPLE[c.id])}</small></span><u>${WAVE}</u></button>
+      <button class="nk-c" data-a="nsKind:${c.id}" aria-expanded="${on}">${esc(C.PACKS[p].name)}</button></div>${on?`<div class="nk-o" role="radiogroup" aria-label="Sound for ${esc(c.name)}">${C.ORDER.map(k=>`<button role="radio" aria-checked="${k===p}" data-a="nsPick:${k}">${esc(C.PACKS[k].name)}</button>`).join('')}</div>`:''}`};
+  U.openSheet('Nudge sounds',`<div class="ns2"><div class="nk-all" role="group" aria-label="One set for everything">${C.ORDER.map(k=>`<button data-a="nsAll:${k}" aria-pressed="${k===one}">${esc(C.PACKS[k].name)}</button>`).join('')}</div>${kinds().map(row).join('')}</div>`,'<button class="btn ghost" data-a="close">Done</button>');
 }
-A.nudgeSound=function(){F.play('nav');U.sh={type:'nudge'};nudgeSheet()};
-A.nsPlay=function(k){HS.chimes.play(k,U.sh&&U.sh.kind||'meal')};
-A.nsKind=function(c){U.sh={type:'nudge',kind:c};nudgeSheet();HS.chimes.play(E.cfg().nudgeSound||'system',c)};
-A.nsPick=function(k){
-  const c=E.cfg();c.nudgeSound=k;E.save();
-  nudgeSheet();HS.chimes.play(k,U.sh.kind);
-  /* the reminders move to the new sound's channels */
-  if(HS.notify&&HS.notify.available()&&E.S().remind.on)HS.notify.channels(true).then(()=>HS.notify.schedule());
-};
+const moved=()=>{E.save();if(HS.notify&&HS.notify.available()&&E.S().remind.on)HS.notify.channels(true).then(()=>HS.notify.schedule())};   /* the reminders move to the new sound's channels */
+A.nudgeSound=function(){F.play('nav');U.sh={type:'nudge',open:null};nudgeSheet()};
+A.nsPlay=function(c,el){HS.chimes.play(HS.notify.packOf(c),c);const u=el&&el.querySelector('u');if(u)U.play(u,[{transform:'none'},{transform:'scale(1.35)'},{transform:'none'}],420)};
+A.nsKind=function(c){U.sh.open=U.sh.open===c?null:c;F.play('tick',100);U.keepScroll(nudgeSheet)};
+A.nsPick=function(k){const c=U.sh.open;if(!c)return;E.S().nudge[c]=k;moved();U.keepScroll(nudgeSheet);HS.chimes.play(k,c)};
+A.nsAll=function(k){HS.chimes.CATS.forEach(c=>{E.S().nudge[c.id]=k});E.cfg().nudgeSound=k==='own'?'system':k;moved();U.keepScroll(nudgeSheet);HS.chimes.play(k,U.sh.open||'meal')};
 })();
