@@ -6,7 +6,7 @@
     <string name="custom_url_scheme">app.habitsync.hunter</string>
     <string name="widget_streak_desc">Your daily streak and whether today is lit</string>
     <string name="widget_week_desc">Your streak and the last seven days</string>
-    <string name="widget_steps_desc">Today\'s steps and the last seven days</string>
+    <string name="widget_steps_desc">Today\'s steps, live</string>
     <string name="widget_today_desc">Calories left, protein, water and your next move</string>
     <string name="widget_ahead_desc">Recovery, strain and sleep, and what comes next</string>
 </resources>

@@ -9,7 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** The slim steps widget: today's steps in a ring that closes at the goal, and the last seven days. It counts on while the app is closed. */
+/** The slim steps widget: today's steps in a ring that closes at the goal, and how many are left. It counts on while the app is closed. */
 public class StepsWidget extends AppWidgetProvider {
     static final String ACTION_TICK = "app.habitsync.hunter.STEPS_TICK";
 

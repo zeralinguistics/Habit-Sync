@@ -36,7 +36,7 @@ import org.json.JSONObject;
 
 /** The steps while the app is closed. They come from two places: the phone's own step counter (StepsService), at once, and Health Connect (Samsung Health,
  *  the watch), whenever it has something new. Kept is one total per date since midnight, plus how it stood through the night, so a late walk can be counted
- *  for the day before: engine-move.js has the same rule, change both together. This class also draws the ring, the number and the seven bars of the Steps
+ *  for the day before: engine-move.js has the same rule, change both together. This class also draws the ring, the number and what is left of the Steps
  *  widget (A.live in widget-art.js is the same drawing for the preview). Read-only, and nothing leaves the phone. */
 final class StepsLive {
     static final String READ = "android.permission.health.READ_STEPS", BACK = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND", MOVE = "android.permission.ACTIVITY_RECOGNITION";
@@ -341,7 +341,7 @@ final class StepsLive {
 
     /* ---------------- drawing ---------------- */
 
-    /** The ring, the number, the goal and the seven bars on a clear picture as large as the widget, or null when this scene has no places for them. */
+    /** The ring, the number, the goal and what is left of it on a clear picture as large as the widget, or null when this scene has no places for them. */
     static Bitmap draw(Context c, JSONObject scene) {
         try {
             JSONObject l = scene.optJSONObject("live");
@@ -351,33 +351,19 @@ final class StepsLive {
             b.setDensity(Math.max(1, (int) Math.round(160.0 * b.getWidth() / w)));
             Canvas k = new Canvas(b);
             k.scale((float) (b.getWidth() / w), (float) (b.getHeight() / h));
-            int goal = Math.max(1, WidgetData.sp(c).getInt(GOAL, 8000)), top = goal;
-            int[] n = new int[7];
-            for (int i = 0; i < 7; i++) {
-                n[i] = steps(c, 6 - i);
-                top = Math.max(top, n[i]);
-            }
+            int goal = Math.max(1, WidgetData.sp(c).getInt(GOAL, 8000)), now = steps(c, 0), left = goal - now;
             int c1 = Color.parseColor(l.getString("c")), c2 = Color.parseColor(l.getString("c2"));
-            ring(k, f(l, "cx"), f(l, "cy"), f(l, "r"), f(l, "lw"), Math.min(1f, n[6] / (float) goal), c1, c2);
+            ring(k, f(l, "cx"), f(l, "cy"), f(l, "r"), f(l, "lw"), Math.min(1f, now / (float) goal), c1, c2);
 
             Paint t = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
             t.setTypeface(font(c));
-            words(k, t, String.format(Locale.US, "%,d", n[6]), f(l, "nx"), f(l, "ny"), f(l, "ns"), f(l, "nw"), 0, Color.WHITE);
+            words(k, t, String.format(Locale.US, "%,d", now), f(l, "nx"), f(l, "ny"), f(l, "ns"), f(l, "nw"), 0, Color.WHITE);
             words(k, t, "OF " + String.format(Locale.US, "%,d", goal) + " STEPS", f(l, "nx"), f(l, "ly"), f(l, "ls"), f(l, "nw"), 0.06f, Color.argb(168, 214, 224, 255));
 
-            float x0 = f(l, "x0"), st = f(l, "st"), bw = f(l, "bw"), by = f(l, "by"), bh = f(l, "bh");
-            Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-            t.setTextAlign(Paint.Align.CENTER);
-            t.setLetterSpacing(0);
-            t.setTextSize(f(l, "ds"));
-            for (int i = 0; i < 7; i++) {
-                float cx = x0 + st * (i + 0.5f), y = by - Math.max(bw, bh * n[i] / top);
-                q.setShader(i == 6 && n[i] > 0 ? new LinearGradient(0, y, 0, by, c1, c2, Shader.TileMode.CLAMP) : null);
-                q.setColor(i == 6 && n[i] > 0 ? Color.WHITE : Color.argb(n[i] <= 0 ? 26 : n[i] >= goal ? 140 : 66, 255, 255, 255));
-                k.drawRoundRect(new RectF(cx - bw / 2, y, cx + bw / 2, by), bw / 2, bw / 2, q);
-                t.setColor(i == 6 ? c1 : Color.argb(140, 214, 224, 255));
-                k.drawText("SMTWTFS".substring(day(c, 6 - i).get(Calendar.DAY_OF_WEEK) - 1, day(c, 6 - i).get(Calendar.DAY_OF_WEEK)), cx, f(l, "dy"), t);
-            }
+            // on the right what is left of today, and past the goal what came on top
+            t.setTextAlign(Paint.Align.RIGHT);
+            words(k, t, String.format(Locale.US, left > 0 ? "%,d" : "+%,d", Math.abs(left)), f(l, "rx"), f(l, "ny"), f(l, "rs"), f(l, "rw"), 0, c1);
+            words(k, t, left > 0 ? "TO GO" : "GOAL DONE", f(l, "rx"), f(l, "ly"), f(l, "ls"), f(l, "rw"), 0.06f, Color.argb(168, 214, 224, 255));
             return b;
         } catch (Throwable t) {
             return null;

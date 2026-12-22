@@ -216,7 +216,7 @@ A.still=function(sc,ms){
     else{c.translate(px,py);c.scale(1+q.p.dx*v,1+q.p.dy*v);c.translate(-px,-py)}
   });
   sc.layers.forEach(l=>{
-    if(!l.cv||sc.live&&/^run/.test(l.m)&&12*pc(sc.live.v.days.length?sc.live.v.days[sc.live.v.days.length-1].n:0,sc.live.v.goal)<.98)return;
+    if(!l.cv||sc.live&&/^run/.test(l.m)&&12*pc(sc.live.v.now,sc.live.v.goal)<.98)return;
     const p=ms==null?{a:/^(body|walk|eyes|glow)$/.test(l.m)?1:/^aura/.test(l.m)?.6:0,t:[]}:A.pose(l.m,ms);
     if(l.m==='body'||l.m==='walk')body={p:p,l:l};
     if(p.a<=0)return;
@@ -272,35 +272,31 @@ function week(c,w,h,d,n,mood,m,add){
     text(c,q.d||'',cx,h*.84,Math.max(8.5,h*.115),today?m.c:'rgba(214,224,255,.55)',{weight:700,font:F_NUM,align:'center'});
   }
 }
-/* Steps: the figure inside a ring that closes at the goal, the number, and the last seven days as bars.
+/* Steps: the figure inside a ring that closes at the goal, the number, and how many are left. Only today: the owner did not want earlier days here.
    The numbers are not part of the picture: Android draws them itself (StepsLive.java) from the places given here, because it counts on while the app
    is closed. A.live is the same drawing for the preview in the app: change both together. */
 function steps(c,w,h,d,n,mood,m,add){
-  const cx=h*.58,cy=h*.5,r=h*.37,lw=Math.max(4.5,h*.07),nx=h*1.13,pad=Math.max(12,h*.2),bw7=Math.min(w*.34,h*1.75),x0=w-pad-bw7;
+  const cx=h*.58,cy=h*.5,r=h*.37,lw=Math.max(4.5,h*.07),nx=h*1.13,pad=Math.max(16,h*.26),rw=Math.min(w*.26,h*1.15),x0=w-pad-rw;
   const th=add.th,go=!d.blank&&mood!=='sleep',days=d.stepDays||[],now=days.length?days[days.length-1].n|0:0;
   if(go)[0,1].forEach(g=>add('dash'+(g+1),'dash'+g+'_'+add.tid,cx-r*.35,cy-r*.62,r*1.2,r*1.1,(k,a,b)=>dashes(k,a,b,g,th)));
   hunter(add,d,mood,m,cx,cy+h*.02,h*.285,go);
   if(!d.blank)runner(add,cx,cy,r,lw,pc(now,d.stepGoal||8000),th.c,'steps_'+add.tid,true);
   const q=v=>Math.round(v*100)/100;
-  add.live={at:{cx:q(cx),cy:q(cy),r:q(r),lw:q(lw),c:th.c,c2:th.c2,nx:q(nx),ny:q(h*.585),ns:q(h*.46),nw:q(x0-nx-h*.16),ly:q(h*.82),ls:q(Math.max(9,h*.128)),x0:q(x0),st:q(bw7/7),bw:q(Math.min(8,bw7/7*.5)),by:q(h*.655),bh:q(h*.47),dy:q(h*.82),ds:q(Math.max(8.5,h*.115))},
-    v:{blank:!!d.blank,goal:d.stepGoal||8000,days:(d.stepDays||[]).map(x=>({d:x.d,n:x.n|0}))}};
+  add.live={at:{cx:q(cx),cy:q(cy),r:q(r),lw:q(lw),c:th.c,c2:th.c2,nx:q(nx),ny:q(h*.585),ns:q(h*.5),nw:q(x0-nx-h*.14),ly:q(h*.82),ls:q(Math.max(9,h*.128)),rx:q(w-pad),rs:q(h*.32),rw:q(rw)},
+    v:{blank:!!d.blank,goal:d.stepGoal||8000,now:now}};
 }
 A.live=function(c,L,v){
-  const ds=v.days.slice(-7),now=ds.length?ds[ds.length-1].n:0,f=v.blank?0:pc(now,v.goal);
+  const now=v.now||0,f=v.blank?0:pc(now,v.goal);
   ring(c,L.cx,L.cy,L.r,L.lw,f,{c:L.c,c2:L.c2},{glowK:1});
   const s=v.blank?'\u2013':fmt(now),o={weight:700,font:F_NUM},w0=width(c,s,L.ns,o),ns=w0>L.nw?L.ns*L.nw/w0:L.ns;
   text(c,s,L.nx,L.ny,ns,'#fff',o);
   const t=v.blank?'OPEN THE APP ONCE':'OF '+fmt(v.goal)+' STEPS',lo={weight:700,font:F_NUM,ls:L.ls*.06},w1=width(c,t,L.ls,lo);
   text(c,t,L.nx,L.ly,w1>L.nw?L.ls*L.nw/w1:L.ls,'rgba(214,224,255,.66)',lo);
-  const mx=Math.max.apply(null,[v.goal].concat(ds.map(x=>x.n)));
-  ds.forEach((x,i)=>{
-    const cx=L.x0+L.st*(i+.5),last=i===ds.length-1,h=Math.max(L.bw,L.bh*x.n/mx),y=L.by-h;
-    c.save();rr(c,cx-L.bw/2,y,L.bw,h,L.bw/2);
-    if(last&&x.n>0){const g=c.createLinearGradient(0,y,0,L.by);g.addColorStop(0,L.c);g.addColorStop(1,L.c2);c.fillStyle=g}
-    else c.fillStyle='rgba(255,255,255,'+(x.n<=0?.1:x.n>=v.goal?.55:.26)+')';
-    c.fill();c.restore();
-    text(c,x.d,cx,L.dy,L.ds,last?L.c:'rgba(214,224,255,.55)',{weight:700,font:F_NUM,align:'center'});
-  });
+  if(v.blank)return;
+  /* on the right what is left of today, and past the goal what came on top */
+  const left=v.goal-now,a=left>0?fmt(left):'+'+fmt(-left),b=left>0?'TO GO':'GOAL DONE',wa=width(c,a,L.rs,o),wb=width(c,b,L.ls,lo);
+  text(c,a,L.rx,L.ny,wa>L.rw?L.rs*L.rw/wa:L.rs,L.c,{weight:700,font:F_NUM,align:'right'});
+  text(c,b,L.rx,L.ly,wb>L.rw?L.ls*L.rw/wb:L.ls,'rgba(214,224,255,.66)',Object.assign({align:'right'},lo));
 };
 function today(c,w,h,d,n,mood,m,add){
   const pad=Math.max(10,Math.min(14,h*.09)),cx=w*.14;
