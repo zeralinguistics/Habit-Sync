@@ -26,7 +26,14 @@ const SCREENS = [
   ['energy', `HS.ui.tab='home';HS.ui.render();HS.ui.act.energy()`],
   ['meal', `HS.ui.tab='home';HS.ui.render();HS.ui.plateSheet('lunch')`],
   ['mealnew', `HS.ui.tab='home';HS.ui.render();HS.E.day().items=HS.E.day().items.filter(i=>i.meal!=='dinner');HS.ui.plateSheet('dinner')`],
-  ['session', `HS.ui.tab='home';HS.ui.render();HS.ui.gymSheet&&HS.ui.gymSheet()`]
+  ['session', `HS.ui.tab='home';HS.ui.render();HS.ui.gymSheet&&HS.ui.gymSheet()`],
+  ['ahead', `HS.ui.tab='home';HS.ui.render();HS.ui.act.ahead()`],
+  ['trends', `HS.ui.tab='home';HS.ui.render();HS.ui.act.trends('steps')`],
+  ['works', `HS.ui.tab='home';HS.ui.render();HS.ui.act.trends('works')`],
+  ['muscles', `HS.ui.tab='home';HS.ui.render();HS.ui.act.muscles()`],
+  ['recovery', `HS.ui.tab='home';HS.ui.render();HS.ui.act.dial('rec')`],
+  ['strain', `HS.ui.tab='home';HS.ui.render();HS.ui.act.dial('str')`],
+  ['widgets', `HS.ui.tab='home';HS.ui.render();HS.ui.settingSheet('widgets')`]
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--allow-file-access-from-files'] });
