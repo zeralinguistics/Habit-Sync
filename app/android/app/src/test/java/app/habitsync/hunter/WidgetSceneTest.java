@@ -12,6 +12,7 @@ import android.graphics.Matrix;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Animation;
+import android.view.animation.AnimationSet;
 import android.view.animation.Transformation;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -38,7 +39,6 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowView;
 import org.robolectric.shadows.ShadowViewGroup;
-import org.robolectric.util.ReflectionHelpers;
 
 /** Runs the widgets through Android's own RemoteViews, ViewFlipper and animation code, the way a launcher does: the layers are there, in their place,
  *  each one is moving from the first moment, and from one frame to the next nothing jumps. The scenes in test/resources/scene are made by
@@ -214,6 +214,7 @@ public class WidgetSceneTest {
     /** Three seconds of each widget as pictures, drawn by Android. Two of them a moment apart must differ: the motion really reaches the screen. */
     @Test
     public void whatIsDrawnMoves() throws Exception {
+        StringBuilder same = new StringBuilder();
         for (int i = 0; i < KINDS.length; i++) {
             View w = show(i);
             Bitmap sheet = Bitmap.createBitmap(w.getWidth() / 2 * 4, w.getHeight() / 2 * 3, Bitmap.Config.ARGB_8888);
@@ -221,7 +222,7 @@ public class WidgetSceneTest {
             Bitmap last = null;
             for (int k = 0; k < 12; k++) {
                 Bitmap b = save(w, KINDS[i] + "-" + (k < 10 ? "0" : "") + k, 1000 + k * 250L);
-                if (last != null) assertTrue(KINDS[i] + ": frame " + k + " is the same as the one before", !b.sameAs(last));
+                if (last != null && b.sameAs(last)) same.append(' ').append(KINDS[i]).append(k);
                 last = b;
                 c.drawBitmap(b, null, new android.graphics.Rect(k % 4 * (w.getWidth() / 2), k / 4 * (w.getHeight() / 2), (k % 4 + 1) * (w.getWidth() / 2), (k / 4 + 1) * (w.getHeight() / 2)), new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
             }
@@ -229,6 +230,7 @@ public class WidgetSceneTest {
                 sheet.compress(Bitmap.CompressFormat.JPEG, 72, out);
             }
         }
+        assertEquals("frames that are the same as the one before (the sheets show them)", "", same.toString());
     }
 
     static File dir() {
@@ -237,14 +239,24 @@ public class WidgetSceneTest {
         return d;
     }
 
-    Bitmap save(View w, String name, long ms) throws Exception {
-        Object info = ReflectionHelpers.getField(w, "mAttachInfo");
-        long start = 500000;
-        if (info != null) {
-            ReflectionHelpers.setField(info, "mDrawingTime", start);
-            if (ms > 0) w.draw(new Canvas(Bitmap.createBitmap(w.getWidth(), w.getHeight(), Bitmap.Config.ARGB_8888)));
-            ReflectionHelpers.setField(info, "mDrawingTime", start + ms);
+    /** Puts every motion of the widget at the given moment after it began, as seen at the time the views draw with. */
+    static void at(View w, long ms) {
+        long now = w.getDrawingTime();
+        List<ViewFlipper> fl = new ArrayList<>();
+        find(w, fl);
+        for (ViewFlipper f : fl) {
+            Animation a = f.getChildAt(0).getAnimation();
+            if (a == null) continue;
+            List<Animation> parts = a instanceof AnimationSet ? ((AnimationSet) a).getAnimations() : java.util.Collections.singletonList(a);
+            for (Animation p : parts) {
+                long start = now - ms % (p.getStartOffset() + p.getDuration());
+                p.setStartTime(start == Animation.START_ON_FIRST_FRAME ? start - 1 : start);
+            }
         }
+    }
+
+    Bitmap save(View w, String name, long ms) throws Exception {
+        at(w, ms);
         Bitmap b = Bitmap.createBitmap(w.getWidth(), w.getHeight(), Bitmap.Config.ARGB_8888);
         w.draw(new Canvas(b));
         try (FileOutputStream out = new FileOutputStream(new File(dir(), name + ".png"))) {
