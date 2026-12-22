@@ -108,7 +108,7 @@ A.plq=function(id){
 const STATE={good:'#7be0a8',ok:'#ffd58a',low:'#ff8f9d',none:'#5c5578',prog:'#a58bff'};
 const AREA_SHORT={bones:'Bones',blood:'Blood',immune:'Immunity',muscle:'Muscle',heart:'Heart'};
 const amt=(x,u)=>(x>=100?fmt(x):x>=10?x.toFixed(0):x.toFixed(1).replace(/\.0$/,''))+' '+u;
-let hMode='today',hArea='',hNut='';
+let hMode='today',hPick=false,hArea='',hNut='';   /* until a period is picked: today once something was eaten, the week before that */
 const stOf=(sh,max)=>sh==null?'none':sh>=.85?'good':sh>=.6?'ok':'low';
 function ring(a,on){
   const v=hMode==='week'?a.score:a.today,st=hMode==='week'?a.state:(a.today>=.9?'good':'prog'),C=2*Math.PI*21,pct=v==null?0:Math.min(1,v);
@@ -150,6 +150,7 @@ function detail(n,first){
     <div class="hl-ds"><div><small>${wk?'7-day avg':'Today'}</small><b>${amt(wk?r.week:r.today,r.u)}</b></div><div><small>${r.kind==='max'?'Room left':'Still needed'}</small><b>${left>0?amt(left,r.u):'none'}</b></div><div><small>${r.kind==='max'?'Limit':'Target'}</small><b>${amt(r.target,r.u)}</b></div></div></div>`;
 }
 U.views.health=function(){
+  if(!hPick)hMode=E.day().items.length||!E.healthAreas(7)[0].days?'today':'week';
   const areas=E.healthAreas(7),nuts=E.healthNutrients(7).sort((x,y)=>hMode==='week'?(x.pw||0)-(y.pw||0):(x.pt||0)-(y.pt||0)),days=areas[0].days;
   const all7=E.healthNutrients(7),fixN=all7.filter(n=>n.kind==='min'&&(n.pt||0)<.9).sort((x,y)=>(x.pw||0)-(y.pw||0))[0]||null;
   const sel=nuts.find(n=>n.k===hNut)||(hMode==='today'&&fixN?nuts.find(n=>n.k===fixN.k):null)||nuts[0],supps=E.supps(),isFix=!!(fixN&&sel&&sel.k===fixN.k&&hMode==='today'&&!hNut);
@@ -165,7 +166,7 @@ U.views.health=function(){
 /* the Health tab is opened by name; U.healthSheet stays the Samsung Health sheet from ui-health.js (steps, sleep, burned) */
 U.healthTab=function(){if(U.sh)U.closeSheetQuiet();U.tab='health';U.render(true)};
 A.health=function(){U.healthTab()};
-A.hmode=function(v){hMode=v==='today'?'today':'week';hNut='';F.play('tick',90);U.render()};
+A.hmode=function(v){hPick=true;hMode=v==='today'?'today':'week';hNut='';F.play('tick',90);U.render()};
 A.harea=function(v){
   hArea=hArea===v?'':v;
   if(hArea){const m=E.healthNutrients(7).filter(n=>n.areas.indexOf(hArea)>=0).sort((x,y)=>(x.pw||0)-(y.pw||0))[0];if(m)hNut=m.k}

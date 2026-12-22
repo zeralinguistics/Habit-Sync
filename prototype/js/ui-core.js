@@ -124,44 +124,51 @@ U.act.ovClose=closeCele;
 U.clearCele=function(){Q.length=0;freshGear=[];clearTimeout(tOv);clearTimeout(kick);$('#ov').className='';showing=false;closing=false};
 U.overlay=function(kind,h,big,p,ms){U.cele({kind:kind||'',h:h,big:big,p:p,ms:ms})};
 
+/* ---------------- the phone's Back button ----------------
+   Layers from the bottom up: Today, another screen, a sheet. Every open layer owns one history entry that carries its depth, so Back always takes away the top
+   one and leaves the app only from Today. A layer closed from inside the app gives its entry back a moment later: if the next one opens straight away it is reused. */
+const sheetOn=()=>$('#sheet').classList.contains('on'),depth=()=>{try{return(history.state&&history.state.hs)||0}catch(e){return 0}},want=()=>(U.tab!=='home'?1:0)+(sheetOn()?1:0);
+let backT=null,going=false,goT=null;
+function syncHist(){
+  clearTimeout(backT);backT=null;if(going)return;   /* our own step back is still landing: it calls this again when it has */
+  const w=want(),d=depth();
+  try{
+    if(d<w)for(let i=d+1;i<=w;i++)history.pushState({hs:i},'');
+    else if(d>w){going=true;clearTimeout(goT);goT=setTimeout(()=>{going=false;syncHist()},900);history.go(w-d)}
+  }catch(e){going=false}
+}
+const pushHist=syncHist,popHist=()=>{clearTimeout(backT);backT=setTimeout(syncHist,120)};
+try{if(depth())history.replaceState({hs:0},'')}catch(e){}   /* a reload starts on Today with nothing open */
+/* closing a sheet half way keeps what was done in it: a plate, rehab moves, a mobility drill */
+U.settle=function(sh){if(U.settlePlate)U.settlePlate(sh);if(U.settleRehab)U.settleRehab(sh);if(U.settleMob)U.settleMob(sh)};
+
 /* ---------------- sheets ---------------- */
-/* One history entry per open sheet, so the phone's Back button closes the sheet instead of leaving the app.
-   The "pop" is delayed a moment: if another sheet opens straight away it reuses the same entry. */
-let histOpen=false,backT=null,skipPop=0,pushWait=false;
-const doPush=()=>{try{history.pushState({hs:1},'');histOpen=true}catch(e){}};
-function pushHist(){
-  if(backT){clearTimeout(backT);backT=null;histOpen=true;return}
-  if(histOpen)return;
-  if(skipPop>0){pushWait=true;return}   /* our own Back is still landing: push right after it, never in the middle of it */
-  doPush();
-}
-function popHist(){
-  if(!histOpen){pushWait=false;return}
-  histOpen=false;
-  backT=setTimeout(()=>{backT=null;skipPop++;try{history.back()}catch(e){skipPop--}setTimeout(()=>{skipPop=Math.max(0,skipPop-1);if(!skipPop&&pushWait){pushWait=false;doPush()}},700)},120);
-}
 U.openSheet=function(title,body,foot,opts){
   opts=opts||{};
-  const pm=document.querySelector('#sheet .shh .pmeal');if(pm)pm.remove();
+  document.querySelectorAll('#sheet .shh .pmeal,#sheet .shh .shx').forEach(x=>x.remove());   /* what the last sheet put beside its title */
+  if($('#shT').textContent!==title){const ub=$('#undoBar');if(ub)ub.classList.remove('on')}   /* an undo belongs to the sheet it was made in */
   $('#shT').textContent=title;const b=$('#shBody');b.innerHTML=body;b.className=opts.col?'col':'';
   $('#shFoot').innerHTML=foot||'';$('#shFoot').hidden=!foot;
-  $('#sheet').className=(opts.full?'full ':'')+'on';
+  const el=$('#sheet'),was=el.classList.contains('on');el.className=(opts.full?'full ':'')+(opts.cls?opts.cls+' ':'')+(was?'':'first ')+'on';
+  document.body.classList.toggle('adding',!!opts.adding);
   $('#scrim').classList.add('on');document.body.classList.add('lock');b.scrollTop=0;
   pushHist();
 };
 U.hideSheet=function(){
   const ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body&&$('#sheet').contains(ae))ae.blur();   /* a number being typed is saved before the sheet goes */
-  $('#scrim').classList.remove('on');$('#sheet').classList.remove('on');document.body.classList.remove('lock');
+  U.shutAdding=document.body.classList.contains('adding');
+  $('#scrim').classList.remove('on');$('#sheet').classList.remove('on');document.body.classList.remove('lock','adding');
   U.sh=null;U.sheetShutAt=Date.now();
 };
 U.closeSheet=function(){U.hideSheet();U.render();popHist()};
 U.closeSheetQuiet=function(){U.hideSheet();popHist()};
 window.addEventListener('popstate',()=>{
-  if(skipPop>0){skipPop--;if(!skipPop&&pushWait){pushWait=false;doPush()}return}
-  if(backT){clearTimeout(backT);backT=null;return}
-  if(histOpen){histOpen=false;if(U.settlePlate)U.settlePlate(U.sh);if(U.settleRehab)U.settleRehab(U.sh);U.hideSheet();U.render()}
+  if(going){going=false;clearTimeout(goT);syncHist();return}
+  if(depth()>=want()){popHist();return}
+  if(sheetOn()){U.settle(U.sh);U.hideSheet();U.render()}
+  else if(U.tab!=='home')U.act.tab('home');
 });
-U.act.close=function(){if(U.settlePlate)U.settlePlate(U.sh);if(U.settleRehab)U.settleRehab(U.sh);U.closeSheet()};
+U.act.close=function(){U.settle(U.sh);U.closeSheet()};
 U.keepScroll=function(fn){const y=$('#shBody').scrollTop;fn();$('#shBody').scrollTop=y};
 
 /* ---------------- navigation and rendering ---------------- */
@@ -209,7 +216,8 @@ U.paint=function(h){
 let fresh=true,enteredAt=0;
 /* play a small motion on an element without forcing the page to be measured */
 U.play=function(el,frames,ms,ease){if(el&&el.animate&&!calm())try{el.animate(frames,{duration:ms||240,easing:ease||'cubic-bezier(.2,.9,.2,1)'})}catch(e){}};
-const TABS=['home','armory','path','health','forge'];
+/* the dock: four screens with the plus in the middle. Settings is a page behind the name on Today and has no place in it. */
+const DOCK=['home','armory','add','path','health'];U.DOCK=DOCK;
 U.render=function(anim){
   F.applyTheme();
   /* a plain re-render (after logging something) must not replay the whole entrance; only tab switches and boot do */
@@ -219,34 +227,33 @@ U.render=function(anim){
   /* the Health and Hunter screens fill the space above the dock and only scroll if a large system font needs it */
   $('#screen').classList.toggle('hlx',U.tab==='health');$('#screen').classList.toggle('fitx',U.tab==='armory'||U.tab==='forge');$('#screen').classList.toggle('tdx',U.tab==='home');$('#screen').classList.toggle('jnx',U.tab==='path');
   const v=U.views[U.tab];if(v)v();
-  const idx=TABS.indexOf(U.tab),S=E.S();
-  document.querySelectorAll('#dock>button').forEach((b,i)=>{b.setAttribute('aria-selected',i===idx)});
-  $('#dockInd').style.transform='translateX('+(idx*100)+'%)';
-  const dots={armory:S.newItems.length>0,path:E.reviewDue(),forge:!!(E.backupDue&&E.backupDue())||!!U.update};
-  /* a gold dot means something is waiting there: it is its own button and takes you straight to it (new gear, the week's report, a backup or an update) */
+  const idx=DOCK.indexOf(U.tab),S=E.S();
+  document.querySelectorAll('#dock>button[role="tab"]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.a==='tab:'+U.tab)});
+  $('#dock').classList.toggle('nosel',idx<0);if(idx>=0)$('#dockInd').style.transform='translateX('+(idx*100)+'%)';
+  const dots={armory:S.newItems.length>0,path:E.reviewDue()};
+  /* a gold dot means something is waiting there: it is its own button and takes you straight to it (new gear, the week's report). A backup or an update waits behind the name on Today. */
   U.dockDots(dots);
-  const sb=$('#sndBtn');sb.innerHTML=E.cfg().sound?IC.on:IC.off;sb.className=E.cfg().sound?'':'off';
-  const sc=$('#screen');
-  if(anim)U.play(sc,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],200);
+  if(anim)U.enter();
   fresh=false;
 };
-const DOTS={armory:['New gear. Open it.'],path:['Your weekly report is ready. Open it.'],forge:['Something is waiting in Settings. Open it.']};
+/* how a screen arrives; motion.js gives it a direction */
+U.enter=function(){U.play($('#screen'),[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],200)};
+U.waiting=()=>!!(E.backupDue&&E.backupDue())||!!U.update;
+const DOTS={armory:['New gear. Open it.'],path:['Your weekly report is ready. Open it.']};
 U.dockDots=function(dots){
   const dock=$('#dock');if(!dock)return;
   let box=$('#dkdots');if(!box){box=document.createElement('div');box.id='dkdots';box.setAttribute('role','presentation');dock.appendChild(box)}
-  box.innerHTML=TABS.map((t,i)=>dots[t]?`<button class="dkd" style="left:calc(${(i+.5)*20}% + 12px)" data-a="dkdot:${t}" aria-label="${DOTS[t]?DOTS[t][0]:'Open'}"><i></i></button>`:'').join('');
+  box.innerHTML=DOCK.map((t,i)=>dots[t]?`<button class="dkd" style="left:calc(${(i+.5)*20}% + 12px)" data-a="dkdot:${t}" aria-label="${DOTS[t]?DOTS[t][0]:'Open'}"><i></i></button>`:'').join('');
 };
 U.act.dkdot=function(t){
-  F.play('nav');F.vib(8);
-  if(t==='armory'){U.tab='armory';U.render(true);U.gearSheet()}
-  else if(t==='path'){U.tab='path';U.render(true);U.reportSheet()}
-  else if(t==='forge'){
-    U.tab='forge';U.render(true);
-    if(E.backupDue&&E.backupDue())U.settingSheet('backup');
-    else if(U.update&&U.update.url)window.open(U.update.url,'_blank','noopener');
-  }
+  F.play('nav');F.vib(8);U.tab=t;U.render(true);syncHist();
+  if(t==='armory')U.gearSheet();else if(t==='path')U.reportSheet();
 };
-U.act.tab=function(v){if(v===U.tab)return;$('#screen').scrollTop=0;U.tab=v;F.play('nav');F.vib(8);U.render(true)};   /* scrolled back first: asking after the redraw would make the browser lay the page out twice */
+U.act.tab=function(v){
+  if(sheetOn())return;
+  if(v===U.tab){const sc=$('#screen');if(sc.scrollTop>4)sc.scrollTo({top:0,behavior:calm()?'auto':'smooth'});return}   /* a second tap on the open tab goes back to its top */
+  $('#screen').scrollTop=0;if(U.leave)U.leave(v);U.tab=v;F.play('nav');F.vib(8);U.render(true);if(want()<depth())popHist();else syncHist();
+};   /* scrolled back first: asking after the redraw would make the browser lay the page out twice */
 U.act.sound=function(){
   const c=E.cfg();c.sound=!c.sound;E.save();
   if(c.sound){F.unlock();F.play('pick')}
@@ -259,11 +266,11 @@ document.addEventListener('click',e=>{
   /* a sheet or card that has been dismissed can still be reached by a screen reader or a keyboard: ignore it */
   const shell=b.closest('#sheet,#ov');if(shell&&!shell.classList.contains('on'))return;
   /* a quick second tap on a sheet button lands on whatever is under the sheet once it has closed: ignore taps outside a sheet for a moment */
-  if(!shell&&Date.now()-(U.sheetShutAt||0)<250)return;
+  if(!shell&&Date.now()-(U.sheetShutAt||0)<250&&!(U.shutAdding&&b.closest('#dock')))return;   /* the plus sheet leaves the dock in place, so there the tap is meant */
   const a=b.dataset.a,i=a.indexOf(':'),k=i<0?a:a.slice(0,i),v=i<0?'':a.slice(i+1);
   const fn=U.act[k];if(fn)fn(v,b,e);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&U.sh)U.closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOn())U.act.close()});
 
 /* ---------------- voice ---------------- */
 const hashStr=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
@@ -406,12 +413,12 @@ U.boot=function(){
     else setTimeout(()=>U.welcome&&U.welcome(),250);
   }
   /* Samsung Health: a quiet refresh when the app opens and whenever it comes back to the front (at most every 10 minutes) */
-  const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{})};
+  const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{});if(U.foodLinkAuto)U.foodLinkAuto().catch(()=>{})};
   hAuto();document.addEventListener('visibilitychange',()=>{if(!document.hidden)hAuto()});
   if(HS.widget)HS.widget.start();
   /* what the first tap would otherwise wait for: the sound engine and the long sums, done while nothing is happening */
   const idle=window.requestIdleCallback||(f=>setTimeout(f,300));
-  setTimeout(()=>{[()=>F.warm&&F.warm(),()=>E.gateAhead(),()=>E.weekdayOdds(),()=>E.works(),()=>E.muscles()].forEach(f=>idle(()=>{try{f()}catch(e){}}))},1600);
+  setTimeout(()=>{[()=>F.warm&&F.warm(),()=>E.gateAhead(),()=>E.weekdayOdds(),()=>E.works(),()=>E.muscles(),()=>{E.insights(1);if(U.tab==='home'&&!U.sh)U.render()}].forEach(f=>idle(()=>{try{f()}catch(e){}}))},900);
   if(E.unreadable)setTimeout(()=>U.sys(E.recovered?'Your saved data could not be read, so yesterday\u2019s automatic copy was restored. The unreadable text is kept aside.':'Your saved data could not be read. The text is kept aside and nothing was overwritten. In Settings, Backup and data, \u201cRestore yesterday\u2019s automatic copy\u201d may help.','bad'),900);
   if(sw.length){
     const missed=sw.filter(x=>!x.pass).length,pass=sw.filter(x=>x.pass).length;
@@ -425,7 +432,7 @@ U.boot=function(){
   /* manifest shortcuts: ?go=food | water | weigh */
   const go=(new URLSearchParams(location.search)).get('go');
   if(go)setTimeout(()=>{
-    if(go==='food')U.plateSheet(U.mealNow());
+    if(go==='food')U.plateSheet(U.mealOpen());
     else if(go==='water')U.act.water&&U.act.water();
     else if(go==='weigh')U.weighSheet();
   },500);

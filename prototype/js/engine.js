@@ -28,9 +28,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}}});
 /* bring any saved state up to the current schema without losing anything */
-const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null});
+const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
 const ROT=E.ROT=['Push','Pull','Legs','Rest'];
 const LEGACY=['Push','Pull','Legs','Push','Pull','Legs','Rest'];   /* the old seven-day cycle, still used to read days before the rotation began */
@@ -100,6 +100,17 @@ function migrate(p){
   if(st.pass&&st.pass.used&&st.pass.wk&&!st.passUsed[st.pass.wk])st.passUsed[st.pass.wk]=1;
   ['Push','Pull','Legs'].forEach(t=>{if(!Array.isArray(st.routine[t]))st.routine[t]=clone(HS.ROUTINE_DEFAULT[t])});
   if(st.supps!==null&&!Array.isArray(st.supps))st.supps=null;
+  /* 0.13: mobility checks, what the insights already showed, and food read from another app */
+  st.mob={checks:(st.mob&&Array.isArray(st.mob.checks)?st.mob.checks:[]).filter(c=>c&&typeof c==='object'&&/^\d{4}-\d\d-\d\d$/.test(c.k)).map(c=>{const n=x=>x==null||!isFinite(+x)?null:Math.max(0,Math.min(25,+x)),b=x=>x==null?null:x?1:0;return{k:c.k,al:n(c.al),ar:n(c.ar),ov:b(c.ov),hl:b(c.hl),hr:b(c.hr)}})};
+  ['seen','off'].forEach(k=>{if(!st.coach[k]||typeof st.coach[k]!=='object'||Array.isArray(st.coach[k]))st.coach[k]={}});
+  if(st.coach.day!==undefined&&(!st.coach.day||typeof st.coach.day!=='object'||typeof st.coach.day.t!=='string'||typeof st.coach.day.id!=='string'))delete st.coach.day;
+  Object.keys(st.coach.seen).forEach(k=>{const o=st.coach.seen[k];if(!o||typeof o!=='object'||!/^\d{4}-\d\d-\d\d$/.test(o.k))delete st.coach.seen[k]});
+  Object.keys(st.coach.off).forEach(k=>{if(!/^\d{4}-\d\d-\d\d$/.test(st.coach.off[k]))delete st.coach.off[k]});
+  if(!st.foodLink.gone||typeof st.foodLink.gone!=='object'||Array.isArray(st.foodLink.gone))st.foodLink.gone={};
+  st.foodLink.on=st.foodLink.on===true;if(st.foodLink.label!==undefined&&typeof st.foodLink.label!=='string')delete st.foodLink.label;if(!(st.foodLink.last>0))st.foodLink.last=0;st.foodLink.app=typeof st.foodLink.app==='string'?st.foodLink.app:'';
+  Object.keys(st.days).forEach(k=>{const m=st.days[k].mob;if(m==null)return;
+    if(typeof m!=='object'||Array.isArray(m)){st.days[k].mob=null;return}
+    if(!m.it||typeof m.it!=='object'||Array.isArray(m.it))m.it={};m.sec=Math.max(0,Math.min(7200,+m.sec||0));m.paid=!!m.paid});
   /* foods you made in an older version have no nutrient columns: rebuild them from the numbers they have */
   Object.keys(st.custom).forEach(k=>{
     const f=st.custom[k];

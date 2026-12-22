@@ -176,7 +176,7 @@ N.open=function(slot){
     else if(slot==='bed'||slot==='weak')U.act.ahead&&U.act.ahead();
     else if(slot==='spark')U.act.streaks&&U.act.streaks();
     else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();
-    else if(slot==='water'||slot==='midwater'){const w=document.getElementById('tdWater');if(w){w.classList.remove('ping');void w.offsetWidth;w.classList.add('ping')}}
+    else if((slot==='water'||slot==='midwater'))U.act.plus('water');
   }catch(e){}
 };
 let tapOn=false;

@@ -1,19 +1,10 @@
 /* v12.css: version 0.12. Looking ahead (the strip on Today, the Ahead sheet), Trends, the muscle map, the Train chip, and the small motions that make taps feel instant. */
 .td-ch{display:inline-flex;width:9px;height:9px;opacity:.55;margin-left:-3px}.td-ch svg{width:100%;height:100%}
 .td-say[data-a]{cursor:pointer}.td-lw{white-space:nowrap}.td-lw .td-ch{margin-left:4px}
-.td-chips{grid-template-columns:1fr 1fr 1fr 1.36fr}
-.td-c b i{font:600 12px var(--body);font-style:normal;color:#8b83ad;margin-left:1px}.td-c u{text-decoration:none}
-.td-tr b{letter-spacing:.02em}
-.td-tr.go{border-color:rgba(123,224,168,.55);background:rgba(123,224,168,.12)}.td-tr.go b,.td-tr.go span{color:#7be0a8}
+
 .td-dial svg circle{transition:stroke-dasharray .55s cubic-bezier(.2,.9,.2,1),stroke .3s}
-.td-xp i{transition-duration:.55s}.td-water .wlev{transition-duration:.6s}
-.td-ah{display:none;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;padding:8px 4px;border-radius:15px;background:rgba(182,155,255,.07);border:1px solid rgba(182,155,255,.14);color:inherit;text-align:center}
-.td-ah span+span{border-left:1px solid rgba(182,155,255,.14)}
-.td-ah small{display:block;font:600 10.5px var(--body);color:#8b83ad;white-space:nowrap}
-.td-ah b{display:block;margin-top:1px;font:700 16px/1.2 var(--display);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
-.td-ah b.good{color:#7be0a8}.td-ah b.warn{color:#ffd58a}
-@media (min-height:740px){.td-ah{display:grid}}
-.td-ah:active,.td-say[data-a]:active{opacity:.7}
+
+.td-say[data-a]:active{opacity:.7}
 .ss-seg.four button{padding:8px 11px}
 .ss-fr{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;border-radius:999px;border:1px solid rgba(182,155,255,.25);background:rgba(182,155,255,.08);color:#d8c8ff;font:600 12.5px var(--body)}
 .ss-fr i{width:8px;height:8px;border-radius:50%;background:#ffd58a}.ss-fr.f i{background:#7be0a8}
@@ -112,4 +103,4 @@
 /* small phones: the map and the dial sheets keep everything on one screen */
 @media (max-height:720px) and (min-height:601px){.mu-f svg{height:clamp(150px,29vh,210px)}.mu-w{gap:6px}.mu-r{padding:5px 0}.mu-l{display:none}.dl{gap:9px}.dl-r{padding:5px 0}.dl-what{font-size:13px;line-height:1.4}.dl-todo{padding:9px 13px}}
 @media (max-height:600px){.dl{gap:6px}.dl-r{padding:3px 0}.dl-lks{margin-top:0}.dl-todo{padding:6px 12px}}
-@media (max-width:340px){.td-water{padding-left:7px;padding-right:4px;gap:5px}.td-wt small{font-size:10px;text-overflow:clip}}
+@media (max-width:340px){.td-wt small{font-size:10px;text-overflow:clip}}

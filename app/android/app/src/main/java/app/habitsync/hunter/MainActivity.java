@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // the bridge to the home-screen widgets (HabitWidget in the web app)
         registerPlugin(HabitWidgetPlugin.class);
+        // food logged in another app, read from Health Connect (FoodLink in the web app)
+        registerPlugin(FoodLinkPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

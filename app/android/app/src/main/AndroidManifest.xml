@@ -98,7 +98,7 @@
     <!-- Reminders are ordinary notifications at roughly the chosen time. Exact alarms are not needed, so the permission is dropped. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 
-    <!-- Health Connect: read-only, and only what the app shows (steps, distance, floors, active calories, heart rate, sleep, weight, workouts).
+    <!-- Health Connect: read-only, and only what the app shows (steps, distance, floors, active calories, heart rate, sleep, weight, workouts, and food logged in another app).
          The plugin declares many more; they are removed here so the app cannot ask for them. -->
     <uses-permission android:name="android.permission.health.WRITE_STEPS" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" tools:node="remove" />
@@ -136,6 +136,14 @@
     <uses-permission android:name="android.permission.health.WRITE_MINDFULNESS" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_HYDRATION" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_HYDRATION" tools:node="remove" />
-    <uses-permission android:name="android.permission.health.READ_NUTRITION" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_NUTRITION" />
+
+    <!-- so the app that logged a food can be shown by its name -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 </manifest>

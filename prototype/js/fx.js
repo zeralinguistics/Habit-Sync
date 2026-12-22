@@ -191,7 +191,7 @@ F.startBg=function(){
     if(ts-lastCol>1500){lastCol=ts;const cs=getComputedStyle(document.documentElement);glowCol=cs.getPropertyValue('--glow').trim()||glowCol;accCol=cs.getPropertyValue('--violet').trim()||accCol;lvl=E.lv();fat=E.fatigued();kind=E.realm().fx||'souls';K=KINDS[kind]||KINDS.souls}
     if(kind!==kindNow){kindNow=kind;parts=[];for(let i=0;i<K.n;i++)parts.push(K.spawn(true))}
     bx.clearRect(0,0,W,H);
-    const n=fat?Math.round(K.n*.4):Math.min(K.n,Math.round(K.n*.5)+lvl.L*2),sl=fat?.4:1;
+    const n=fat?Math.round(K.n*.25):Math.min(Math.round(K.n*.5),Math.round(K.n*.25)+lvl.L),sl=fat?.4:1;   /* a little weather, not a storm: it must never compete with the words */
     for(let i=0;i<n;i++){
       const p=parts[i];if(!p)continue;
       if(K.step(p,ts,sl)||K.step(p,ts,sl)){parts[i]=K.spawn(false);continue}

@@ -40,6 +40,7 @@ function finish(f){
   f.rar=f.sugar||f.out?'treat':dens>=.14?'legend':dens>=.08?'epic':dens>=.05?'rare':'common';
   return f;
 }
+HS.mkRow=finish;   /* a ready row (world.js) becomes a food like any other */
 /* a food made from your own label: per serving of g grams (kcal, protein, carbs, fat, fibre, sugar, sodium in mg) */
 HS.mkCustom=function(o){
   const g=o.g>0?o.g:100,per=x=>(+x||0)/g*100,n=COLS.map(()=>0);

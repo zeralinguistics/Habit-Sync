@@ -118,7 +118,7 @@ U.views.forge=function(){
   const row=(a,t,v,badge)=>`<button class="mn-row" data-a="${a}"><span>${esc(t)}</span>${badge?'<em class="bdg">'+esc(badge)+'</em>':''}<em>${esc(v)}</em><i class="chev">${IC.chev}</i></button>`;
   let h=`<section class="st">`;
   if(U.update)h+=`<a class="st-up lnk" target="_blank" rel="noopener" href="${esc(U.update.url)}"><span>Update ready: download build ${U.update.latest} (you have ${HS.BUILD})</span><i class="chev">${IC.chev}</i></a>`;
-  h+=`<button class="st-head rise" style="--i:0" data-a="set_:profile"><b>${esc(c.name||'PLAYER')}<i class="chev">${IC.chev}</i></b><span>Level ${L.L} · rank ${L.rank} · ${S.startW.toFixed(1)} → ${c.goalW.toFixed(1)} kg</span></button>
+  h+=`<div class="st-top rise" style="--i:0"><button class="st-back" data-a="tab:home" aria-label="Back to Today">${IC.chev}</button><button class="st-head" data-a="set_:profile"><b>${esc(c.name||'PLAYER')}<i class="chev">${IC.chev}</i></b><span>Level ${L.L} · rank ${L.rank} · ${S.startW.toFixed(1)} → ${c.goalW.toFixed(1)} kg</span></button></div>
   <div class="mn-list rise" style="--i:1">
     ${row('set_:targets','Daily targets',fmt(c.kcal)+' kcal · '+c.protein+' g')}
     ${row('set_:routine','Training routine','Push · Pull · Legs')}
@@ -141,6 +141,7 @@ A.more=function(){
     ${row('set_:protein','Protein backup',bk?bk.name.replace(/\s*\(.*\)/,'').replace(/ Pro Clean Plant Protein/,''):'None')}
     ${row('set_:rules','Rules and teasing',cap(c.strict)+' · '+cap(c.roast))}
     ${row('set_:menu','Mess menu',HS.MENU_MONTH||'')}
+    ${row('foodLink','Food from another app',E.S().foodLink.on?E.S().foodLink.label||'On':'Off')}
     ${row('set_:widgets','Home-screen widgets','3')}
     ${row('iconSheet','Your icon',E.MOOD_INFO[E.mood().key].name)}
     ${row('nudgeSound','Nudge sound',HS.chimes.PACKS[c.nudgeSound]?HS.chimes.PACKS[c.nudgeSound].name:'System')}

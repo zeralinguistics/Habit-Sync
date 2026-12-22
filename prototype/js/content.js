@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
-HS.VERSION='0.12';
+HS.VERSION='0.13';
 HS.BUILD=0;   /* set by build.py --native --build N (the CI run number); 0 means a development or web build */
 HS.REPO='zeralinguistics/Habit-Sync';
 

@@ -220,11 +220,12 @@ E.sweep=function(){const out=sweepBase();E.autoClose();return out};
 
 /* an amount in the words you would say it: "3 eggs", "2 chapati", "1½ katori", "200 g". E.qtyStep is one tap of the plus on a plate row. */
 const QF={1:'¼',2:'½',3:'¾'};
-const QPLURAL=/^(egg|banana|apple|orange|date|slice|bar|can|scoop|cup|glass|plate|bowl|piece|almond|walnut|cashew|biscuit|cookie|samosa|momo|roll|wrap|pack|sandwich|burger|cutlet|kebab|handful)$/;
+const QPLURAL=/^(egg|banana|apple|orange|date|slice|bar|can|scoop|cup|glass|plate|bowl|piece|almond|walnut|cashew|biscuit|cookie|samosa|momo|roll|wrap|pack|sandwich|burger|cutlet|kebab|handful|fillet|container|bag|bottle|pouch|cracker|stick|strip|bun|bagel|burrito|taco|fajita|enchilada|tamale|pancake|waffle|crepe|muffin|doughnut|croissant|cupcake|pastry|pie|tart|link|steak|chop|wing|drumstick|thigh|breast|leg|shot|drink|cone|sundae|ear|stalk|spear|wedge|ring|ball|block|hamburger|cheeseburger|tortilla|pita|carrot|plantain|olive|fig|apricot|nut|half|shell|sub|crab|lobster|clam|oyster|fritter|breadstick|pizza|order)$/;
 const QCOUNT=/^(pc|piece|slice|bar|can|egg|eggs|date|dates|slices)$/;
 const QT1=/(roll|wrap|sandwich|burger|momos?|vada pav)\b/,QT2=/(egg white|egg|roti|paratha|parotta|dosa|idli|vada|samosa|puri|appam|pakoda|jamun|chikki|biscuits?|banana|apple|orange|omelette|cutlet|kebab|pappad|phulka|chapati|bhatura|naan|kulcha|bread|pav)\b/;
 function qNoun(f,unit){
   if(unit!=='pc'&&unit!=='piece')return /(ss|ch|sh)$/.test(unit)?unit:unit.replace(/s$/,'');
+  if(f.tier==='W')return 'piece';
   const nm=String(f.name||'').replace(/\(.*?\)/g,'').split(',')[0].trim().toLowerCase();
   if(/^ice[- ]?cream/.test(nm))return 'scoop';
   let a=QT1.exec(nm);if(!a){const re=new RegExp(QT2.source,'g');let m;while((m=re.exec(nm)))a=m}

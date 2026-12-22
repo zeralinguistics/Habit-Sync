@@ -60,8 +60,8 @@ A.nsrc=function(v){open[v]=!open[v];U.keepScroll(renderNutri)};
 A.supp=function(id){const on=E.toggleSupp(id);F.play(on?'quest':'tick',80);F.vib(on?[10,20,10]:5);U.keepScroll(renderNutri)};
 
 /* ---------------- one food: facts and source ---------------- */
-U.foodSheet=function(name,g){
-  const f=E.food(name);if(!f||!Array.isArray(f.n))return;
+U.foodSheet=function(name,g,food){
+  const f=food||E.food(name);if(!f||!Array.isArray(f.n))return;
   const back=U.sh&&U.sh.type==='plate'?{meal:U.sh.meal,edit:U.sh.edit}:null;
   U.sh={type:'food',name:name,back:back};
   g=g>0?g:f.ug;
@@ -71,7 +71,7 @@ U.foodSheet=function(name,g){
   const rich=rows.filter(o=>o.r.v&&o.r.kind==='min'&&o.x/o.r.v>=.1).sort((a,b)=>b.x/b.r.v-a.x/a.r.v);
   const hasMicro=f.n.slice(5).some(x=>x>0);
   U.openSheet(f.name,
-    `<div class="fh"><span class="fe">${HS.emoji(f.name)}</span><div><b>${Math.round(g)} g</b><small>${E.units(f,g)} × ${esc(f.unit)} (1 = ${f.ug} g)</small></div></div>
+    `<div class="fh"><span class="fe">${HS.emoji(f.name)}</span><div><b>${Math.round(g)} g</b><small>${esc(E.qty(f,g))==Math.round(g)+' g'?'1 serving':esc(E.qty(f,g))}</small></div></div>
      <div class="fbig">${big.map(b=>`<div><b>${b[1]>=100?Math.round(b[1]):b[1].toFixed(1).replace(/\.0$/,'')}</b><span>${b[0]}${b[2]?' ('+b[2]+')':''}</span></div>`).join('')}</div>
      <div class="sec">Per 100 g</div>
      <div class="ftab">${[['Calories',k('k'),'kcal'],['Protein',k('p'),'g'],['Carbs',k('c'),'g'],['Fat',k('f'),'g'],['Fibre',k('fi'),'g'],['Sugar',k('su'),'g'],['Saturated fat',k('sf'),'g'],['Sodium',k('na'),'mg']].map(r=>`<div><span>${r[0]}</span><b>${r[1]>=100?Math.round(r[1]):r[1].toFixed(1).replace(/\.0$/,'')} ${r[2]}</b></div>`).join('')}</div>

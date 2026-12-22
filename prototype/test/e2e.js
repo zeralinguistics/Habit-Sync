@@ -69,15 +69,17 @@ const pin = (iso) => {
   await pg.screenshot({ path: out + 'a1-home.png' });
   ok(await pg.evaluate(() => /LOG LUNCH/i.test(document.querySelector('.td-go').textContent)), 'next move at 12:30 is "Log lunch": ' + await pg.evaluate(() => document.querySelector('.td-go').textContent));
   ok(await pg.evaluate(() => !!document.querySelector('.td-hero svg') && !!document.querySelector('#bubble') && !!document.querySelector('.td-top #skCard') && document.querySelectorAll('.td-dial').length === 3), 'the shadow hunter, the three rings, the speech line and the streak chip are drawn');
-  await pg.click('.td-chips [data-a="water"]'); await pg.waitForTimeout(200); await pg.click('.td-chips [data-a="water"]'); await pg.waitForTimeout(300);
+  await pg.click('.dk-plus'); await pg.waitForTimeout(600); ok(await pg.evaluate(() => document.querySelectorAll('#ad .ad-t').length === 6 && document.body.classList.contains('adding')), 'the plus in the dock opens six things to add');
+  await pg.click('#ad_water'); await pg.waitForTimeout(200); await pg.click('#ad_water'); await pg.waitForTimeout(400);
   ok((await S(pg)).days[TODAY].water === 500, 'water: two taps add 500 ml');
   await pg.click('#undoBar button'); await pg.waitForTimeout(300);
   ok((await S(pg)).days[TODAY].water === 250, 'water: the Undo bar takes 250 ml back');
+  await pg.click('.dk-plus'); await pg.waitForTimeout(500); ok(await pg.evaluate(() => !document.querySelector('#sheet').classList.contains('on')), 'the same plus, now a cross, closes it');
   await pg.evaluate(() => { HS.ui.act.poke(); }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => document.querySelector('#bubble').textContent.length > 10), 'poking the hunter makes him talk');
 
   /* ---------- weigh-in with sleep ---------- */
-  await pg.click('[data-a="node:weigh"]'); await pg.waitForTimeout(500);
+  await pg.click('.dk-plus'); await pg.waitForTimeout(500); await pg.click('#ad_check'); await pg.waitForTimeout(500);
   await pg.screenshot({ path: out + 'a2-weigh.png' });
   await pg.click('[data-a="slp:0.5"]'); await pg.click('[data-a="wSave"]'); await pg.waitForTimeout(500);
   s = await S(pg);
@@ -86,7 +88,7 @@ const pin = (iso) => {
   await clr(pg);
 
   /* ---------- plate: tiles, typing, ruler, stars ---------- */
-  await pg.click('[data-a="node:lunch"]'); await pg.waitForTimeout(600);
+  await pg.click('.td-go'); await pg.waitForTimeout(600);
   await pg.click('.fadd >> nth=0'); await pg.waitForTimeout(150);
   await pg.click('.fadd >> nth=3'); await pg.waitForTimeout(700);   /* salad and pappad: the typed rice and chapati below must not meet a tile of their own */
   await pg.fill('#mIn', '200g rice, 2 chapati'); await pg.press('#mIn', 'Enter'); await pg.waitForTimeout(700);
@@ -277,7 +279,7 @@ const pin = (iso) => {
 
   /* ---------- forge: customise ---------- */
   await pg.evaluate(() => HS.ui.act.tab('forge')); await pg.waitForTimeout(700);
-  const ST = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: document.querySelectorAll('.st .mn-row').length, head: !!document.querySelector('.st-head'), foot: /Habit Sync 0\.12/.test((document.querySelector('.st-foot') || {}).textContent || ''), icons: [...document.querySelectorAll('.st .mn-row svg, .st .mn-row img')].filter(x => !x.closest('.chev')).length, fit: sc.scrollHeight - sc.clientHeight }; });
+  const ST = await pg.evaluate(() => { const sc = document.querySelector('#screen'); return { rows: document.querySelectorAll('.st .mn-row').length, head: !!document.querySelector('.st-head'), foot: ((document.querySelector('.st-foot') || {}).textContent || '').includes('Habit Sync ' + HS.VERSION), icons: [...document.querySelectorAll('.st .mn-row svg, .st .mn-row img')].filter(x => !x.closest('.chev')).length, fit: sc.scrollHeight - sc.clientHeight }; });
   ok(ST.rows === 7 && ST.head && ST.foot && ST.icons === 0 && ST.fit <= 1, 'Settings is seven plain rows with no icons that fit the screen ' + JSON.stringify(ST));
   await pg.screenshot({ path: out + 'b5a-settings.png' });
   await pg.click('[data-a="more"]'); await pg.waitForTimeout(500);
@@ -518,7 +520,7 @@ const pin = (iso) => {
   ok(bq.errs.length === 0, 'no console errors with bonus quests ' + JSON.stringify(bq.errs));
 
   /* ---------- an old, damaged or unreadable save still opens ---------- */
-  const tabsOk = pg2 => pg2.evaluate(() => { const o = {}; ['home', 'armory', 'path', 'forge'].forEach(t => { try { HS.ui.tab = t; HS.ui.render(); o[t] = document.querySelector('#screen').textContent.length > 200; } catch (e) { o[t] = 'ERR ' + e.message; } }); return o; });
+  const tabsOk = pg2 => pg2.evaluate(() => { const o = {}; ['home', 'armory', 'path', 'forge'].forEach(t => { try { HS.ui.tab = t; HS.ui.render(); o[t] = document.querySelector('#screen').textContent.length > (t === 'home' ? 60 : 200); } catch (e) { o[t] = 'ERR ' + e.message; } }); return o; });
   const old = await mk(() => {
     /* a v0.3 save: schema 4, goal 75 kg, no routine, no equipment, no realm, days without the newer fields */
     const today = new Date(), k = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -959,7 +961,7 @@ const pin = (iso) => {
     const rp2 = await rm.newPage(); rp2.errs = [];
     rp2.on('pageerror', e => rp2.errs.push('PAGEERR ' + e.message));
     await rp2.goto(url); await rp2.waitForTimeout(700);
-    const RM = await rp2.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.E.logWeight(83.9); HS.ui.render(); const c = document.querySelector('.td-c.ok b'), arc = document.querySelector('.td-arc'); return (c ? c.textContent : 'none') + '|' + (arc ? getComputedStyle(arc).transitionDuration : 'none'); });
+    const RM = await rp2.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.E.logWeight(83.9); HS.ui.render(); HS.ui.act.dayline(); const c = document.querySelector('.dy-r[data-a="node:weigh"].ok svg'), arc = document.querySelector('.td-arc'); return (c ? '\u2713' : 'none') + '|' + (arc ? getComputedStyle(arc).transitionDuration : 'none'); });
     ok(/^✓\|/.test(RM) && !/[1-9]/.test(RM.split('|')[1].replace(/0\.?0*s/g, '0')), 'with "remove animations" on, the check-in tick is still drawn and the rings do not animate (' + RM + ')');
     await rm.close();
   }
@@ -1077,7 +1079,7 @@ const pin = (iso) => {
     await cd.goto(url); await cd.waitForTimeout(800);
     await cd.evaluate(() => { const E = HS.E; E.reset(); const S = E.S(); S.welcomed = true; S.start = E.keyOffset(-20); S.rot = { i: 3, from: E.dkey() }; E.day(E.keyOffset(-1)).plan = 'Rest'; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); });
     await cd.waitForTimeout(800);
-    ok(await cd.evaluate(() => { const E = HS.E, d = E.day(); d.weighed = true; E.S().weights[E.dkey()] = 83.5; d.done = { breakfast: true, lunch: true }; d.reh = { items: {}, day: 0, knee: 0, back: 0, sharp: false, done: true, n: 5, checked: true }; E.save(); HS.ui.render(); const m = HS.ui.nextMove(); return m.id === 'gym' && /Cardio day/.test(m.title) && /MOVE/.test(document.querySelector('.td-go').textContent); }), 'on a rest day, once the scale, lunch and rehab are done, the next move is the cardio day');
+    ok(await cd.evaluate(() => { const E = HS.E, d = E.day(); d.weighed = true; E.S().weights[E.dkey()] = 83.5; d.done = { breakfast: true, lunch: true }; d.reh = { items: {}, day: 0, knee: 0, back: 0, sharp: false, done: true, n: 5, checked: true }; E.save(); HS.ui.render(); const m = HS.ui.nextMove(); return m.id === 'gym' && /Cardio day/.test(m.title) && /MOVE/i.test(document.querySelector('.td-go').textContent); }), 'on a rest day, once the scale, lunch and rehab are done, the next move is the cardio day');
     await cd.waitForTimeout(600); await cd.evaluate(() => { HS.ui.clearCele(); HS.ui.gymSheet(); }); await cd.waitForTimeout(500);   /* the day just lit up, so a celebration is in the way */
     await cd.click('[data-a="cardioStart2"]'); await cd.waitForTimeout(400);
     await cd.fill('[data-f="rKm"]', '1.6'); await cd.fill('[data-f="wKm"]', '2.5'); await cd.waitForTimeout(200);
@@ -1101,7 +1103,7 @@ const pin = (iso) => {
     ok(cs.cardio && cs.mins.walk === 30 && cs.mins.run === 10 && cs.det.rKm === 1.6 && cs.det.wKm === 2.5 && cs.det.src === 'manual' && cs.free === 10, 'the cardio day is saved with distances and "no knee pain" (' + JSON.stringify(cs.det) + ')');
     ok(cs.burn >= 150 && cs.burn <= 450 && cs.aura >= 60 && cs.rot === 3, 'it pays 60 aura once, stores the estimate (' + cs.burn + ' kcal) and leaves the rotation alone');
     await cd.evaluate(() => { HS.ui.clearCele(); HS.ui.render(true); }); await cd.waitForTimeout(500);
-    ok(await cd.evaluate(() => !/MOVE TODAY/.test(document.querySelector('.td-go').textContent) && /1\.6/.test(JSON.stringify(HS.E.day().cardioDet))), 'after the rest-day cardio Today no longer asks you to move');
+    ok(await cd.evaluate(() => !/MOVE TODAY/i.test(document.querySelector('.td-go').textContent) && /1\.6/.test(JSON.stringify(HS.E.day().cardioDet))), 'after the rest-day cardio Today no longer asks you to move');
     /* yesterday, typed in the next morning */
     await cd.evaluate(() => { HS.ui.gymSheet(); }); await cd.waitForTimeout(400);
     await cd.click('[data-a="cardioStart2"]'); await cd.waitForTimeout(300);
@@ -1279,7 +1281,7 @@ const pin = (iso) => {
     ok(OB.kcal > 500 && OB.p > 40, 'old days are recounted with the corrected food values (' + OB.kcal + ' kcal, ' + OB.p + ' g protein)');
     ok(OB.spark >= 0, 'the streak is computed from the old days without errors');
     await ob.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await ob.waitForTimeout(600);
-    const OT = await ob.evaluate(() => { const o = {}; ['home', 'armory', 'path', 'forge'].forEach(t => { try { HS.ui.tab = t; HS.ui.render(); o[t] = document.querySelector('#screen').textContent.length > 200; } catch (e) { o[t] = 'ERR ' + e.message; } }); return o; });
+    const OT = await ob.evaluate(() => { const o = {}; ['home', 'armory', 'path', 'forge'].forEach(t => { try { HS.ui.tab = t; HS.ui.render(); o[t] = document.querySelector('#screen').textContent.length > (t === 'home' ? 60 : 200); } catch (e) { o[t] = 'ERR ' + e.message; } }); return o; });
     ok(OT.home === true && OT.armory === true && OT.path === true && OT.forge === true, 'every tab opens from the older backup ' + JSON.stringify(OT));
     ok(ob.errs.length === 0, 'no console errors from the older backup ' + JSON.stringify(ob.errs));
   }
@@ -1447,14 +1449,14 @@ const pin = (iso) => {
     await hm.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await hm.waitForTimeout(800);
     const H = await hm.evaluate(() => {
       const q = s => document.querySelector(s), r = el => el.getBoundingClientRect();
-      const chips = [...document.querySelectorAll('.td-chips > *')];
+      const day = q('.td-day');
       return { bar: !!q('.td-top'), chipH: r(q('#skCard')).height, scene: !!q('#screen .scene'), card: !!q('#screen .skw'), goTop: r(q('.td-go')).bottom, hunter: !!q('.td-hero svg'), rings: document.querySelectorAll('.td-dial').length, fit: document.querySelector('#screen').scrollHeight <= document.querySelector('#screen').clientHeight + 1,
-        chips: chips.length, same: chips.slice(0, 3).every(x => Math.abs(r(x).width - r(chips[0]).width) < 6), minH: Math.min(...chips.map(x => r(x).height)),
+        taps: document.querySelectorAll('#screen button').length, seg: day.querySelectorAll('span i').length, dayH: r(day).height, zeros: /\b0 (kcal|g|L)\b/.test(q('#screen').textContent),
         old: !!q('#taskCard') || !!q('.clearbar') || !!q('.bonusbox') || !!q('[data-a="goalsOpen"]'), over: document.documentElement.scrollWidth <= window.innerWidth };
     });
     ok(H.bar && !H.scene && !H.card && H.chipH <= 44 && H.goTop < 844 && H.hunter && H.rings === 3 && H.fit, 'Home opens with a slim top bar, a small streak chip, the hunter between three dials and the big button on one screen, no scrolling (button ends at ' + Math.round(H.goTop) + ' px, chip ' + Math.round(H.chipH) + ' px)');
-    ok(H.chips === 4 && H.same && H.minH >= 56 && H.over && !H.old, 'four chips (check-in, food, train even; the water bottle a little wider), no task list, no Clear the day bar, no bonus quests or weekly goals, and nothing wider than the screen ' + JSON.stringify(H));
-    ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; document.querySelector('.td-chips [data-a="water"]').click(); return (HS.E.day().water || 0) === w0 + 250 && document.querySelector('#undoBar').classList.contains('on'); }), 'the water chip adds 250 ml and offers Undo');
+    ok(H.taps <= 9 && H.seg === 6 && H.dayH >= 40 && !H.zeros && H.over && !H.old, 'calm: at most nine things to tap, one line for the six of the day, no empty numbers, no task list and nothing wider than the screen ' + JSON.stringify(H));
+    ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; HS.ui.act.plus(); document.querySelector('#ad_water').click(); const r = (HS.E.day().water || 0) === w0 + 250 && document.querySelector('#undoBar').classList.contains('on'); HS.ui.act.close(); return r; }), 'the water tile adds 250 ml and offers Undo');
     /* every window, read for caveats: the app stays plain */
     const BAD = /estimate|draft|not medical|medical advice|diagnos|accura|tentative|approximate|ask your doctor|IFCT|REPORT\.md|not a prescription|where the numbers|physio confirmed/i;
     const texts = await hm.evaluate(async () => {
@@ -1519,7 +1521,7 @@ const pin = (iso) => {
       return { out0: e0.out, out1: e1.out, src: e1.src, n: acts.length, kb: acts.find(x => x.type === 'badminton').kcal, ks: acts.find(x => x.type === 'swim').kcal, left: E.actsOf(d).length, rem: rem, net: e1.net === e1.eaten - e1.out };
     });
     ok(SP8.out0 > 400 && SP8.out1 > SP8.out0 && SP8.n === 2 && SP8.kb > 250 && SP8.kb < 600 && SP8.ks > 100 && SP8.left === 1 && SP8.rem && SP8.net, 'badminton and swimming are logged with their own net calories and Burned is always a number (' + SP8.out0 + ' to ' + SP8.out1 + ')');
-    ok(await v8.evaluate(() => { HS.ui.render(true); return /BURNED/.test(document.querySelector('.td-en').textContent) && /ATE/.test(document.querySelector('.td-en').textContent) && /(UNDER BY|OVER BY)/.test(document.querySelector('.td-en').textContent); }), 'Home shows Ate, Burned and the gap');
+    ok(await v8.evaluate(() => { HS.ui.act.dayline(); const t = document.querySelector('.dy').textContent, n = document.querySelectorAll('.dy-r').length; HS.ui.act.close(); return n === 6 && /Food/.test(t) && /Protein/.test(t) && /Burned/.test(t); }), 'the day sheet shows the six of the day, food and what was burned');
     await v8.evaluate(() => HS.ui.clearCele()); await v8.waitForTimeout(300);
     await v8.evaluate(() => HS.ui.act.dial('str')); await v8.waitForTimeout(400);
     ok(await v8.evaluate(() => !!document.querySelector('#shFoot [data-a="activity"]')), 'the Strain sheet offers to log an activity');
@@ -1600,7 +1602,7 @@ const pin = (iso) => {
 
     /* easy to reach: its own tab in the dock */
     const DK = await v9.evaluate(() => [...document.querySelectorAll('#dock>button')].map(b => b.textContent.trim()));
-    ok(DK.length === 5 && DK[3] === 'Health', 'the dock has five tabs and Health is one of them (' + DK.join(', ') + ')');
+    ok(DK.join() === 'Today,Hunter,,Journey,Health', 'the dock has Today, Hunter, the plus, Journey and Health (' + DK.join(', ') + ')');
     await v9.click('#dock [data-a="tab:health"]'); await v9.waitForTimeout(700);
     const HL = await v9.evaluate(() => {
       const sc = document.querySelector('#screen'), dock = document.querySelector('#dock').getBoundingClientRect(), det = document.querySelector('.hl-d').getBoundingClientRect();
@@ -1638,7 +1640,7 @@ const pin = (iso) => {
     /* the Energy window: what you really burn */
     await v9.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await v9.waitForTimeout(500);
     const kcal0 = await v9.evaluate(() => HS.E.cfg().kcal);
-    await v9.click('.td-en'); await v9.waitForTimeout(600);
+    await v9.click('.td-day'); await v9.waitForTimeout(500); await v9.click('.dy [data-a="energy"]'); await v9.waitForTimeout(600);
     const EN0 = await v9.evaluate(() => ({ normal: /YOUR NORMAL DAY/.test(document.querySelector('#sheet').textContent), three: document.querySelectorAll('.en3 button').length }));
     ok(EN0.normal && EN0.three === 3, 'the Energy window opens on Today: three tappable numbers and your normal day');
     await v9.click('[data-a="entab:weeks"]'); await v9.waitForTimeout(400);
@@ -1651,7 +1653,7 @@ const pin = (iso) => {
 
     /* a flat scale asks what is going on, and the answers are kept */
     await v9.evaluate(() => { const S = HS.E.S(); Object.keys(S.weights).forEach((k, i) => { S.weights[k] = 80 + Math.sin(i * 1.7) * .2; }); S.cfg.camp = false; HS.E.save(); HS.ui.render(true); }); await v9.waitForTimeout(400);
-    await v9.click('.td-en'); await v9.waitForTimeout(600);
+    await v9.click('.td-day'); await v9.waitForTimeout(500); await v9.click('.dy [data-a="energy"]'); await v9.waitForTimeout(600);
     await v9.click('[data-a="entab:weeks"]'); await v9.waitForTimeout(400);
     const FL = await v9.evaluate(() => ({ chips: document.querySelectorAll('.ix-qs .chk').length, flat: HS.E.plateau().flat, text: document.querySelector('#sheet').textContent }));
     ok(FL.flat && FL.chips === 5 && /flat for two weeks/.test(FL.text), 'a flat scale shows the five questions (' + FL.chips + ')');
@@ -1667,10 +1669,10 @@ const pin = (iso) => {
     await r1.goto(url); await r1.waitForTimeout(800);
     await r1.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(true); }); await r1.waitForTimeout(600);
     await r1.evaluate(() => { HS.ui.clearCele(); document.querySelector('#ov').className = ''; });
-    const QM = await r1.evaluate(() => ({ mv: HS.ui.nextMove().id, btn: !!document.querySelector('[data-a="quickMess:lunch"]') }));
-    ok(QM.mv === 'lunch' && QM.btn, 'at lunchtime Today offers the mess plate in one tap ' + JSON.stringify(QM));
+    const QM = await r1.evaluate(() => { HS.ui.act.plus(); const b = document.querySelector('#ad_mess'), o = { mv: HS.ui.nextMove().id, btn: b && b.dataset.a === 'addMess:lunch' }; HS.ui.act.close(); return o; });
+    ok(QM.mv === 'lunch' && QM.btn, 'at lunchtime the plus offers today\'s mess lunch in one tap ' + JSON.stringify(QM));
     if (QM.btn) {
-      await r1.click('[data-a="quickMess:lunch"]'); await r1.waitForTimeout(500);
+      await r1.click('.dk-plus'); await r1.waitForTimeout(500); await r1.click('#ad_mess'); await r1.waitForTimeout(500);
       const Q2 = await r1.evaluate(() => ({ n: HS.E.day().items.filter(i => i.meal === 'lunch').length, done: !!HS.E.day().done.lunch, undo: document.querySelector('#undoBar.on') !== null }));
       ok(Q2.n >= 2 && Q2.done && Q2.undo, 'one tap logs the mess plate as lunch, with an undo ' + JSON.stringify(Q2));
       await r1.click('#undoBar [data-a="undoDo"]'); await r1.waitForTimeout(400);
@@ -1748,12 +1750,12 @@ const pin = (iso) => {
     ok(await r1.evaluate(() => { const t = document.querySelector('#sheet').textContent; return /six pillars/.test(t) && !/Bonus quests|weekly goals|forgives one/.test(t); }), 'How it works describes the six pillars and no retired features');
     await r1.evaluate(() => HS.ui.closeSheet()); await r1.setViewportSize({ width: 360, height: 640 });
     await r1.evaluate(() => { HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(); document.querySelector('#screen').scrollTop = 0; }); await r1.waitForTimeout(500);
-    const CH = await r1.evaluate(() => ({ chips: document.querySelector('.td-chips').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
-    ok(CH.chips <= CH.dock + 1, 'on a 360x640 phone the four chips sit above the dock without scrolling ' + JSON.stringify(CH));
+    const CH = await r1.evaluate(() => ({ chips: document.querySelector('.td-day').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
+    ok(CH.chips <= CH.dock + 1, 'on a 360x640 phone the day line sits above the dock without scrolling ' + JSON.stringify(CH));
     await r1.setViewportSize({ width: 320, height: 568 }); await r1.evaluate(() => { HS.ui.render(); document.querySelector('#screen').scrollTop = 0; }); await r1.waitForTimeout(400);
-    const CH2 = await r1.evaluate(() => ({ chips: document.querySelector('.td-chips').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
+    const CH2 = await r1.evaluate(() => ({ chips: document.querySelector('.td-day').getBoundingClientRect().bottom, dock: document.querySelector('#dock') ? document.querySelector('#dock').getBoundingClientRect().top : innerHeight }));
     CH2.say = await r1.evaluate(() => document.querySelector('#bubble').textContent + ' | ' + document.querySelector('.td-say').textContent);
-    ok(CH2.chips <= CH2.dock + 1, 'on a 320x568 phone the four chips sit above the dock without scrolling ' + JSON.stringify(CH2));
+    ok(CH2.chips <= CH2.dock + 1, 'on a 320x568 phone the day line sits above the dock without scrolling ' + JSON.stringify(CH2));
     await r1.setViewportSize({ width: 390, height: 844 }); await r1.waitForTimeout(200);
     /* round 4: the streak flame follows the pillars, also when water is taken back */
     const FL = await r1.evaluate(() => { const E = HS.E, d = E.day(), out = []; const look = () => { HS.ui.render(); const f = document.querySelector('.hx-flame'); out.push(f.classList.contains('lit') === (E.pillarsMet() >= E.sparkGoal())); };
@@ -1772,9 +1774,9 @@ const pin = (iso) => {
     await r1.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); ['3', '7', '14'].forEach(n => HS.E.emit('streak', { kind: 'spark', step: +n, aura: 10 })); }); await r1.waitForTimeout(150);
     ok(await r1.evaluate(() => /14 days/.test(document.querySelector('#sysT').textContent)), 'when several streak milestones land together the biggest one is named: ' + await r1.evaluate(() => document.querySelector('#sysT').textContent));
     await r1.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(); }); await r1.waitForTimeout(300);
-    ok(await r1.evaluate(() => { const g = document.querySelector('.td-en .g'); return !g || !/DEFICIT\s*[\u2212-]/.test(g.textContent); }), 'the deficit is shown without a minus sign');
+    ok(await r1.evaluate(() => { HS.ui.act.dayline(); const t = document.querySelector('.dy').textContent; HS.ui.act.close(); return !/[\u2212-]\d/.test(t); }), 'the day sheet has no minus signs');
     await r1.setViewportSize({ width: 320, height: 568 }); await r1.waitForTimeout(300);
-    ok(await r1.evaluate(() => { const e = document.querySelector('.td-qm span'); return !e || e.scrollWidth <= e.clientWidth + 1; }), 'the mess plate pill is not cut off at 320 px');
+    ok(await r1.evaluate(() => { HS.ui.act.plus(); const r = [...document.querySelectorAll('.ad-t b')].every(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < 24); HS.ui.act.close(); return r; }), 'the six names in the plus fit on one line at 320 px');
     await r1.evaluate(() => { HS.ui.tab = 'path'; HS.ui.render(); }); await r1.waitForTimeout(500);
     const JY = await r1.evaluate(() => [...document.querySelectorAll('#jchart .jl')].map(t => ({ y: +t.getAttribute('y'), k: t.classList.contains('boss') || t.classList.contains('nx') })).sort((a, b) => a.y - b.y));
     ok(JY.every((o, i) => i === 0 || (o.k && JY[i - 1].k) || o.y - JY[i - 1].y >= 10), 'the plain gate numbers on the Journey chart never touch a boss, the next gate or each other ' + JSON.stringify(JY));
@@ -1799,10 +1801,10 @@ const pin = (iso) => {
     }
     await w.setViewportSize({ width: 360, height: 640 }); await w.waitForTimeout(250);
     await w.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(); }); await w.waitForTimeout(300);
-    const T = await w.evaluate(() => ({ dials: [...document.querySelectorAll('.td-dial')].map(x => x.dataset.a), rec: document.querySelector('[data-a="dial:rec"] .td-dn b').textContent, recSub: document.querySelector('[data-a="dial:rec"] small').textContent, hero: !!document.querySelector('.td-hero svg'), en: [...document.querySelectorAll('.td-en small')].map(x => x.textContent).join('|'), dots: [...document.querySelectorAll('.dock .dot,.dkd')].length }));
+    const T = await w.evaluate(() => ({ dials: [...document.querySelectorAll('.td-dial')].map(x => x.dataset.a), rec: document.querySelector('[data-a="dial:rec"] .td-dn b').textContent, recSub: document.querySelector('[data-a="dial:rec"]').getAttribute('aria-label'), hero: !!document.querySelector('.td-hero svg'), say: document.querySelector('.td-say').textContent, dots: [...document.querySelectorAll('.dock .dot,.dkd')].length }));
     ok(JSON.stringify(T.dials) === '["dial:rec","dial:str","dial:sleep"]' && T.hero, 'Today shows Recovery, Strain and Sleep dials and the same hunter as the Hunter tab');
     ok(T.rec === '–' && /sleep/i.test(T.recSub), 'without any sleep logged Recovery is not guessed: it says it needs your sleep (' + T.rec + ', "' + T.recSub + '")');
-    ok(/ATE\|BURNED\|(UNDER|OVER) BY/.test(T.en), 'Today shows Ate, Burned and Under by in the middle of the screen (' + T.en + ')');
+    ok(T.say.length > 12 && T.say.length < 90, 'Today says one sentence (' + T.say + ')');
     /* the dial sheets */
     await w.click('[data-a="dial:rec"]'); await w.waitForTimeout(500);
     ok(await w.evaluate(() => document.querySelector('#shT').textContent === 'Recovery' && !!document.querySelector('[data-a="sleepSheet"]') && !/\d+%/.test(document.querySelector('.dl-hero b').textContent)), 'the Recovery sheet explains itself and offers to add last night\'s sleep');
@@ -1845,7 +1847,7 @@ const pin = (iso) => {
     await w.evaluate(() => HS.ui.closeSheet()); await w.waitForTimeout(200);
     /* safety: a red pain check turns recovery to rehab only */
     await w.evaluate(() => { HS.ui.closeSheet(); const d = HS.E.day(); d.reh = { items: {}, day: 0, knee: 7, back: 0, sharp: false, done: false, n: 0, checked: true }; HS.E.save(); HS.ui.tab = 'home'; HS.ui.render(); }); await w.waitForTimeout(1000);
-    ok(await w.evaluate(() => /Rehab only/.test(document.querySelector('[data-a="dial:rec"] small').textContent) && document.querySelector('[data-a="dial:rec"] .td-dn b').textContent <= 33), 'a red pain check turns Recovery red and says rehab only');
+    ok(await w.evaluate(() => /Rehab only/.test(document.querySelector('[data-a="dial:rec"]').getAttribute('aria-label')) && document.querySelector('[data-a="dial:rec"] .td-dn b').textContent <= 33), 'a red pain check turns Recovery red and says rehab only');
     await w.evaluate(() => { const d = HS.E.day(); d.reh = undefined; delete d.reh; HS.E.save(); });
     /* the meal sheet in two modes */
     await w.evaluate(() => { HS.ui.closeSheet(); HS.ui.plateSheet('dinner'); }); await w.waitForTimeout(600);
@@ -1863,7 +1865,7 @@ const pin = (iso) => {
     await w.click('#sheet .shh [data-a="close"]'); await w.waitForTimeout(500);
     ok(await w.evaluate(() => HS.E.day().done.dinner === true), 'closing the meal sheet settles the plate as logged');
     /* the water chip and the dock dots */
-    ok(await w.evaluate(() => { const b = document.querySelector('#tdWater'); const w0 = HS.E.day().water || 0; b.click(); return !!document.querySelector('#tdLev') && (HS.E.day().water || 0) === w0 + 250; }), 'the water bottle is one tap and fills');
+    ok(await w.evaluate(() => { HS.ui.act.plus(); const lv = () => document.querySelector('#ad_water .ad-w i').style.transform, a = lv(), w0 = HS.E.day().water || 0; document.querySelector('#ad_water').click(); return lv() !== a && (HS.E.day().water || 0) === w0 + 250; }), 'the water tile fills with every tap');
     await w.evaluate(() => { HS.E.S().newItems = [HS.ITEMS[3].id]; HS.ui.closeSheet(); HS.ui.render(); }); await w.waitForTimeout(300);
     ok(await w.evaluate(() => { const b = document.querySelector('#dkdots .dkd[data-a="dkdot:armory"]'); return !!b && b.getBoundingClientRect().width >= 24; }), 'a dot on the dock is a real button');
     await w.click('#dkdots .dkd[data-a="dkdot:armory"]'); await w.waitForTimeout(600);
@@ -1872,7 +1874,7 @@ const pin = (iso) => {
     await w.evaluate(() => HS.ui.closeSheet());
     /* reminders: a title, a short line, the right icon, and each opens its screen */
     ok(await w.evaluate(() => { const N = HS.notify; return Object.keys(N.TITLE).length >= 7 && Object.keys(N.TITLE).every(k => N.TITLE[k].length >= 8 && N.ICON[k] && /^ic_stat_/.test(N.ICON[k])); }), 'every reminder has a clear title and its own icon');
-    const opened = await w.evaluate(async () => { const out = {}, U = HS.ui, wait = ms => new Promise(r => setTimeout(r, ms)); for (const s of ['lunch', 'weigh', 'rehab', 'spark', 'water']) { HS.ui.closeSheet(); U.tab = 'path'; U.render(); HS.notify.open(s); await wait(500); out[s] = U.tab + '|' + (document.querySelector('#sheet.on') ? document.querySelector('#shT').textContent : '') + '|' + (document.querySelector('#tdWater.ping') ? 'ping' : ''); } return out; });
+    const opened = await w.evaluate(async () => { const out = {}, U = HS.ui, wait = ms => new Promise(r => setTimeout(r, ms)); for (const s of ['lunch', 'weigh', 'rehab', 'spark', 'water']) { HS.ui.closeSheet(); U.tab = 'path'; U.render(); HS.notify.open(s); await wait(500); out[s] = U.tab + '|' + (document.querySelector('#sheet.on') ? document.querySelector('#shT').textContent : '') + '|' + (document.querySelector('#sheet.on #ad_water') ? 'ping' : ''); } return out; });
     ok(opened.lunch.startsWith('home|Lunch') && /^home\|/.test(opened.weigh) && /^home\|/.test(opened.rehab) && /^home\|/.test(opened.spark) && /ping/.test(opened.water), 'a reminder goes to Today and opens the screen it is about ' + JSON.stringify(opened));
     ok(w.errs.length === 0, 'no console errors in the 0.10 checks ' + JSON.stringify(w.errs));
     await w.context().close();
@@ -1914,14 +1916,14 @@ const pin = (iso) => {
     const t = await mk(null, '2026-10-05T08:00:00'); await t.setViewportSize({ width: 360, height: 640 });
     await t.goto(url); await t.waitForTimeout(700);
     await t.evaluate(() => { const E = HS.E; E.reset(); E.S().welcomed = true; E.save(); HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'home'; HS.ui.render(); }); await t.waitForTimeout(300);
-    ok(await t.evaluate(() => /BREAKFAST|SCALE/i.test(document.querySelector('.td-go').textContent) && !!document.querySelector('.td-chips .td-tr')), 'at 8:00 the big button asks for the morning, and a Train chip sits next to it');
-    await t.click('.td-chips .td-tr'); await t.waitForTimeout(450);
+    ok(await t.evaluate(() => /BREAKFAST|SCALE/i.test(document.querySelector('.td-go').textContent) && !!document.querySelector('.dk-plus')), 'at 8:00 the big button asks for the morning');
+    await t.click('.dk-plus'); await t.waitForTimeout(500); await t.click('#ad_train'); await t.waitForTimeout(500);
     const sess = await t.evaluate(() => HS.ui.sh.sess);
     await t.dblclick('[data-a="startLifts"]'); await t.waitForTimeout(700);
     ok(await t.evaluate(() => { const g = HS.E.goingNow(); return !!g; }), 'Start begins ' + sess + ' at 8:00 in two taps, and an impatient double tap does not cancel it');
     await t.evaluate(() => HS.ui.closeSheet()); await t.waitForTimeout(400);
-    const going = await t.evaluate(() => ({ go: document.querySelector('.td-go').textContent, tr: document.querySelector('.td-tr').className, done: Object.keys(HS.E.day().done || {}).length, wk: HS.E.day().workout || null }));
-    ok(new RegExp('finish ' + sess, 'i').test(going.go) && /\bgo\b/.test(going.tr) && !going.done && !going.wk, 'while training the big button is Finish ' + sess + ', and breakfast is still open ' + JSON.stringify(going));
+    const going = await t.evaluate(() => ({ go: document.querySelector('.td-go').textContent, done: Object.keys(HS.E.day().done || {}).length, wk: HS.E.day().workout || null }));
+    ok(new RegExp('finish ' + sess, 'i').test(going.go) && !going.done && !going.wk, 'while training the big button is Finish ' + sess + ', and breakfast is still open ' + JSON.stringify(going));
     await t.reload(); await t.waitForTimeout(700); await t.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); });
     ok(await t.evaluate(() => !!HS.E.goingNow() && /finish/i.test(document.querySelector('.td-go').textContent)), 'a session under way survives closing the app');
     await t.waitForTimeout(300);   /* taps outside a sheet are ignored for a quarter second after it closes */
@@ -1975,6 +1977,35 @@ const pin = (iso) => {
     ok(R.sl === 7 && R.wake === 400 && R.bed === 1420, 'a missing night is filled in with its bedtime and wake time');
     ok(!R.paidLate && R.r >= 13 && R.late > .8, 'late numbers pay no XP, and the active hours of the day are learned');
     ok(h.errs.length === 0, 'no console errors in the late sync ' + JSON.stringify(h.errs)); await h.context().close();
+  }
+
+  if (part(3)) {   /* 0.13: food logged in another app arrives by itself, and mobility runs from start to finish */
+    const f = await mk(() => {
+      window.__food = [{ id: 'a1', pkg: 'com.example.counter', app: 'Counter', t: new Date(2026, 9, 5, 8, 10).getTime(), meal: 1, name: 'Oat porridge', n: { k: 310, p: 12, c: 48, f: 8 } }];
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { FoodLink: { status: async () => ({ supported: true, granted: true }), connect: async () => ({ supported: true, granted: true }), read: async () => ({ foods: window.__food }) } } };
+    });
+    await f.goto(url); await f.waitForTimeout(700);
+    await f.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.E.save(); HS.ui.clearCele(); HS.ui.render(); HS.ui.act.more(); }); await f.waitForTimeout(500);
+    await f.click('[data-a="foodLink"]'); await f.waitForTimeout(600); await f.click('[data-a="flOn"]'); await f.waitForTimeout(700);
+    let L = await f.evaluate(() => ({ t: document.querySelector('#shBody').innerText, k: Math.round(HS.E.totals(HS.E.day()).k), u: document.querySelector('#undo') ? document.querySelector('#undo').innerText : document.body.innerText }));
+    ok(L.k === 310 && /Counter/.test(L.t) && /310/.test(L.t), 'the food of the other app is in today, and the sheet says so ' + JSON.stringify(L.t));
+    await f.evaluate(() => { HS.ui.act.close(); }); await f.waitForTimeout(500);
+    await f.evaluate(() => { window.__food.push({ id: 'a2', pkg: 'com.example.counter', app: 'Counter', t: new Date(2026, 9, 5, 12, 10).getTime(), meal: 2, name: 'Burrito bowl', n: { k: 640, p: 38, c: 70, f: 22 } }); HS.E.S().foodLink.last = 0; return HS.ui.foodLinkAuto(); }); await f.waitForTimeout(500);
+    ok(await f.evaluate(() => /Counter: 1 food, 640 kcal/.test(document.body.innerText) && Math.round(HS.E.totals(HS.E.day()).k) === 950), 'later food comes in by itself with one quiet line');
+    await f.evaluate(() => { HS.ui.act.more(); }); await f.waitForTimeout(400); ok(await f.evaluate(() => /Food from another app\s*Counter/.test(document.querySelector('#shBody').innerText)), 'Settings, More names the app');
+    /* one sheet after another leaves nothing of the first in the header, and a search says nothing is missing while the big table is on its way */
+    await f.evaluate(() => { HS.ui.act.close(); }); await f.waitForTimeout(500); await f.evaluate(() => { HS.ui.act.coach(); }); await f.waitForTimeout(300); await f.evaluate(() => { HS.ui.act.mob(); }); await f.waitForTimeout(200);
+    ok(await f.evaluate(() => !document.querySelector('#sheet .shh .shx')), 'the insight bars are gone from the next sheet');
+    await f.evaluate(() => { HS.ui.act.close(); }); await f.waitForTimeout(500);
+    const q = await f.evaluate(async () => { const W = HS.E.world, ld = W.load, st = W.state; let n = 0; W.state = 'none'; W.load = () => { n++; return new Promise(r => setTimeout(() => r(false), 150)); }; HS.ui.plateSheet('dinner'); const i = document.querySelector('#mIn'); i.value = 'jambalaya'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 60)); const early = document.querySelector('#rows').innerText; await new Promise(r => setTimeout(r, 700)); const late = document.querySelector('#rows').innerText; W.load = ld; W.state = st; return { early, late, n }; });
+    ok(!/not found/i.test(q.early) && /not found/i.test(q.late) && q.n <= 2, 'a search waits for the big table, and gives up once ' + JSON.stringify(q));
+    /* mobility */
+    await f.evaluate(() => { HS.ui.act.close(); }); await f.waitForTimeout(500); await f.evaluate(() => { HS.ui.act.mob(); }); await f.waitForTimeout(500);
+    const xp = await f.evaluate(() => HS.E.S().aura); await f.evaluate(() => { HS.ui.act.mobGo(); }); await f.waitForTimeout(500);
+    for (let i = 0; i < 30 && await f.evaluate(() => !!document.querySelector('[data-a="mobSkip"]')); i++) { await f.evaluate(() => HS.ui.act.mobSkip()); await f.waitForTimeout(80); }
+    ok(await f.evaluate(() => !document.querySelector('[data-a="mobSkip"]')), 'the mobility player comes to an end');
+    ok(await f.evaluate(x => HS.E.S().aura - x <= 40 && !HS.E.dayStatus(HS.E.day()).rehab, xp), 'mobility never lights the rehab pillar');
+    ok(f.errs.length === 0, 'no console errors with linked food and mobility ' + JSON.stringify(f.errs)); await f.context().close();
   }
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed');

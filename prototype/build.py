@@ -2,7 +2,7 @@
 """Bundle the prototype.
 
   python3 build.py                 dist/habit-sync.html (full page) + habit-sync.fragment.html (no html/head/body wrapper, for sandboxed hosts)
-  python3 build.py --pages DIR     a static PWA site (index, manifest, service worker, icons) for GitHub Pages
+  python3 build.py --pages DIR     a static PWA site (index, foods-world.js, manifest, service worker, icons) for GitHub Pages
   python3 build.py --native DIR [--build N]
                                    index.html + privacypolicy.html for the Android shell (www folder). N is the CI run number,
                                    baked in so the app can tell when a newer build is published.
@@ -29,16 +29,21 @@ def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'w', encoding='utf-8').write(text)
 
+def side_files(out):
+    # loaded only when food is searched for, so it stays beside the page instead of inside it
+    shutil.copy(os.path.join(root, 'js', 'foods-world.js'), os.path.join(out, 'foods-world.js'))
+
 args = sys.argv[1:]
 if args[:1] == ['--pages']:
     out = args[1]
     html = bundle()
-    build_id = hashlib.sha1(html.encode()).hexdigest()[:10]
+    build_id = hashlib.sha1((html + read('js/foods-world.js')).encode()).hexdigest()[:10]
     write(os.path.join(out, 'index.html'), html)
     write(os.path.join(out, 'sw.js'), read('sw.js').replace('__BUILD__', build_id))
     shutil.copy(os.path.join(root, 'manifest.webmanifest'), os.path.join(out, 'manifest.webmanifest'))
     shutil.copy(os.path.join(root, 'privacypolicy.html'), os.path.join(out, 'privacypolicy.html'))
     shutil.copytree(os.path.join(root, 'icons'), os.path.join(out, 'icons'), dirs_exist_ok=True)
+    side_files(out)
     write(os.path.join(out, '.nojekyll'), '')
     print('pages site', out, build_id, len(html), 'bytes')
 elif args[:1] == ['--native']:
@@ -46,10 +51,12 @@ elif args[:1] == ['--native']:
     build = int(args[args.index('--build') + 1]) if '--build' in args else 0
     write(os.path.join(out, 'index.html'), bundle(build=build))
     shutil.copy(os.path.join(root, 'privacypolicy.html'), os.path.join(out, 'privacypolicy.html'))
+    side_files(out)
     print('native www', out)
 else:
     out = os.path.join(root, 'dist')
     full, frag = bundle(), fragment(bundle(True))
     write(os.path.join(out, 'habit-sync.html'), full)
     write(os.path.join(out, 'habit-sync.fragment.html'), frag)
+    side_files(out)
     print('built', out, len(full), 'bytes')

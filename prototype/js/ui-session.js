@@ -16,6 +16,8 @@ const tier=t=>`<i class="tt t${t}">${t}</i>`;
 const liftRow=(l,extra)=>`<button class="lr" data-a="lift:${l.id}">${tier(l.tier)}<span><b>${esc(l.n)}</b><small>${esc(l.part)}${l.cap?' · your 40 kg limit':''}</small></span>${extra||'<em>›</em>'}</button>`;
 const penalty=()=>{const s=E.cfg().strict;return s==='chill'?'Skipping costs 30 XP.':s==='hard'?'Skipping costs 100 XP, 1 Strength and fatigue.':'Skipping costs 60 XP and fatigue.'};
 
+/* the optional mobility around a session: moving drills before the lifts, holds after them */
+function mobRow(when){const p=E.mobPlan(when);if(!p.items.length)return '';const ok=when==='after'?E.mobDone():p.items.every(x=>E.mobHas(x.key));return `<button class="ss-mob${ok?' ok':''}" data-a="mob:${when}"><span>${when==='before'?'Loosen up first':'Mobility'}</span><em>${ok?'Done':p.min+' min'}</em></button>`}
 U.gymSheet=function(){
   const d=E.day(),plan=E.planFor(),go=E.goingNow();   /* a session that was started is picked up where it was, even after the app was closed */
   U.sh={type:'session',view:'main',step:d.workout==='done'?'done':go?'lift':'start',armed:null,open:false,sess:go?go.s:d.sess||plan};
@@ -39,7 +41,7 @@ function render(){
   if(d.workout==='done'||sh.step==='offer'){
     const rd=!!(d.reh&&d.reh.done);
     U.openSheet(sess+' done',`<div class="ss-state"><h1>${esc(d.sess||sess)}</h1><p>Session done.</p>
-      <div class="ss-path">${nodeHtml('✓','Lifts','Done',true)}${nodeHtml(rd?'✓':'2','Cooldown',rd?'Done. Rehab lit your day':JN[jr]+' rehab, about '+Math.max(8,Math.round(rp.total*2.4))+' min',rp.ok)}${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}</div></div>`,
+      <div class="ss-path">${nodeHtml('✓','Lifts','Done',true)}${nodeHtml(rd?'✓':'2','Cooldown',rd?'Done. Rehab lit your day':JN[jr]+' rehab, about '+Math.max(8,Math.round(rp.total*2.4))+' min',rp.ok)}${nodeHtml('✦','Day complete','XP, streak and a shadow drop',false)}</div>${rd?mobRow('after'):''}</div>`,
       rd?'<button class="btn ghost" data-a="close">Close</button>':'<button class="btn" data-a="cooldown:full">Start cooldown</button><button class="btn ghost" data-a="cooldown:quick">Just the daily block</button>');
     return;
   }
@@ -48,7 +50,7 @@ function render(){
     U.openSheet('Rest day',`<div class="ss-state"><h1>Rest</h1><p>Rest from lifting. Move if you feel like it.</p></div>
       <div class="ss-acts"><button class="btn" data-a="activity">Add badminton, swimming or a walk</button>
       <button class="btn ghost" data-a="cardioStart2">Log a run or a treadmill walk</button>
-      <button class="btn ghost" data-a="cooldown:full">Rehab: ${esc(JN[jr])}${rp.ok?' (done)':''}</button></div>
+      <button class="btn ghost" data-a="cooldown:full">Rehab: ${esc(JN[jr])}${rp.ok?' (done)':''}</button>${mobRow('after')}</div>
       <div class="sec">Feeling strong and want to lift anyway?</div>${segHtml(sess)}`,
       '<button class="btn ghost" data-a="close">Close</button>');
     return;
@@ -62,7 +64,7 @@ function render(){
     return;
   }
   const done=d.workout==='done';
-  U.openSheet(sess,`<div class="ss-hero"><h1>${esc(sess)}</h1><p>then ${esc(JN[jr])} rehab</p>${U.muscleLine?`<button class="ss-fr${E.sessionFresh(sess).ready?' f':''}" data-a="muscles"><i></i>${esc(U.muscleLine(sess))}</button>`:''}</div>
+  U.openSheet(sess,`<div class="ss-hero"><p>then ${esc(JN[jr])} rehab</p>${U.muscleLine?`<button class="ss-fr${E.sessionFresh(sess).ready?' f':''}" data-a="muscles"><i></i>${esc(U.muscleLine(sess))}</button>`:''}${mobRow('before')}</div>
     <div class="ss-path">
       <div class="ss-node on"><i>1</i><div><b>Lift</b><p>${list.length} lifts, best-ranked first</p>
         <button class="ss-tiers" data-a="sstoggle" aria-expanded="${!!sh.open}">${list.map(l=>tier(l.tier)).join('')}<u>${sh.open?'hide':'see the lifts'}</u></button>

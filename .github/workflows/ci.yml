@@ -14,7 +14,7 @@ jobs:
           node-version: 22
       - name: Rules, forecasts, food table, sounds and motions
         run: |
-          for t in calories insight predict mood sound brand; do echo "== $t"; node prototype/test/$t.js; done
+          for t in calories insight predict mood sound brand world mobility coach foodlink static; do echo "== $t"; node prototype/test/$t.js; done
           node prototype/tools/widgets/build-motion.js --check
   e2e:
     # the browser suite in four parts at once; the first part also checks offline use, the second runs the stress test

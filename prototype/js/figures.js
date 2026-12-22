@@ -39,7 +39,8 @@ function render(P){
   o+='<polyline class="fg-limb far" points="'+pt(s.pel)+' '+pt(s.l2.mid)+' '+pt(s.l2.end)+' '+pt(s.toe2)+'"/>';
   o+='<polyline class="fg-limb far" points="'+pt(s.neck)+' '+pt(s.a2.mid)+' '+pt(s.a2.end)+'"/>';
   /* torso */
-  o+='<line class="fg-torso" x1="'+s.pel[0].toFixed(1)+'" y1="'+s.pel[1].toFixed(1)+'" x2="'+s.neck[0].toFixed(1)+'" y2="'+s.neck[1].toFixed(1)+'"/>';
+  if(P.bow)o+='<path class="fg-torso" style="fill:none" d="M'+pt(s.pel)+' Q'+((s.pel[0]+s.neck[0])/2).toFixed(1)+','+((s.pel[1]+s.neck[1])/2-P.bow).toFixed(1)+' '+pt(s.neck)+'"/>';   /* a back that rounds (up) or arches (down) */
+  else o+='<line class="fg-torso" x1="'+s.pel[0].toFixed(1)+'" y1="'+s.pel[1].toFixed(1)+'" x2="'+s.neck[0].toFixed(1)+'" y2="'+s.neck[1].toFixed(1)+'"/>';
   /* near limbs */
   o+='<polyline class="fg-limb" points="'+pt(s.pel)+' '+pt(s.l1.mid)+' '+pt(s.l1.end)+' '+pt(s.toe1)+'"/>';
   o+='<polyline class="fg-limb" points="'+pt(s.neck)+' '+pt(s.a1.mid)+' '+pt(s.a1.end)+'"/>';
@@ -96,7 +97,8 @@ const FIG={
   walk:{a:{p:[100,66],t:8,f:[124,124],f2:[76,118],h:[82,64],h2:[118,62]},b:{p:[100,66],t:8,f:[76,118],f2:[124,124],h:[118,62],h2:[82,64]}}
 };
 HS.FIG=FIG;   /* figures-lifts.js adds the gym lifts to this table */
-HS.figKeys=()=>Object.keys(FIG).concat(['rot']);
+HS.FIG_DRAW={rot:renderRot};   /* outlines that draw themselves: seen from above or from the front */
+HS.figKeys=()=>Object.keys(FIG).concat(Object.keys(HS.FIG_DRAW));
 
 function lerpPose(a,b,u){
   const o={};
@@ -109,9 +111,11 @@ function lerpPose(a,b,u){
   Object.keys(b).forEach(k=>{if(!(k in o))o[k]=b[k]});
   return o;
 }
-function frame(key,u){
-  if(key==='rot')return renderRot(u);
+/* u eases between the two poses; ph runs round and round for the movements that are circles */
+function frame(key,u,ph){
+  if(HS.FIG_DRAW[key])return HS.FIG_DRAW[key](u);
   const f=FIG[key];if(!f)return'';
+  if(f.fn)return render(f.fn(ph||0));
   return render(lerpPose(f.a,f.b,u));
 }
 const LYING={kneechest:1,cobra:1,bridge:1,heelslide:1,deadbug:1,superman:1,sbbridge:1,hipthrust:1,rot:0};
@@ -132,7 +136,8 @@ function tick(ts){
     for(let i=0;i<els.length;i++){
       const el=els[i],r=el.getBoundingClientRect();
       if(r.bottom<0||r.top>innerHeight)continue;
-      el.innerHTML=frame(el.dataset.fig,reduce?.5:u);
+      const f=FIG[el.dataset.fig];
+      el.innerHTML=frame(el.dataset.fig,reduce?.5:u,reduce?.2:(ts/(f&&f.T||6000))%1);
     }
   }
   requestAnimationFrame(tick);

@@ -47,21 +47,6 @@ A.wakeStep=function(v){
   const c=E.cfg(),now=E.wakeTime().min;c.wake=Math.max(240,Math.min(720,now+ +v));E.save();F.play('tick',120);
   if(U.sh&&U.sh.type==='ahead')U.keepScroll(renderAhead);
 };
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.id==='bubble'&&e.target.dataset.a==='ahead'){e.preventDefault();A.ahead()}});
-
-/* three forecasts in one row under the hunter, on phones tall enough to hold them */
-U.aheadStrip=function(){
-  const e=E.endOfDay(),x=E.tomorrow(),g=E.gateAhead(),d=E.day(),c=[];
-  if(e.ready){
-    if(e.sureP)c.push(['Protein tonight',e.protein+' g',d.pAward||e.short<=5?'good':'warn']);
-    else c.push(['Kcal tonight',fmt(e.kcal),e.kcal>e.hi?'warn':e.kcal<e.lo?'':'good']);
-  }
-  if(E.sleepOf(E.dkey()).h!=null)c.push([x.dow,x.plan.v+'%',x.plan.zone==='green'?'good':'warn']);
-  if(g&&g.next)c.push([g.next.kg+' kg gate',g.next.say,'']);
-  if(c.length<2)return '';
-  return `<button class="td-ah rise" style="--i:3" data-a="ahead" aria-label="What is ahead: ${esc(c.map(q=>q[0]+' '+q[1]).join(', '))}">${c.map(q=>`<span><small>${esc(q[0])}</small><b class="${q[2]}">${esc(q[1])}</b></span>`).join('')}</button>`;
-};
-
 /* ======================== Trends ======================== */
 const ORDER=['recovery','sleep','strain','steps','ate','protein','burned','water'];
 const COL={recovery:'#7be0a8',sleep:'#b48cff',strain:'#35e0ff',steps:'#5ec8ff',ate:'#ffb86b',protein:'#ff8fb1',burned:'#ff9a6b',water:'#4fb4ff'};

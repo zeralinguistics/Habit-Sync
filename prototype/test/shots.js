@@ -33,6 +33,13 @@ const SCREENS = [
   ['muscles', `HS.ui.tab='home';HS.ui.render();HS.ui.act.muscles()`],
   ['recovery', `HS.ui.tab='home';HS.ui.render();HS.ui.act.dial('rec')`],
   ['strain', `HS.ui.tab='home';HS.ui.render();HS.ui.act.dial('str')`],
+  ['plus', `HS.ui.tab='home';HS.ui.render();HS.ui.act.plus()`],
+  ['day', `HS.ui.tab='home';HS.ui.render();HS.ui.act.dayline()`],
+  ['coach', `HS.ui.tab='home';HS.ui.render();HS.ui.act.coach()`],
+  ['mobility', `HS.ui.tab='home';HS.ui.render();HS.ui.act.mob()`],
+  ['jointcheck', `HS.ui.tab='home';HS.ui.render();HS.ui.act.mobCheck()`],
+  ['more', `HS.ui.tab='home';HS.ui.render();HS.ui.act.more()`],
+  ['foodlink', `HS.ui.tab='home';HS.ui.render();HS.ui.act.foodLink()`],
   ['widgets', `HS.ui.tab='home';HS.ui.render();HS.ui.settingSheet('widgets')`]
 ];
 (async () => {
@@ -46,7 +53,7 @@ const SCREENS = [
     await pg.goto(url); await pg.waitForTimeout(700);
     await pg.evaluate(`(${seedSrc})(70)`);
     await pg.evaluate(() => {
-      const S = HS.E.S(); S.cfg.name = 'RINSHAD'; S.aura = 26000; S.stats = { STR: 97, VIT: 300, AGI: 62, SNS: 118 };
+      const S = HS.E.S(); S.cfg.name = 'HUNTER'; S.aura = 26000; S.stats = { STR: 97, VIT: 300, AGI: 62, SNS: 118 };
       const d = HS.E.day(); d.weighed = true; d.workout = 'done'; HS.E.persist(); HS.E.checkUnlocks();
       HS.ui.clearCele(); document.getElementById('ov').className = ''; document.getElementById('sys').className = '';
     });

@@ -30,7 +30,7 @@ U.plateSheet=function(meal,tab,foods){
       <div class="pscroll"><div class="plate" id="plate"></div><div id="ed"></div>
       <button class="addfood" data-a="pmode:add"><i>+</i>Add food</button>
       <button class="pbar" id="pbar" data-a="pmode:plate" hidden></button>
-      <div class="inrow"><input id="mIn" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" aria-label="Search or type what you ate" placeholder="Search, or type 2 chapati"><button data-a="mAdd">ADD</button></div>
+      <div class="inrow"><input id="mIn" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" aria-label="Search or type what you ate" placeholder="Search, or type 2 chapati"><button data-a="mAdd">Add</button></div>
       <div class="ptabs" id="ptabs" role="tablist"></div>
       <div class="rows" id="rows"></div></div></div>`,
     `<button class="btn" data-a="mealDone">Done</button><button class="link" data-a="mealSkip" id="mSkip">Skip this meal</button>`,{full:true,col:true});
@@ -39,6 +39,7 @@ U.plateSheet=function(meal,tab,foods){
   $('#sheet').classList.add('pm');
   $('#mSkip').hidden=meal==='snack'||items().length>0||!!E.day().done[meal];
   drawRows();drawPlate();drawStage(true);setMode(U.sh.mode,true);
+  if(E.world&&E.world.state==='none')setTimeout(()=>{if(U.sh&&U.sh.type==="plate")E.world.load()},900);   /* the big food table is fetched once the sheet stands still */
 };
 U.plateRedraw=function(){drawRows();drawPlate();drawStage();drawBar()};
 /* the sheet shows one job at a time: the plate (review, tune, remove) or the foods (find and add). Both stay in the page, so nothing is lost by switching. */
@@ -127,6 +128,14 @@ function frow(name,cls){
   const lab=/^\d/.test(f.unit)?f.unit:'1 '+f.unit;
   return `<div class="frow r-${f.rar} ${cls||''}"><button class="fadd" data-a="${cls==='res'?'sugadd':'add'}:${esc(name)}" aria-label="Add ${esc(name)}"><span class="fe">${HS.emoji(name)}</span><span class="fm"><b>${esc(name)}</b><small><strong>${f.kcal}</strong> kcal · <strong>${r1(f.p)}</strong> g protein<i>${esc(E.qty(f,f.ug))} · ${f.ug} g</i></small></span>${g?`<em class="fq">${esc(E.qty(f,g))}</em>`:'<span class="fp2">+</span>'}</button><button class="finfo" data-a="finfo:${esc(name)}" aria-label="Nutrition facts for ${esc(name)}">${IC.info}</button></div>`;
 }
+/* a food from the big table: the name, whose it is, and one serving in numbers */
+function wrow(i){
+  const f=E.world.at(i);if(!f)return'';
+  const c=f.name.indexOf(' \u00B7 '),nm=c<0?f.name:f.name.slice(0,c),br=c<0?'':f.name.slice(c+3),q=E.qty(f,f.ug);
+  return `<div class="frow r-${f.rar} res wld"><button class="fadd" data-a="wadd:${i}" aria-label="Add ${esc(f.name)}"><span class="fe">${HS.emoji(nm)}</span><span class="fm"><b>${esc(nm)}</b><small><strong>${f.kcal}</strong> kcal · <strong>${r1(f.p)}</strong> g protein<i>${br?esc(br)+' · ':''}${/ g$/.test(q)?f.ug+' g':esc(q)+' · '+f.ug+' g'}</i></small></span><span class="fp2">+</span></button><button class="finfo" data-a="winfo:${i}" aria-label="Nutrition facts for ${esc(f.name)}">${IC.info}</button></div>`;
+}
+A.wadd=function(i){if(!U.sh||U.sh.type!=='plate')return;const f=E.world.use(+i);if(f)A.sugadd(f.name)};
+A.winfo=function(i){const f=E.world.at(+i);if(f)U.foodSheet(f.name,null,f)};
 function utile(u){
   const f=E.food(u.name);if(!f)return'';
   const k=Math.round(E.nut(f,u.g).k);
@@ -178,8 +187,14 @@ function drawRows(){
   $('#ptabs').innerHTML=tabs.map(t=>`<button role="tab" data-a="ptab:${t[0]}" aria-selected="${!sh.q&&sh.tab===t[0]}">${t[1]}</button>`).join('');
   const q=(sh.q||'').split(/,|\+|\band\b/i).pop(),r=sh.q?E.parsePart(q):null,name=r&&r.name;
   if(name){
-    const list=E.scoreFoods(name,sh.meal).slice(0,10);
-    $('#rows').innerHTML=`<div class="rhd res">Results for “${esc(name)}”</div>`+list.map(f=>frow(f.name,'res')).join('')+`<button class="addlab" data-a="customOpen"><span>+</span><b>${list.length?'Not the one? Add it from a label':'Not found. Add it from a label'}</b><small>Or type a number: "${esc(name)} 350 kcal"</small></button>`;
+    /* the owner's own foods first, then the big table (world.js): dishes, ingredients and packaged foods from everywhere */
+    const W=E.world,wl=W&&W.state==='ready'&&name.length>1?W.search(name,14):[];
+    const list=E.scoreFoods(name,sh.meal).slice(0,wl.length?6:10);
+    const wait=!!W&&W.state!=='ready'&&!(W.state==='none'&&sh.wbad);   /* the big table is still on its way: nothing is "not found" yet */
+    $('#rows').innerHTML=(list.length?`<div class="rhd res">Results for “${esc(name)}”</div>`+list.map(f=>frow(f.name,'res')).join(''):'')
+      +(wl.length?`<div class="rhd res">${list.length?'More foods':W.fixed?'Results for “'+esc(W.fixed)+'”':'Results for “'+esc(name)+'”'}</div>`+wl.map(wrow).join(''):wait?'<div class="wload" aria-label="Looking"><i></i><i></i><i></i></div>':'')
+      +(wait&&!list.length?'':`<button class="addlab" data-a="customOpen"><span>+</span><b>${list.length||wl.length?'Not the one? Add it from a label':'Not found. Add it from a label'}</b><small>Or type a number: "${esc(name)} 350 kcal"</small></button>`);
+    if(wait&&!sh.wq){sh.wq=1;W.load().then(there=>{const now=U.sh;if(now===sh){sh.wq=0;sh.wbad=!there}if(now&&now.type==='plate'&&now.q)drawRows()})}
     return;
   }
   const r2=rowsFor(sh);
@@ -268,7 +283,8 @@ A.mAdd=function(){
   txt.split(/,|\+|\band\b/i).forEach(p=>{
     const r=E.parsePart(p);if(!r)return;
     if(!r.name){if(r.g!=null||r.kc!=null||r.tn!=null||r.units!=null)unnamed=true;return}
-    const hit=E.scoreFoods(r.name,sh.meal)[0];
+    let hit=E.scoreFoods(r.name,sh.meal)[0];
+    if(!hit&&r.kc==null&&E.world){const w=E.world.search(r.name,1)[0];if(w!==undefined)hit=E.world.use(w)}   /* not one of the own foods: the best match of the big table */
     if(hit){
       let amt=r.g!=null?r.g:r.units!=null?r.units*hit.ug:r.tn!=null?r.tn:null;
       if(r.kc!=null&&r.g==null&&hit.k100>0)amt=Math.round(r.kc/hit.k100*100);   /* "momos 500 kcal" means 500 kcal of momos */
@@ -698,8 +714,9 @@ function renderRehab(){
     <div class="tg"><button data-a="rok" aria-pressed="${!!r.checked&&!r.knee&&!r.back&&!r.sharp}">No pain today</button><button data-a="rsharp" aria-pressed="${r.sharp}">Sharp pain on any exercise today</button></div>
     <div class="light ${green}" id="rlight">${lightText(green)}</div>
     ${r.sharp?'<div class="warn">Stop that exercise.</div>':''}`,
-    '<button class="btn good" data-a="rehabFinish">Finish rehab</button>');
+    '<button class="btn good" data-a="rehabFinish">Finish rehab</button>'+(pr.ok&&E.mobPlan('after').items.length&&!E.mobDone()?'<button class="btn ghost" data-a="mobAfterRehab">Then mobility, '+E.mobPlan('after').min+' min</button>':''));
 }
+A.mobAfterRehab=function(){stopHold();U.settleRehab(U.sh);A.mob('after')};
 A.rview=function(v){stopHold();U.sh.tab=v==='today'&&U.sh.tab==='guide'?'today':v;U.sh.g=null;$('#shBody').scrollTop=0;renderRehab()};
 A.rt=function(v){
   const m=v.match(/^d(\d)_(\d+)$/);if(m&&HS.RDAYS[+m[1]].x[+m[2]][3])return;

@@ -1,0 +1,19 @@
+Habit Sync is a personal project for one person. It is not sold and not published in any store.
+It contains or uses the following work of others.
+
+FoodData Central (prototype/js/foods-world.js: dishes, ingredients, restaurant food)
+  U.S. Department of Agriculture, Agricultural Research Service. FoodData Central: Food and Nutrient Database for Dietary Studies (2024-10-31)
+  and SR Legacy (2018-04). https://fdc.nal.usda.gov
+  Public domain (CC0 1.0). USDA asks to be named as the source.
+
+Open Food Facts (prototype/js/foods-world.js: packaged foods)
+  (c) Open Food Facts contributors. https://world.openfoodfacts.org
+  Made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+  Individual contents are under the Database Contents License: https://opendatacommons.org/licenses/dbcl/1-0/
+  foods-world.js is an adapted extract (rows picked, checked and shortened by prototype/tools/nutrition/build_world.py). It is offered under the same
+  Open Database License, and the script that makes it is in this repository.
+
+Indian Food Composition Tables 2017 (prototype/js/nutri-data.js)
+  T. Longvah, R. Ananthan, K. Bhaskarachary, K. Venkaiah. National Institute of Nutrition (ICMR), Hyderabad. See prototype/tools/nutrition/REPORT.md.
+
+Exercise videos are linked, never copied: each link opens the author's own video on YouTube.
