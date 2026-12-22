@@ -425,6 +425,12 @@ U.boot=function(){
   const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{});if(U.foodLinkAuto)U.foodLinkAuto().catch(()=>{})};
   hAuto();document.addEventListener('visibilitychange',()=>{if(!document.hidden)hAuto()});
   if(HS.widget)HS.widget.start();
+  /* steps and strain follow you while the app is open */
+  if(HS.health&&HS.health.native()){
+    HS.health.onMove=()=>{if(!U.sh&&!U.scene&&/^(home|stats|path)$/.test(U.tab))U.render()};
+    HS.health.follow();document.addEventListener('visibilitychange',()=>HS.health.follow());
+    const w=HS.native.plugin('HabitWidget');if(w&&w.addListener)try{w.addListener('steps',()=>HS.health.live(true))}catch(e){}
+  }
   /* what the first tap would otherwise wait for: the sound engine and the long sums, done while nothing is happening */
   const idle=window.requestIdleCallback||(f=>setTimeout(f,300));
   setTimeout(()=>{[()=>F.warm&&F.warm(),()=>E.gateAhead(),()=>E.weekdayOdds(),()=>E.works(),()=>E.muscles(),()=>{E.insights(1);if(U.tab==='home'&&!U.sh)U.render()}].forEach(f=>idle(()=>{try{f()}catch(e){}}))},900);

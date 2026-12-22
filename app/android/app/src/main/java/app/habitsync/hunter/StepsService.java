@@ -1,0 +1,167 @@
+package app.habitsync.hunter;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ServiceInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+
+/** Live steps: listens to the phone's own step counter, app open or closed. The counting itself is done by the sensor chip. While the screen is on every
+ *  step reaches the widget within two seconds; while it is off the chip collects them and hands them over in one go, so the phone can sleep.
+ *  Android shows a silent notification for as long as an app does this. */
+public class StepsService extends Service implements SensorEventListener {
+    private static final String CHANNEL = "steps-live";
+    private static final int NOTE = 7301, DRAW_MS = 2000, HEALTH_MS = 60000, BATCH_US = 300000000;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private SensorManager sensors;
+    private boolean awake, drawing;
+    private int shown = -1;
+
+    /** Starts it when the owner turned it on and Android allows it now. */
+    static void start(Context c) {
+        try {
+            if (StepsLive.counting(c)) c.startForegroundService(new Intent(c, StepsService.class));
+        } catch (Throwable t) {
+            // not allowed from the background: the next visit to the app starts it
+        }
+    }
+
+    static void stop(Context c) {
+        try {
+            c.stopService(new Intent(c, StepsService.class));
+        } catch (Throwable t) {
+            // it was not running
+        }
+    }
+
+    private final BroadcastReceiver screen = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            listen(Intent.ACTION_SCREEN_ON.equals(i.getAction()));
+        }
+    };
+
+    private final Runnable health = new Runnable() {
+        @Override
+        public void run() {
+            if (!awake) return;
+            StepsLive.refresh(getApplicationContext(), () -> {});
+            main.postDelayed(this, HEALTH_MS);
+        }
+    };
+
+    private final Runnable draw = () -> {
+        drawing = false;
+        if (awake) show();
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        try {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Live steps", NotificationManager.IMPORTANCE_MIN);
+            ch.setShowBadge(false);
+            getSystemService(NotificationManager.class).createNotificationChannel(ch);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) startForeground(NOTE, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH);
+            else startForeground(NOTE, note());
+        } catch (Throwable t) {
+            stopSelf();
+            return;
+        }
+        sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        registerReceiver(screen, f);
+        PowerManager p = (PowerManager) getSystemService(POWER_SERVICE);
+        listen(p == null || p.isInteractive());
+    }
+
+    /** At once while someone can see it, in batches of five minutes while nobody can. */
+    private void listen(boolean on) {
+        awake = on;
+        main.removeCallbacks(health);
+        Sensor s = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        if (s == null) {
+            stopSelf();
+            return;
+        }
+        sensors.unregisterListener(this);
+        sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL, on ? 0 : BATCH_US);
+        if (on) {
+            show();
+            main.post(health);
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent e) {
+        long wall = System.currentTimeMillis() - Math.max(0, SystemClock.elapsedRealtimeNanos() - e.timestamp) / 1000000L;
+        if (StepsLive.count(this, (long) e.values[0], wall, System.currentTimeMillis() - SystemClock.elapsedRealtime()) && awake && !drawing) {
+            drawing = true;
+            main.postDelayed(draw, DRAW_MS);
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor s, int a) {}
+
+    private void show() {
+        int n = StepsLive.steps(this, 0);
+        if (n == shown) return;
+        shown = n;
+        StepsLive.redraw(getApplicationContext());
+        HabitWidgetPlugin.moved();
+        try {
+            getSystemService(NotificationManager.class).notify(NOTE, note());
+        } catch (Throwable t) {
+            // the widget is what counts
+        }
+    }
+
+    private Notification note() {
+        return new Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_steps)
+            .setContentTitle(String.format(java.util.Locale.US, "%,d steps", StepsLive.steps(this, 0)))
+            .setContentIntent(WidgetData.openApp(this))
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setOngoing(true)
+            .build();
+    }
+
+    @Override
+    public int onStartCommand(Intent i, int flags, int id) {
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        main.removeCallbacksAndMessages(null);
+        try {
+            if (sensors != null) sensors.unregisterListener(this);
+            unregisterReceiver(screen);
+        } catch (Throwable t) {
+            // it never got as far as listening
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent i) {
+        return null;
+    }
+}

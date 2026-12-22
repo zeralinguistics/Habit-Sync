@@ -33,8 +33,8 @@ const flip = (id, anim, size, gravity, inner, ns) => '<ViewFlipper' + (ns ? ' ' 
 const img = (id, size) => '    <ImageView\n        android:id="@+id/' + id + '"\n        android:layout_width="' + size + '"\n        android:layout_height="' + size + '"\n        android:layout_gravity="top|left"\n        android:importantForAccessibility="no"\n        android:scaleType="matrix" />\n';
 Object.keys(M).forEach(k => {
   files['anim/ws_' + k + '.xml'] = HEAD + '<set ' + NS + '\n    android:shareInterpolator="false">\n' + M[k].parts.map(p => part(p, M[k].ms)).join('') + '</set>\n';
-  if (k === 'eyes') return;   /* the eyes ride inside the body's layer */
-  const inner = k !== 'body' ? img('ws_img', 'wrap_content') :
+  if (k === 'eyes') return;   /* the eyes ride inside the figure's layer (body, walk) */
+  const inner = k !== 'body' && k !== 'walk' ? img('ws_img', 'wrap_content') :
     '    <FrameLayout\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:clipChildren="false">\n\n' + img('ws_img', 'wrap_content') + '\n' + flip('ws_flip2', 'ws_eyes', 'wrap_content', true, img('ws_img2', 'wrap_content')) + '    </FrameLayout>\n';
   files['layout/ws_' + k + '.xml'] = HEAD + flip('ws_flip', 'ws_' + k, 'wrap_content', true, inner, true);
 });

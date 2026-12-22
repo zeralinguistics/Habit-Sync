@@ -1,9 +1,9 @@
 /* widget-art.js: draws the home-screen widgets on a canvas. The Android app turns these pictures into widget images, so they use the same
-   fonts and the same mark as the app (brand.js). Four sizes: streak (2x2), week (4x1), today (4x2) and look ahead (4x2).
-   The look is dark glass: the 3D hooded hunter on a plate that glows in the colour of the day's mood (engine-mood.js), one number, one state,
-   and rings instead of bars.
+   fonts and the same mark as the app (brand.js). Five widgets: streak (2x2), week (4x1), steps (4x1), today (4x2) and look ahead (4x2).
+   The look is dark glass: the 3D hooded hunter in an aura of the realm he stands in (the plate, the aura and the steps ring wear the realm's colour, so
+   the widgets change with the app), the day's mood (engine-mood.js) in his eyes and in the words, one number, and rings instead of bars.
    A widget is a SCENE (A.scene): one sharp still picture (the plate, the rings, the words) and a few small pictures laid over it, each with its own
-   motion from A.MOTION: the figure breathes and sways, its eyes look around and blink, the light behind it swells, sparks (or drops, steam, snow)
+   motion from A.MOTION: the figure breathes and sways (on the steps widget he walks), two halves of the aura flare in turn, a shockwave leaves him, sparks circle him, light runs along the edges, its eyes look around and blink, the light behind it swells, sparks (or drops, steam, snow)
    drift, a light runs along the rings, a gleam crosses the glass. The phone moves these layers itself at the full speed of its screen, so
    nothing flips from picture to picture. tools/widgets/build-motion.js writes the Android animations from A.MOTION (never edit those XML files);
    A.still(scene, ms) draws the same scene at one moment, for the previews and the checks. Sizes are in dp; canvases are scaled by dpr. */
@@ -18,7 +18,12 @@ const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
    'line' (steady) or 'ease'. Every part begins and ends a loop at the same place (or invisible), so a loop has no seam, and a phone that
    refuses to animate simply shows the still picture. at/len: a part that waits, then runs (the blink). */
 A.MOTION={
-  body:{ms:5200,parts:[{k:'scale',dx:-.008,dy:.02,px:50,py:88,w:'wave2'},{k:'turn',deg:1.3,px:50,py:88,w:'wave'},{k:'move',dx:.9,dy:0,w:'wave'}]},
+  body:{ms:4400,parts:[{k:'scale',dx:-.012,dy:.03,px:50,py:88,w:'wave2'},{k:'turn',deg:1.9,px:50,py:88,w:'wave'},{k:'move',dx:1.3,dy:0,w:'wave'}]},
+  walk:{ms:1240,parts:[{k:'turn',deg:2.6,px:50,py:88,w:'wave'},{k:'move',dx:1.6,dy:0,w:'wave'},{k:'move',dx:0,dy:-2.4,w:'wave2'}]},
+  aura1:{ms:2300,parts:[{k:'scale',dx:-.05,dy:.15,px:50,py:100,w:'wave'},{k:'move',dx:1.6,dy:0,w:'wave2'},{k:'fade',from:.6,to:.95,w:'wave'}]},
+  aura2:{ms:3100,parts:[{k:'scale',dx:.05,dy:-.17,px:50,py:100,w:'wave'},{k:'move',dx:-1.8,dy:0,w:'wave2'},{k:'fade',from:.6,to:.25,w:'wave'}]},
+  dash1:{ms:1900,parts:[{k:'move',dx:-46,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
+  dash2:{ms:2500,parts:[{k:'move',dx:-58,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
   eyes:{ms:5200,parts:[{k:'move',dx:2.2,dy:.35,w:'wave'},{k:'scale',dx:0,dy:-.92,px:50,py:34,w:'hump',at:3300,len:190}]},
   glow:{ms:4200,parts:[{k:'fade',from:.72,to:1,w:'wave'},{k:'scale',dx:.05,dy:.05,px:50,py:50,w:'wave'}]},
   rise1:{ms:4300,parts:[{k:'move',dx:3,dy:-46,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
@@ -26,6 +31,11 @@ A.MOTION={
   fall1:{ms:4700,parts:[{k:'move',dx:-3,dy:46,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
   fall2:{ms:6300,parts:[{k:'move',dx:4,dy:58,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
   ping:{ms:2600,parts:[{k:'scale',dx:.42,dy:.42,px:50,py:50,w:'ease'},{k:'fade',from:0,to:1,w:'hump'}]},
+  burst:{ms:3400,parts:[{k:'scale',dx:.75,dy:.75,px:50,py:50,w:'ease'},{k:'fade',from:0,to:.9,w:'hump'}]},
+  orbit1:{ms:4600,parts:[{k:'turn',deg:360,px:50,py:50,w:'line'}]},
+  orbit2:{ms:7000,parts:[{k:'turn',deg:-360,px:50,py:50,w:'line'}]},
+  edge1:{ms:5200,parts:[{k:'move',dx:300,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
+  edge2:{ms:6700,parts:[{k:'move',dx:-300,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
   gleam:{ms:6400,parts:[{k:'move',dx:300,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]}
 };
 /* a light that runs along a ring as far as the ring is filled, in steps of a twelfth */
@@ -110,42 +120,83 @@ function statusWord(d,mood){
 
 /* ---------------- a widget as a scene ---------------- */
 const canvas=(w,h,dpr)=>{const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*dpr));cv.height=Math.max(1,Math.round(h*dpr));const c=cv.getContext('2d');c.scale(cv.width/w,cv.height/h);return[cv,c]};
-const KINDS={streak:streak,week:week,today:today,ahead:ahead};
+const KINDS={streak:streak,week:week,steps:steps,today:today,ahead:ahead};
 A.KINDS=Object.keys(KINDS);
 /* {w,h,base (a canvas), layers:[{m: motion, x,y,w,h: its box in dp, id: what it shows (same id = same picture), cv: canvas}]}.
    sprite(id, draw) lets the caller keep pictures it already has: a layer's picture depends only on the mood and its size, never on the day's numbers. */
 A.scene=function(kind,w,h,dpr,d,mood,o){
   o=o||{};const B=HS.brand;mood=B.MOODS[mood]?mood:(B.MOODS[d.mood]?d.mood:'calm');
-  const [cv,c]=canvas(w,h,dpr),n=d.streak|0,m=M(mood),rad=kind==='week'?Math.min(26,h*.32):28,layers=[];
+  const [cv,c]=canvas(w,h,dpr),n=d.streak|0,m=M(mood),rad=kind==='week'||kind==='steps'?Math.min(26,h*.32):28,layers=[];
   /* a layer is cut to the widget's edges, so the phone can place it from the top left corner. soft: a blurry picture needs few pixels */
+  /* the realm's colours; a calm day wears them altogether */
+  const th=d.theme&&d.theme.rgb?{c:d.theme.c,c2:d.theme.c2,glow:d.theme.rgb}:{c:B.MOODS.calm.c,c2:'#8b5cff',glow:'58,168,255'},tint=mood==='calm'?Object.assign({},m,th):m;
   const add=(m_,id,x,y,bw,bh,fn,soft)=>{
     const x0=Math.max(0,x),y0=Math.max(0,y),w1=Math.min(w,x+bw)-x0,h1=Math.min(h,y+bh)-y0;if(w1<=1||h1<=1)return;
     const s=soft?Math.max(.75,dpr*.34):dpr,key=(id+'_'+Math.round(w1*10)+'x'+Math.round(h1*10)+'_'+Math.round(s*100)).toLowerCase();
     let pic=null;if(!o.has||!o.has(key)){const q=canvas(w1,h1,s);q[1].translate(x-x0,y-y0);fn(q[1],bw,bh);pic=q[0]}
     layers.push({m:m_,id:key,x:x0,y:y0,w:w1,h:h1,s:s,cv:pic});
   };
-  add.w=w;add.h=h;
-  const focus=kind==='streak'?{x:w*.5,y:h*.4,r:w*.75}:kind==='week'?{x:h*.58,y:h*.5,r:h*.95}:kind==='ahead'?{x:w*.5,y:h*.42,r:h}:{x:w*.2,y:h*.45,r:h*.9};
-  B.plate(c,0,0,w,h,rad,mood,{t:0,focus:focus,sweep:false,glowK:.7});
-  c.save();rr(c,0,0,w,h,rad);c.clip();KINDS[kind](c,w,h,d,n,mood,m,add);c.restore();
+  add.w=w;add.h=h;add.th=th;add.tid=th.c.slice(1)+th.c2.slice(1);
+  const focus=kind==='streak'?{x:w*.5,y:h*.4,r:w*.75}:kind==='week'||kind==='steps'?{x:h*.58,y:h*.5,r:h*.95}:kind==='ahead'?{x:w*.5,y:h*.42,r:h}:{x:w*.2,y:h*.45,r:h*.9};
+  B.plate(c,0,0,w,h,rad,mood,{t:0,focus:focus,sweep:false,glowK:.75,tone:th});
+  c.save();rr(c,0,0,w,h,rad);c.clip();KINDS[kind](c,w,h,d,n,mood,tint,add);c.restore();
   if(!d.blank){
+    /* light runs along the upper edge one way and along the lower edge the other way */
+    const ew=(w-rad*2)/4;[0,1].forEach(g=>add('edge'+(g+1),'edge'+g+'_'+add.tid,g?w-rad-ew:rad,g?h-5:0,ew,5,(k,a,b)=>{
+      const y=g?b-.9:.9,q=k.createLinearGradient(0,0,a,0);q.addColorStop(0,'rgba('+th.glow+',0)');q.addColorStop(g?.25:.75,'rgba('+th.glow+',1)');q.addColorStop(g?.16:.84,'#fff');q.addColorStop(1,'rgba('+th.glow+',0)');
+      k.shadowColor=th.c;k.shadowBlur=3;k.strokeStyle=q;k.lineWidth=1.6;k.beginPath();k.moveTo(0,y);k.lineTo(a,y);k.stroke()}));
     /* a gleam crosses the middle of the glass: it stays clear of the rounded corners */
     const gw=w*.2,gh=h*.8;
     add('gleam','gleam',w*.12,h*.1,gw,gh,(k,a,b)=>{k.translate(a/2,b/2);k.transform(1,0,-.35,1,0,0);k.scale(1,b/a);const g=k.createRadialGradient(0,0,0,0,0,a*.34);g.addColorStop(0,'rgba(255,255,255,.10)');g.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=g;k.fillRect(-a,-a,a*2,a*2)},true);
   }
-  return{w:w,h:h,dpr:dpr,mood:mood,base:cv,layers:layers};
+  return{w:w,h:h,dpr:dpr,mood:mood,base:cv,layers:layers,live:add.live||null};
 };
 /* the figure of radius R at (cx,cy): the light behind it, the drifting things, then the body with the eyes on top */
-function hunter(add,d,mood,m,cx,cy,R){
+function hunter(add,d,mood,m,cx,cy,R,walks,orbits){
   const B=HS.brand,q=R*1.5,b=B.box(cx,cy,R),down=mood==='thirsty'||mood==='cold';
-  add('glow','glow_'+mood,cx-q,cy-q*1.05,q*2,q*2,(k,a)=>{const g=k.createRadialGradient(a/2,a/2,0,a/2,a/2,a/2);g.addColorStop(0,'rgba('+m.glow+',.34)');g.addColorStop(.5,'rgba('+m.glow+',.11)');g.addColorStop(1,'rgba('+m.glow+',0)');k.fillStyle=g;k.fillRect(0,0,a,a)},true);
-  if(!d.blank)[0,1].forEach(g=>add((down?'fall':'rise')+(g+1),'bits'+g+'_'+mood,cx-R*1.15,down?cy-R*1.25:cy-R*.7,R*2.3,R*1.9,(k,a,h2)=>B.bits(k,a/2,h2*.5,R*.8,mood,g?.13:.34,m.c,g)));
-  add('body','body_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'body'}));
+  const th=add.th;
+  add('glow','glow_'+add.tid,cx-q,cy-q*1.05,q*2,q*2,(k,a)=>{const g=k.createRadialGradient(a/2,a/2,0,a/2,a/2,a/2);g.addColorStop(0,'rgba('+th.glow+',.36)');g.addColorStop(.5,'rgba('+th.glow+',.12)');g.addColorStop(1,'rgba('+th.glow+',0)');k.fillStyle=g;k.fillRect(0,0,a,a)},true);
+  if(!d.blank&&mood!=='sleep'&&mood!=='cold')[0,1].forEach(g=>add('aura'+(g+1),'aura'+g+'_'+add.tid,cx-R*1.2,cy-R*1.2,R*2.4,R*2.05,(k,a,h2)=>aura(k,a,h2,g,th),true));
+  const awake=!d.blank&&mood!=='sleep';
+  /* a shockwave from where he stands */
+  if(awake){const q2=Math.min(R*.82,cx,cy,add.w-cx,add.h-cy);add('burst','burst_'+add.tid,cx-q2,cy-q2,q2*2,q2*2,(k,a)=>{k.strokeStyle='rgba('+th.glow+',.8)';k.lineWidth=1.3;k.shadowColor=th.c;k.shadowBlur=4;k.beginPath();k.arc(a/2,a/2,a/2-3.5,0,TAU);k.stroke()})}
+  /* sparks that circle him, where no ring does */
+  if(awake&&orbits)[0,1].forEach(g=>{const q2=Math.min(R*(g?.94:1.14),cx,cy,add.w-cx,add.h-cy);add('orbit'+(g+1),'orbit'+g+'_'+add.tid,cx-q2,cy-q2,q2*2,q2*2,(k,a)=>comet(k,a,g?-1:1,th))});
+  if(!d.blank)[0,1].forEach(g=>add((down?'fall':'rise')+(g+1),'bits'+g+'_'+mood+(mood==='calm'?add.tid:''),cx-R*1.15,down?cy-R*1.25:cy-R*.7,R*2.3,R*1.9,(k,a,h2)=>B.bits(k,a/2,h2*.5,R*.8,mood,g?.13:.34,m.c,g)));
+  add(walks?'walk':'body','body_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'body'}));
   add('eyes','eyes_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'eyes'}));
 }
-/* a light that runs along a ring as far as it is filled */
-function runner(add,cx,cy,r,lw,f,col,id){
-  const n=clamp(Math.floor(f*12+.02),0,12);if(n<1)return;
+/* one half of the aura: flames that rise from the figure's feet, tall in the middle, and fade out to all sides */
+function aura(k,w,h,g,th){
+  const T=g?[[.27,.56,-1],[.42,.9,1],[.59,.8,-1],[.74,.62,1]]:[[.2,.42,1],[.34,.76,-1],[.5,1,1],[.67,.84,-1],[.81,.46,1]];
+  k.shadowColor=th.c;k.shadowBlur=w*.045;
+  T.forEach(t=>{
+    const x=w*t[0],y1=h*(1-t[1]*.95),b=w*.085,s=t[2]*b,m=(h+y1)/2,q=k.createLinearGradient(0,h,0,y1);
+    q.addColorStop(0,'rgba('+th.glow+',.62)');q.addColorStop(.5,'rgba('+th.glow+',.42)');q.addColorStop(1,'rgba('+th.glow+',.06)');
+    k.fillStyle=q;k.beginPath();k.moveTo(x,h);k.bezierCurveTo(x-b*1.9,h*.86,x-b*1.2+s*.9,m,x+s*.9,y1);k.bezierCurveTo(x+b*.9+s*.2,m,x+b*1.9,h*.84,x,h);k.closePath();k.fill();
+  });
+  k.shadowBlur=0;k.globalCompositeOperation='destination-in';k.save();k.translate(w/2,h*.56);k.scale(1,h/w*1.02);
+  const f=k.createRadialGradient(0,0,0,0,0,w*.5);f.addColorStop(0,'#000');f.addColorStop(.52,'rgba(0,0,0,.95)');f.addColorStop(.8,'rgba(0,0,0,.4)');f.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=f;k.fillRect(-w,-w*1.5,w*2,w*3);k.restore();
+}
+/* two sparks on one circle, each with a tail behind it (dir: which way it will turn) */
+function comet(k,s,dir,th){
+  const r=s/2-3.5;k.translate(s/2,s/2);k.scale(dir,1);k.lineCap='round';
+  [0,Math.PI].forEach((o,j)=>{
+    k.save();k.rotate(o);
+    for(let i=0;i<16;i++){k.strokeStyle='rgba('+th.glow+','+(j?.45:.85)*Math.pow(1-i/16,1.6)+')';k.lineWidth=(j?1.2:1.9)*(1-i/22);k.beginPath();k.arc(0,0,r,-(i+1)*.058,-i*.058);k.stroke()}
+    k.shadowColor=th.c;k.shadowBlur=4;k.fillStyle='#fff';k.beginPath();k.arc(r,0,j?1.1:1.7,0,TAU);k.fill();k.restore();
+  });
+}
+/* the wind of a walk: short lines that stream past behind the figure */
+function dashes(k,w,h,g,th){
+  k.lineCap='round';(g?[[.62,.3,.2],[.86,.62,.16],[.7,.84,.13]]:[[.9,.2,.15],[.74,.48,.24],[.94,.76,.18]]).forEach(l=>{
+    const x=w*l[0],y=h*l[1],n=w*l[2],q=k.createLinearGradient(x,0,x+n,0);q.addColorStop(0,'rgba('+th.glow+',.95)');q.addColorStop(1,'rgba('+th.glow+',0)');
+    k.strokeStyle=q;k.lineWidth=1.5;k.beginPath();k.moveTo(x-n*.3,y);k.lineTo(x+n*.7,y);k.stroke();
+  });
+}
+/* a light that runs along a ring as far as it is filled. always: the phone counts on, so the light is sent even for an empty ring and stays hidden */
+function runner(add,cx,cy,r,lw,f,col,id,always){
+  const n=clamp(Math.floor(f*12+.02),always?1:0,12);if(n<1)return;
   const q=Math.min(r+lw*1.6,cx,cy,add.w-cx,add.h-cy);   /* never cut: it turns around its own middle */
   add('run'+n,'run_'+id,cx-q,cy-q,q*2,q*2,(k,a)=>{
     k.translate(a/2,a/2);k.lineCap='round';k.lineWidth=lw*.62;const L=Math.min(.62,TAU*n/12*.6);
@@ -157,7 +208,7 @@ function runner(add,cx,cy,r,lw,f,col,id){
 }
 /* the scene at one moment, as one picture (previews, checks). ms may be null: the resting picture */
 A.still=function(sc,ms){
-  const [cv,c]=canvas(sc.w,sc.h,sc.dpr);c.drawImage(sc.base,0,0,sc.w,sc.h);let body=null;
+  const [cv,c]=canvas(sc.w,sc.h,sc.dpr);c.drawImage(sc.base,0,0,sc.w,sc.h);if(sc.live)A.live(c,sc.live.at,sc.live.v);let body=null;
   const turn=(c,p,l)=>p.t.slice().reverse().forEach(q=>{   /* in an Android set the first part is the innermost */
     const px=l.w*(q.p.px||0)/100,py=l.h*(q.p.py||0)/100,v=q.v;
     if(q.k==='move')c.translate(l.w*q.p.dx/100*v,l.h*q.p.dy/100*v);
@@ -165,9 +216,9 @@ A.still=function(sc,ms){
     else{c.translate(px,py);c.scale(1+q.p.dx*v,1+q.p.dy*v);c.translate(-px,-py)}
   });
   sc.layers.forEach(l=>{
-    if(!l.cv)return;
-    const p=ms==null?{a:/^(body|eyes|glow)$/.test(l.m)?1:0,t:[]}:A.pose(l.m,ms);
-    if(l.m==='body')body={p:p,l:l};
+    if(!l.cv||sc.live&&/^run/.test(l.m)&&12*pc(sc.live.v.days.length?sc.live.v.days[sc.live.v.days.length-1].n:0,sc.live.v.goal)<.98)return;
+    const p=ms==null?{a:/^(body|walk|eyes|glow)$/.test(l.m)?1:/^aura/.test(l.m)?.6:0,t:[]}:A.pose(l.m,ms);
+    if(l.m==='body'||l.m==='walk')body={p:p,l:l};
     if(p.a<=0)return;
     c.save();c.globalAlpha=p.a;c.translate(l.x,l.y);
     if(l.m==='eyes'&&body)turn(c,body.p,body.l);   /* the eyes ride on the body */
@@ -184,7 +235,7 @@ A.play=function(el,sc){
 /* one finished picture of a widget */
 A.draw=function(kind,w,h,dpr,d,mood,ms){return A.still(A.scene(kind,w,h,dpr,d,mood),ms==null?null:ms)};
 
-/* ---------------- the four widgets: what stands still, and where the layers go ---------------- */
+/* ---------------- the five widgets: what stands still, and where the layers go ---------------- */
 function streak(c,w,h,d,n,mood,m,add){
   const cx=w/2,cy=h*.40,R=h*.34,lw=Math.max(5.5,h*.05);
   const met=d.blank?0:clamp(d.met|0,0,6);
@@ -198,7 +249,7 @@ function streak(c,w,h,d,n,mood,m,add){
   text(c,ellipsize(c,word,wsz,{font:F_NUM,ls:h*.006},w-cx-8),cx,h*.915,wsz,m.c,{weight:700,font:F_NUM,ls:h*.006});
 }
 function week(c,w,h,d,n,mood,m,add){
-  hunter(add,d,mood,m,h*.62,h*.5,h*.405);
+  hunter(add,d,mood,m,h*.62,h*.5,h*.405,false,true);
   const s=String(n),nsz=h*.5*(s.length>=3?.84:1),nx=h*1.2,lsz=Math.max(8.5,h*.11),pad=Math.max(10,h*.16);
   const nw=width(c,s,nsz,{font:F_NUM});
   text(c,s,nx,h*.6,nsz,'#fff',{weight:700,font:F_NUM,shadow:'rgba(0,0,0,.5)',sb:5,sy:1});
@@ -221,9 +272,39 @@ function week(c,w,h,d,n,mood,m,add){
     text(c,q.d||'',cx,h*.84,Math.max(8.5,h*.115),today?m.c:'rgba(214,224,255,.55)',{weight:700,font:F_NUM,align:'center'});
   }
 }
+/* Steps: the figure inside a ring that closes at the goal, the number, and the last seven days as bars.
+   The numbers are not part of the picture: Android draws them itself (StepsLive.java) from the places given here, because it counts on while the app
+   is closed. A.live is the same drawing for the preview in the app: change both together. */
+function steps(c,w,h,d,n,mood,m,add){
+  const cx=h*.58,cy=h*.5,r=h*.37,lw=Math.max(4.5,h*.07),nx=h*1.13,pad=Math.max(12,h*.2),bw7=Math.min(w*.34,h*1.75),x0=w-pad-bw7;
+  const th=add.th,go=!d.blank&&mood!=='sleep',days=d.stepDays||[],now=days.length?days[days.length-1].n|0:0;
+  if(go)[0,1].forEach(g=>add('dash'+(g+1),'dash'+g+'_'+add.tid,cx-r*.35,cy-r*.62,r*1.2,r*1.1,(k,a,b)=>dashes(k,a,b,g,th)));
+  hunter(add,d,mood,m,cx,cy+h*.02,h*.285,go);
+  if(!d.blank)runner(add,cx,cy,r,lw,pc(now,d.stepGoal||8000),th.c,'steps_'+add.tid,true);
+  const q=v=>Math.round(v*100)/100;
+  add.live={at:{cx:q(cx),cy:q(cy),r:q(r),lw:q(lw),c:th.c,c2:th.c2,nx:q(nx),ny:q(h*.585),ns:q(h*.46),nw:q(x0-nx-h*.16),ly:q(h*.82),ls:q(Math.max(9,h*.128)),x0:q(x0),st:q(bw7/7),bw:q(Math.min(8,bw7/7*.5)),by:q(h*.655),bh:q(h*.47),dy:q(h*.82),ds:q(Math.max(8.5,h*.115))},
+    v:{blank:!!d.blank,goal:d.stepGoal||8000,days:(d.stepDays||[]).map(x=>({d:x.d,n:x.n|0}))}};
+}
+A.live=function(c,L,v){
+  const ds=v.days.slice(-7),now=ds.length?ds[ds.length-1].n:0,f=v.blank?0:pc(now,v.goal);
+  ring(c,L.cx,L.cy,L.r,L.lw,f,{c:L.c,c2:L.c2},{glowK:1});
+  const s=v.blank?'\u2013':fmt(now),o={weight:700,font:F_NUM},w0=width(c,s,L.ns,o),ns=w0>L.nw?L.ns*L.nw/w0:L.ns;
+  text(c,s,L.nx,L.ny,ns,'#fff',o);
+  const t=v.blank?'OPEN THE APP ONCE':'OF '+fmt(v.goal)+' STEPS',lo={weight:700,font:F_NUM,ls:L.ls*.06},w1=width(c,t,L.ls,lo);
+  text(c,t,L.nx,L.ly,w1>L.nw?L.ls*L.nw/w1:L.ls,'rgba(214,224,255,.66)',lo);
+  const mx=Math.max.apply(null,[v.goal].concat(ds.map(x=>x.n)));
+  ds.forEach((x,i)=>{
+    const cx=L.x0+L.st*(i+.5),last=i===ds.length-1,h=Math.max(L.bw,L.bh*x.n/mx),y=L.by-h;
+    c.save();rr(c,cx-L.bw/2,y,L.bw,h,L.bw/2);
+    if(last&&x.n>0){const g=c.createLinearGradient(0,y,0,L.by);g.addColorStop(0,L.c);g.addColorStop(1,L.c2);c.fillStyle=g}
+    else c.fillStyle='rgba(255,255,255,'+(x.n<=0?.1:x.n>=v.goal?.55:.26)+')';
+    c.fill();c.restore();
+    text(c,x.d,cx,L.dy,L.ds,last?L.c:'rgba(214,224,255,.55)',{weight:700,font:F_NUM,align:'center'});
+  });
+};
 function today(c,w,h,d,n,mood,m,add){
   const pad=Math.max(10,Math.min(14,h*.09)),cx=w*.14;
-  hunter(add,d,mood,m,cx,h*.4,h*.285);
+  hunter(add,d,mood,m,cx,h*.4,h*.285,false,true);
   const s=String(n),nsz=h*.17*(s.length>=3?.84:1);
   text(c,s,cx,h*.865,nsz,'#fff',{weight:700,align:'center',font:F_NUM,shadow:'rgba(0,0,0,.5)',sb:5,sy:1});
   text(c,'DAY STREAK',cx,h*.955,Math.max(8,h*.05),'rgba(214,224,255,.6)',{weight:600,font:F_LAB,align:'center',ls:.7});
@@ -256,6 +337,12 @@ function ahead(c,w,h,d,n,mood,m,add){
     {f:pc(a.rec,100),col:LT[a.light]||LT.n,v:a.rec==null?'–':String(a.rec),u:a.rec==null?'':'%',l:'RECOVERY'},
     {f:pc(a.strain,21),col:ST,v:a.strain==null?'–':(Math.round(a.strain*10)/10).toFixed(1),u:'',l:'STRAIN'},
     {f:pc(a.sleep,a.sleepT||7.5),col:SL,v:a.sleep==null?'–':(Math.round(a.sleep*10)/10).toFixed(1),u:a.sleep==null?'':'h',l:'SLEEP'}];
+  /* no figure here: the realm's own light breathes behind the rings and embers rise across the whole glass */
+  if(!d.blank){
+    const th=add.th;add('glow','aglow_'+add.tid,w*.2,-h*.05,w*.6,h*.85,(k,a,b)=>{k.translate(a/2,b/2);k.scale(1,b/a);const g=k.createRadialGradient(0,0,0,0,0,a/2);g.addColorStop(0,'rgba('+th.glow+',.3)');g.addColorStop(.6,'rgba('+th.glow+',.08)');g.addColorStop(1,'rgba('+th.glow+',0)');k.fillStyle=g;k.fillRect(-a,-a,a*2,a*2)},true);
+    [0,1].forEach(g=>add('rise'+(g+1),'ember'+g+'_'+add.tid,w*.03,h*.3,w*.94,h*.7,(k,a,b)=>{
+      for(let i=0;i<11;i++){const u=((i*2+g)*.618034)%1,v=((i*2+g)*.7548777)%1,s=.6+(i*5%7)*.17;k.fillStyle='rgba('+th.glow+','+(.35+(i%4)*.17)+')';k.shadowColor=th.c;k.shadowBlur=3;k.beginPath();k.arc(a*(.02+u*.96),b*(.06+v*.88),s,0,TAU);k.fill()}},false));
+  }
   it.forEach((q,i)=>{
     const cx=w*(.18+.32*i),vs=R*.86,us=R*.42;
     ring(c,cx,cy,R,lw,d.blank?0:q.f,q.col,{glowK:1});
@@ -275,10 +362,10 @@ function ahead(c,w,h,d,n,mood,m,add){
     text(c,ellipsize(c,r.v,vs,o,step-8),cx,h*.825+vs*1.1,vs,(LT[r.light]||{c:'#fff'}).c,o);
   });
 }
-A.sample=function(mood){const lit=(mood||'lit')==='lit';return{mood:mood||'lit',streak:60,lit:lit,met:lit?5:2,goal:3,shields:2,hour:13,kcal:1480,kcalT:2050,protein:104,proteinT:140,water:2300,waterT:3000,steps:5400,next:lit?'Chest is ready':'Push session',
+A.sample=function(mood){const lit=(mood||'lit')==='lit';return{mood:mood||'lit',streak:60,lit:lit,met:lit?5:2,goal:3,shields:2,hour:13,kcal:1480,kcalT:2050,protein:104,proteinT:140,water:2300,waterT:3000,steps:6432,stepGoal:9000,stepDays:[['T',8200],['F',11240],['S',5100],['S',7450],['M',9800],['T',10350],['W',6432]].map(x=>({d:x[0],n:x[1]})),next:lit?'Chest is ready':'Push session',
   ahead:{rec:78,light:'g',strain:11.4,sleep:7.2,sleepT:7.5,next:[{k:'Tomorrow',v:'82%',light:'g'},{k:'Asleep by',v:'11:10 pm'},{k:'Protein ends',v:'132 g'}]},
   week:[{st:'lit',d:'T'},{st:'lit',d:'F'},{st:'lit',d:'S'},{st:'free',d:'S'},{st:'lit',d:'M'},{st:'lit',d:'T'},{st:lit?'lit':'open',d:'W',today:true}]}};
 /* what a widget shows before the app has drawn it: an empty, friendly picture that asks for the first open */
-A.blank=function(){return{blank:true,mood:'calm',streak:0,lit:false,met:0,goal:3,shields:null,hour:12,kcal:0,kcalT:2000,protein:0,proteinT:120,water:0,waterT:3000,steps:0,next:'Open the app once',
+A.blank=function(){return{blank:true,mood:'calm',streak:0,lit:false,met:0,goal:3,shields:null,hour:12,kcal:0,kcalT:2000,protein:0,proteinT:120,water:0,waterT:3000,steps:0,stepGoal:8000,stepDays:['M','T','W','T','F','S','S'].map(x=>({d:x,n:0})),next:'Open the app once',
   week:['M','T','W','T','F','S','S'].map(x=>({st:'future',d:x}))}};
 })();

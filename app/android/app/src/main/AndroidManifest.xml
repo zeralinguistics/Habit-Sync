@@ -84,6 +84,30 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_ahead_info" />
         </receiver>
+        <receiver
+            android:name=".StepsWidget"
+            android:exported="false"
+            android:label="Habit Sync steps">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_steps_info" />
+        </receiver>
+        <!-- Live steps: listens to the phone's step counter while the owner has it switched on. -->
+        <service
+            android:name=".StepsService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
+        <receiver
+            android:name=".StepsStart"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- Swaps the widgets (and the pinned icon) to the next mood of the day, at the times the app worked out. -->
         <receiver
             android:name=".MoodReceiver"
@@ -138,6 +162,12 @@
     <uses-permission android:name="android.permission.health.WRITE_HYDRATION" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_NUTRITION" />
+    <!-- live steps, asked for only when they are switched on: the phone's step counter, and Health Connect while the app is closed -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <!-- so the app that logged a food can be shown by its name -->
     <queries>

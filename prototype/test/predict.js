@@ -92,7 +92,7 @@ require(J('widget-art.js')); const A = HS.widgetArt;
 let worst = 0, jump = 0; Object.keys(A.MOTION).forEach(k => {
   let p = null; for (let ms = 0; ms < 20000; ms += 16) {
     const q = A.pose(k, ms), v = q.t.map(z => z.k === 'move' ? Math.hypot(z.p.dx, z.p.dy) * z.v : z.k === 'turn' ? z.p.deg * z.v : (z.p.dy + z.p.dx) * 100 * z.v);
-    if (p) { if (Math.abs(q.a - p.a) > .03) jump++; v.forEach((x, i) => { if (k !== 'eyes') worst = Math.max(worst, Math.abs(x - p.v[i]) * Math.min(q.a, p.a)); }); } p = { a: q.a, v };
+    if (p) { if (Math.abs(q.a - p.a) > .03) jump++; v.forEach((x, i) => { if (k === 'eyes') return; const s = Math.abs(x - p.v[i]), full = q.t[i].k === 'turn' && Math.abs(q.t[i].p.deg) === 360; worst = Math.max(worst, (full ? Math.min(s, 360 - s) : s) * Math.min(q.a, p.a)); }); } p = { a: q.a, v };
   }
 });
 ok(jump === 0, 'no layer pops in or out'); ok(worst < 4, 'at 60 frames a second no visible layer moves more than 4% of its size between two frames (' + worst.toFixed(2) + ')');

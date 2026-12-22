@@ -33,7 +33,7 @@ U.healthSheet=function(){
   if(en.act!=null){
     const tot=en.rest+en.act,pr=x=>(x/tot*100).toFixed(1);
     const walk=d.hWalk?d.hWalk.kcal:null;
-    b+=`<div class="sec">Energy today<small class="sub">so far, from midnight${S.cfg.dayStart?'':''}</small></div>
+    b+=`<div class="sec">Energy today<small class="sub">so far</small></div>
       <div class="ebar" role="img" aria-label="Resting ${en.rest}, walking and daily movement ${en.walk}, workouts ${en.lift} kilocalories"><i class="e1" style="width:${pr(en.rest)}%"></i><i class="e2" style="width:${pr(Math.max(0,en.walk))}%"></i><i class="e3" style="width:${pr(en.lift)}%"></i></div>
       <div class="eleg"><span><b class="e1"></b>Resting <strong>${fmt(en.rest)}</strong></span><span><b class="e2"></b>Walking and daily movement <strong>${fmt(Math.max(0,en.walk))}</strong></span>${en.lift?`<span><b class="e3"></b>Workouts <strong>${fmt(en.lift)}</strong></span>`:''}</div>
       ${walk!=null?`<div class="fr2"><span>Recorded walks and runs</span><b>${d.hWalk.min} min · ${fmt(walk)} kcal</b></div>`:''}

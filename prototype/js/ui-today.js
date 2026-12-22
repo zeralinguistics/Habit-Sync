@@ -138,10 +138,10 @@ U.undoPlace=function(){
   const sh=$('#sheet'),ft=$('#shFoot');if(document.body.classList.contains('adding')){el.style.bottom=(sh.offsetHeight+10)+'px';return}   /* above the plus sheet, whose dock stays in place */
   el.style.bottom=sh&&sh.classList.contains('on')&&ft&&ft.offsetHeight?Math.round(sh.getBoundingClientRect().bottom-ft.getBoundingClientRect().top+8)+'px':'';   /* the sheet sits on the bottom edge; measured this way it holds while the sheet slides in */
 };
-U.undoToast=function(msg,fn){
+U.undoToast=function(msg,fn,label){
   let el=$('#undoBar');
   if(!el){el=document.createElement('div');el.id='undoBar';el.setAttribute('role','status');el.innerHTML='<span></span><button data-a="undoDo">Undo</button>';document.body.appendChild(el)}
-  el.firstChild.textContent=msg;U.undoFn=fn;
+  el.firstChild.textContent=msg;el.lastChild.textContent=label||'Undo';U.undoFn=fn;
   U.undoPlace();
   el.classList.add('on');
   clearTimeout(barT);barT=setTimeout(()=>{el.classList.remove('on');U.undoFn=null},8000);

@@ -131,7 +131,7 @@ B.draw=function(c,cx,cy,R,mood,o){
 
 /* dark glass: a rounded plate with the mood's glow, a light sweep that moves with t and a hairline edge */
 B.plate=function(c,x,y,w,h,r,mood,o){
-  o=o||{};const m=MO(mood),t=o.t||0;
+  o=o||{};const m=o.tone||MO(mood),t=o.t||0;
   c.save();c.translate(x,y);rrect(c,0,0,w,h,r);c.clip();
   let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#141c38');g.addColorStop(1,'#060912');c.fillStyle=g;c.fillRect(0,0,w,h);
   const f=o.focus||{x:w*.5,y:h*.42,r:Math.min(w,h)*.8};g=c.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);

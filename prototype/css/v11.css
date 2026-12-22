@@ -53,4 +53,4 @@
 .wshow{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
 .wshow{flex-wrap:wrap}
 .wshow canvas{display:block;height:88px;width:auto}
-.wshow .wshow-week{height:44px}
+.wshow .wshow-week,.wshow .wshow-steps{height:44px}

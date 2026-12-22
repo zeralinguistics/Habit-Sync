@@ -1,4 +1,4 @@
-/* widget.js: the bridge to the Android home-screen widgets (Streak, Streak week, Today and Look ahead). The web app tells the native side what to show,
+/* widget.js: the bridge to the Android home-screen widgets (Streak, Streak week, Steps, Today and Look ahead). The web app tells the native side what to show,
    and collects water poured from a widget while the app was closed. Android app only; in a browser everything here is a no-op.
    Nothing leaves the phone: the numbers go to private app storage on the same device. */
 (function(){
@@ -9,10 +9,28 @@ const P=()=>HS.native&&HS.native.plugin('HabitWidget');
 W.available=()=>!!(HS.native&&HS.native.native()&&P());
 /* what the pictures need to know */
 W.data=function(){
-  const d=E.day(),T=E.T(),tot=E.totals(d),cfg=E.cfg(),si=E.sparkInfo(),met=E.pillarsMet(),mv=HS.ui&&HS.ui.nextMove?HS.ui.nextMove():null,mo=E.mood?E.mood():{key:'calm',line:''};
+  const d=E.day(),T=E.T(),tot=E.totals(d),cfg=E.cfg(),th=HS.fx&&HS.fx.THEMES?HS.fx.THEMES[HS.fx.themeId()]:null,si=E.sparkInfo(),met=E.pillarsMet(),mv=HS.ui&&HS.ui.nextMove?HS.ui.nextMove():null,mo=E.mood?E.mood():{key:'calm',line:''};
   return{streak:si.n,lit:!!d.spark||met>=E.sparkGoal(),met:met,goal:E.sparkGoal(),shields:E.sparkInfo().freeLeft,hour:Math.floor(E.nowMin()/6)/10,mood:mo.key,
     kcal:Math.round(tot.k),kcalT:T.kcal,protein:Math.round(tot.p),proteinT:T.protein,water:d.water||0,waterT:cfg.water,steps:+d.hSteps||+d.steps||0,
+    theme:th?{c:th.glow,c2:th.acc,rgb:th.glr}:null,stepGoal:E.stepGoal?E.stepGoal():8000,stepDays:W.stepDays(),
     next:mv?mv.title:'',ahead:W.ahead(),week:E.sparkWeek().map(x=>({st:x.st,d:x.d,today:x.today}))};
+};
+/* the steps of the last seven days, today last */
+W.stepDays=function(){
+  const o=[];for(let i=6;i>=0;i--){const k=E.keyOffset(-i),d=E.S().days[k];o.push({k:k,d:'SMTWTFS'[new Date(k+'T12:00:00').getDay()],n:d?Math.max(0,Math.round(+d.hSteps||+d.steps||0)):0})}
+  return o;
+};
+/* the phone counts by itself, app open or closed: 'on', 'ask' (it can, once allowed), or '' (it cannot) */
+W.steps='';
+W.allowSteps=async function(on){
+  try{const r=await P().allowSteps({on:on!==false});W.steps=(r&&r.steps)||''}catch(e){}
+  if(W.steps==='on')W.push(true);
+  return W.steps;
+};
+/* where each night is cut and what was walked before it, so the phone counts a day exactly as the app does (engine-move.js) */
+W.stepRule=function(days){
+  const cut={},night={},ks=days.map(x=>x.k);ks.push(E.addDays(ks[ks.length-1],1));
+  ks.forEach(k=>{cut[k]=E.cutOf(k);night[k]=E.moveNight(k,'s')});return{cut:cut,night:night};
 };
 /* recovery, strain and sleep now, and up to three things to come */
 W.ahead=function(){
@@ -46,7 +64,8 @@ W.push=async function(force){
   busy=true;
   try{
     const sz=await P().sizes();
-    const list=(sz&&sz.widgets)||[];
+    const list=(sz&&sz.widgets)||[];W.steps=(sz&&sz.steps)||'';
+    if(W.steps==='ask'&&list.some(w=>w.kind==='steps')&&HS.ui&&HS.ui.stepsOffer)HS.ui.stepsOffer();
     if(!list.length)return true;
     const data=W.data(),pl=W.plan(),key=JSON.stringify([data,list,pl]);
     if(!force&&key===last)return true;
@@ -60,10 +79,10 @@ W.push=async function(force){
         const sc=HS.widgetArt.scene(w.kind,w.w,w.h,s,Object.assign({},data,{mood:m}),m,{has:k=>have.has(ver+k)});
         const b=pack(sc.base),bn='b_'+hash(b);if(!have.has(bn))await send(bn,b);
         for(const l of sc.layers)if(l.cv&&!have.has(ver+l.id))await send(ver+l.id,pack(l.cv));
-        scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,layers:sc.layers.map(l=>({m:l.m,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
+        scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,live:sc.live?sc.live.at:undefined,layers:sc.layers.map(l=>({m:l.m,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
       }
     }
-    await P().update({images:chunk,commit:true,day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
+    await P().update({images:chunk,commit:true,day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
     last=key;return true;
   }catch(e){return false}
   finally{busy=false;if(again){again=false;W.schedule()}}

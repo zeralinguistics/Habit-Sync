@@ -32,8 +32,8 @@ import org.json.JSONObject;
  *  with its own endless animation (res/anim/ws_*.xml), so the launcher moves it at the speed of the screen: no flipping between pictures. */
 final class WidgetData {
     static final String PREFS = "habit_widget";
-    static final String KIND_STREAK = "streak", KIND_WEEK = "week", KIND_TODAY = "today", KIND_AHEAD = "ahead";
-    static final String[] KINDS = {KIND_STREAK, KIND_WEEK, KIND_TODAY, KIND_AHEAD};
+    static final String KIND_STREAK = "streak", KIND_WEEK = "week", KIND_TODAY = "today", KIND_AHEAD = "ahead", KIND_STEPS = "steps";
+    static final String[] KINDS = {KIND_STREAK, KIND_WEEK, KIND_TODAY, KIND_AHEAD, KIND_STEPS};
 
     private static final Object LOCK = new Object();
 
@@ -295,6 +295,7 @@ final class WidgetData {
         if (KIND_WEEK.equals(kind)) return WeekWidget.class;
         if (KIND_TODAY.equals(kind)) return TodayWidget.class;
         if (KIND_AHEAD.equals(kind)) return AheadWidget.class;
+        if (KIND_STEPS.equals(kind)) return StepsWidget.class;
         return StreakWidget.class;
     }
 
@@ -309,7 +310,7 @@ final class WidgetData {
         int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
         int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
         if (w < 40) w = KIND_STREAK.equals(kind) ? 158 : 320;
-        if (h < 40) h = KIND_STREAK.equals(kind) ? 158 : KIND_WEEK.equals(kind) ? 78 : 158;
+        if (h < 40) h = KIND_STREAK.equals(kind) ? 158 : KIND_WEEK.equals(kind) || KIND_STEPS.equals(kind) ? 78 : 158;
         return new int[] {w, h};
     }
 
@@ -329,6 +330,7 @@ final class WidgetData {
         if (KIND_WEEK.equals(kind)) return R.layout.widget_week;
         if (KIND_TODAY.equals(kind)) return R.layout.widget_today;
         if (KIND_AHEAD.equals(kind)) return R.layout.widget_ahead;
+        if (KIND_STEPS.equals(kind)) return R.layout.widget_steps;
         return R.layout.widget_streak;
     }
 
@@ -369,7 +371,7 @@ final class WidgetData {
     /** One widget, ready for the launcher. */
     static RemoteViews build(Context ctx, int id, String kind) {
         SharedPreferences p = sp(ctx);
-        boolean fresh = fresh(p);
+        boolean steps = KIND_STEPS.equals(kind), fresh = fresh(p) || (steps && StepsLive.knowsToday(ctx));
         String mood = currentMood(p);
         // the layout already holds the empty picture, so a widget the app has not drawn yet still looks finished
         RemoteViews v = new RemoteViews(ctx.getPackageName(), layoutFor(kind));
@@ -381,7 +383,13 @@ final class WidgetData {
         if (sc != null) {
             v.setImageViewBitmap(R.id.w_base, sc.base);
             v.setInt(R.id.w_base, "setImageAlpha", fresh ? 255 : 120);
-            layers(ctx, v, sc, fresh);
+            if (steps) {
+                Bitmap live = StepsLive.draw(ctx, sc.o);
+                if (live != null) v.setImageViewBitmap(R.id.w_live, live);
+                v.setInt(R.id.w_live, "setImageAlpha", fresh ? 255 : 120);
+                p.edit().putString(StepsLive.BUILT + id, StepsLive.stamp(ctx, mood, fresh)).apply();
+            }
+            layers(ctx, v, sc, fresh, steps ? StepsLive.twelfths(ctx) : -1);
         } else if (still != null) {
             v.setImageViewBitmap(R.id.w_img, still);
             v.setInt(R.id.w_img, "setImageAlpha", fresh ? 255 : 120);
@@ -402,7 +410,7 @@ final class WidgetData {
     }
 
     /** Lays the small pictures over the still one, each in a view that carries its own motion. Asking for child 0 starts the motion at once. */
-    private static void layers(Context ctx, RemoteViews v, Scene sc, boolean play) {
+    private static void layers(Context ctx, RemoteViews v, Scene sc, boolean play, int run) {
         JSONArray a = sc.o.optJSONArray("layers");
         if (a == null) return;
         float dp = ctx.getResources().getDisplayMetrics().density;
@@ -411,7 +419,12 @@ final class WidgetData {
                 JSONObject o = a.getJSONObject(i);
                 String m = o.getString("m");
                 if (!MOTION.matcher(m).matches()) continue;
-                boolean figure = "body".equals(m), eyes = "eyes".equals(m);
+                // the light on the steps ring goes as far as the steps have come by now
+                if (run >= 0 && m.startsWith("run")) {
+                    if (run == 0) continue;
+                    m = "run" + run;
+                }
+                boolean figure = "body".equals(m) || "walk".equals(m), eyes = "eyes".equals(m);
                 // a widget that holds still shows the figure only
                 if (!play && !figure && !eyes) continue;
                 if (play && eyes) continue;

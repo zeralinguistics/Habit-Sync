@@ -50,15 +50,14 @@ function putNight(d,n){
   if(n.bed!=null)d.bed=n.bed;
   if(n.wake!=null&&n.wake>=180&&n.wake<=780)d.wake=n.wake;
 }
-/* a watch often hands its numbers over late, after the day has passed. The last three days are read again: a day already in the log can only grow,
-   an unknown night is filled in, and no XP is paid for any of it. */
+/* a watch often hands its numbers over late, after the day has passed. The last three days are read again: a day already in the log can grow (and gives up
+   the small hours that belong to the day before it, see engine-move.js), an unknown night is filled in, and no XP is paid for any of it. */
 async function late(p,S,mid){
   const from=new Date(mid.getTime()-3*864e5),today=E.dkey(),rg={startDate:from.toISOString(),endDate:mid.toISOString()};
-  for(const[t,f]of[['steps','hSteps'],['calories','hAct']]){
+  for(const[t,f]of[['steps','s'],['calories','a']]){
     try{
       const r=await p.queryAggregated(Object.assign({dataType:t,bucket:'day',aggregation:'sum'},rg));
-      (r.samples||[]).forEach(s=>{const k=s.startDate?keyAt(s.startDate):'',x=S.days[k],v=Math.round(s.value||0);
-        if(!x||k>=today||!(v>(+x[f]||0)))return;x[f]=v;if(t==='steps'&&v>(+x.steps||0))x.steps=String(v)});
+      (r.samples||[]).forEach(s=>{const k=s.startDate?keyAt(s.startDate):'';if(k&&k<today)E.movePut(k,f,s.value)});
     }catch(e){}
   }
   try{
@@ -66,6 +65,7 @@ async function late(p,S,mid){
     (r.samples||[]).forEach(s=>{const k=s.endDate?keyAt(s.endDate):'';if(k&&k<today)(by[k]=by[k]||[]).push(s)});
     Object.keys(by).forEach(k=>{const x=S.days[k],n=night(by[k]);if(x&&x.hSleep==null&&n.mins>60)putNight(x,n)});
   }catch(e){}
+  for(let i=3;i>0;i--)E.moveApply(E.addDays(today,-i));
 }
 /* once a day: which hours of the day are the active ones, from the last two weeks. It makes "how the day will end" follow the owner's own day. */
 async function rhythm(p,S,mid){
@@ -79,19 +79,51 @@ async function rhythm(p,S,mid){
   }catch(e){}
 }
 const sum=(r)=>(r&&r.samples||[]).reduce((a,s)=>a+(s.value||0),0);
+/* the totals since midnight of every date the app's day touches (two of them between midnight and 3 am), and the small hours in detail */
+async function moved(p,fine){
+  const now=new Date(),cal=E.dateKey(now),min=now.getHours()*60+now.getMinutes(),got={},dates=[E.dkey()];if(cal!==dates[0])dates.push(cal);
+  for(const[t,f]of[['steps','s'],['calories','a']]){
+    try{
+      for(const k of dates){
+        const a=new Date(k+'T00:00:00'),b=new Date(Math.min(now,new Date(E.addDays(k,1)+'T00:00:00')));if(b<=a)continue;
+        const v=Math.round(sum(await p.queryAggregated({dataType:t,startDate:a.toISOString(),endDate:b.toISOString(),bucket:'day',aggregation:'sum'})));
+        if(v>=0)got[f]=(got[f]||0)+v;E.movePut(k,f,v,k===cal?min:null);
+        if(fine)try{const r=await p.readSamples({dataType:t,startDate:a.toISOString(),endDate:new Date(Math.min(b,a.getTime()+216e5)).toISOString(),limit:500,ascending:true});
+          E.moveFine(k,f,(r.samples||[]).filter(s=>s.startDate&&s.endDate).map(s=>({a:+new Date(s.startDate),b:+new Date(s.endDate),n:s.value||0,src:s.sourceId||s.sourceName||''})))}catch(e){}
+      }
+    }catch(e){got.bad=(got.bad||[]).concat(t==='steps'?'steps':'calories')}
+  }
+  return got;
+}
+/* what the phone's own counter saw (the live steps, Android app only) */
+async function phone(){try{const w=HS.native.plugin('HabitWidget');if(w&&w.steps){const r=await w.steps();if(r&&r.days)E.moveFromPhone(typeof r.days==='string'?JSON.parse(r.days):r.days)}}catch(e){}}
+function settle(){
+  const k=E.dkey(),d=E.day(),a=E.moveApply(k),b=E.moveApply(E.addDays(k,-1));
+  if(d.hSteps>0&&!d.stepsAward){d.stepsAward=true;E.stat('AGI',1)}
+  return a||b;
+}
+/* while the app is open the steps and the strain follow you: at once when the phone's counter moves, and every half minute from Health Connect */
+let busy=false,timer=null;
+H.live=async function(own){
+  const p=P();if(busy||!H.native())return false;busy=true;
+  try{await phone();if(!own&&p&&E.S().health.on)await moved(p,false);const ch=settle();if(ch){E.save();if(H.onMove)H.onMove()}return ch}
+  catch(e){return false}finally{busy=false}
+};
+H.follow=function(){
+  clearTimeout(timer);if(!H.native()||document.hidden)return;
+  timer=setTimeout(()=>{H.live().then(H.follow)},30000);
+};
 H.sync=async function(){
   const p=P(),S=E.S();
   if(!p)return{ok:false,msg:'Samsung Health sync works in the Android app.'};
   if(!S.health.on)return{ok:false,msg:'Connect Samsung Health first.'};
-  const now=new Date(),mid=new Date(E.dkey()+'T00:00:00');   /* the app's day, which can run past midnight */
-  const out={ok:true},d=E.day();
-  const day={startDate:mid.toISOString(),endDate:now.toISOString(),bucket:'day',aggregation:'sum'};
+  const now=new Date(),k0=E.dkey(),mid=new Date(k0+'T00:00:00');   /* the app's day, which can run past midnight */
+  const out={ok:true},d=E.day(),end=new Date(Math.min(now,new Date(E.addDays(k0,1)+'T00:00:00')));
+  const day={startDate:mid.toISOString(),endDate:end.toISOString(),bucket:'day',aggregation:'sum'};
   const tryit=async(label,fn)=>{try{await fn()}catch(e){out.errors=(out.errors||[]).concat(label)}};
-  await tryit('steps',async()=>{const v=Math.round(sum(await p.queryAggregated(Object.assign({dataType:'steps'},day))));if(v>=0){out.steps=v;d.hSteps=v;if(v>0&&(!d.steps||+d.steps<v))d.steps=String(v);   /* a zero reading is not a logged day */if(v>0&&!d.stepsAward){d.stepsAward=true;E.stat('AGI',1)}}});
-  await tryit('calories',async()=>{const v=Math.round(sum(await p.queryAggregated(Object.assign({dataType:'calories'},day))));if(v>=0){out.act=v;d.hAct=v}});
   await tryit('distance',async()=>{const v=sum(await p.queryAggregated(Object.assign({dataType:'distance'},day)));if(v>=0){out.km=Math.round(v/10)/100;d.hDist=out.km}});
   /* floors cannot be aggregated by the plugin, so the day's records are read and added up */
-  await tryit('floors',async()=>{const v=Math.round(sum(await p.readSamples({dataType:'flightsClimbed',startDate:mid.toISOString(),endDate:now.toISOString(),limit:500})));if(v>=0){out.floors=v;d.hFloors=v}});
+  await tryit('floors',async()=>{const v=Math.round(sum(await p.readSamples({dataType:'flightsClimbed',startDate:mid.toISOString(),endDate:end.toISOString(),limit:500})));if(v>=0){out.floors=v;d.hFloors=v}});
   await tryit('heartRate',async()=>{
     const a=await p.queryAggregated({dataType:'heartRate',startDate:mid.toISOString(),endDate:now.toISOString(),bucket:'day',aggregation:['average','max']});
     const b=(a&&a.samples||[])[0];
@@ -109,13 +141,17 @@ H.sync=async function(){
     const n=night((r.samples||[]).filter(s=>!(new Date(s.endDate)<mid)));
     if(n.mins>60){putNight(d,n);out.sleep=d.hSleep;if(d.sleep==null)E.logSleep(Math.round(d.hSleep*2)/2)}
   });
+  /* after the sleep, because the night decides where the day before ends */
+  await phone();
+  {const g=await moved(p,true);if(g.bad)out.errors=(out.errors||[]).concat(g.bad);if(g.s!=null){out.steps=g.s;if(d.hSteps==null)d.hSteps=0}if(g.a!=null){out.act=g.a;if(d.hAct==null)d.hAct=0}settle()}
   await tryit('weight',async()=>{
     const r=await p.readSamples({dataType:'weight',startDate:new Date(now.getTime()-3*864e5).toISOString(),endDate:now.toISOString(),limit:5,ascending:false});
     const s=(r.samples||[])[0];
     if(s&&s.value>30&&s.value<250){out.weight=Math.round(s.value*10)/10;d.hWeight=out.weight}
   });
+  const at=k=>new Date(new Date(k+'T00:00:00').getTime()+E.cutOf(k)*6e4).toISOString();   /* a late session belongs to the evening it began in */
   await tryit('workouts',async()=>{
-    const r=await p.queryWorkouts({startDate:mid.toISOString(),endDate:now.toISOString(),limit:20});
+    const r=await p.queryWorkouts({startDate:at(k0),endDate:new Date(Math.min(now,new Date(at(E.addDays(k0,1))))).toISOString(),limit:20});
     const w=r.workouts||[];
     if(w.length){
       /* walking and running sessions on their own: these are the "walk calories". Everything else (lifting, sport) is the workout. */

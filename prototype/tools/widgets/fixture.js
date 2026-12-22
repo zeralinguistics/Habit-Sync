@@ -10,11 +10,11 @@ const root = path.resolve(__dirname, '..', '..', '..'), out = path.join(root, 'a
   const pg = await b.newPage(); await pg.goto('file://' + path.join(root, 'prototype', 'index.html')); await pg.waitForTimeout(600);
   const r = await pg.evaluate(async () => {
     await document.fonts.load('600 20px "Exo 2"'); await document.fonts.load('700 20px "Rajdhani"'); await document.fonts.ready; await HS.brand.ready;
-    const A = HS.widgetArt, dims = { streak: [158, 158], week: [320, 78], today: [320, 158], ahead: [320, 158] }, o = { scenes: {}, pics: {} };
+    const A = HS.widgetArt, dims = { streak: [158, 158], week: [320, 78], today: [320, 158], ahead: [320, 158], steps: [320, 78] }, o = { scenes: {}, pics: {} };
     const put = (n, cv) => { o.pics[n] = cv.toDataURL('image/png').split(',')[1]; return n; };
     Object.keys(dims).forEach(k => {
       const s = A.scene(k, dims[k][0], dims[k][1], 2, A.sample('lit'), 'lit');
-      o.scenes[k] = { w: s.w, h: s.h, s: 2, base: put('b_' + k, s.base), layers: s.layers.map(l => ({ m: l.m, p: put('v_' + l.id, l.cv), x: l.x, y: l.y, w: l.w, h: l.h })) };
+      o.scenes[k] = { w: s.w, h: s.h, s: 2, base: put('b_' + k, s.base), live: s.live ? s.live.at : undefined, layers: s.layers.map(l => ({ m: l.m, p: put('v_' + l.id, l.cv), x: l.x, y: l.y, w: l.w, h: l.h })) };
     });
     return o;
   });

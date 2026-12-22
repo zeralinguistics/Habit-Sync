@@ -1206,11 +1206,11 @@ const pin = (iso) => {
   /* ---------- home-screen widgets: the app draws a short loop of pictures per widget and mood and hands them to Android ---------- */
   if (part(4)) {
     const wp = await mk(() => {
-      window.__w = { updates: [], pending: 500, have: [] };
+      window.__w = { updates: [], pending: 500, have: [], steps: 'ask' };
       window.Capacitor = { isNativePlatform: () => true, Plugins: { HabitWidget: {
-        sizes: async () => ({ density: 2.5, budget: 8e6, have: window.__w.have.slice(), widgets: [{ id: 11, kind: 'streak', w: 158, h: 158 }, { id: 12, kind: 'week', w: 320, h: 78 }, { id: 13, kind: 'today', w: 320, h: 158 }, { id: 14, kind: 'ahead', w: 320, h: 158 }] }),
+        sizes: async () => ({ density: 2.5, budget: 8e6, have: window.__w.have.slice(), widgets: [{ id: 11, kind: 'streak', w: 158, h: 158 }, { id: 12, kind: 'week', w: 320, h: 78 }, { id: 13, kind: 'today', w: 320, h: 158 }, { id: 14, kind: 'ahead', w: 320, h: 158 }, { id: 15, kind: 'steps', w: 320, h: 78 }], steps: window.__w.steps }),
         update: async o => { window.__w.updates.push(o); (o.images || []).forEach(i => { if (window.__w.have.indexOf(i.name) < 0) window.__w.have.push(i.name); }); },
-        consume: async () => { const p = window.__w.pending; window.__w.pending = 0; return { water: p }; } } } };
+        consume: async () => { const p = window.__w.pending; window.__w.pending = 0; return { water: p }; }, allowSteps: async () => { window.__w.steps = 'on'; return { steps: 'on' }; } } } };
       localStorage.setItem('habitsync.proto.v4', JSON.stringify({ v: 5, cfg: { name: 'X' }, welcomed: true, aura: 5 }));
     });
     await wp.goto(url); await wp.waitForFunction(() => window.__w.updates.some(u => u.commit), null, { timeout: 20000 }).catch(() => {});
@@ -1220,13 +1220,18 @@ const pin = (iso) => {
       const pics = {}; for (const i of imgs) pics[i.name] = await dim(i);
       const sc = (head.scenes || []).map(s => ({ id: s.id, mood: s.mood, o: JSON.parse(s.json) }));
       return { n: ups.length, day: head.day, ds: head.dayStart, moods: head.moods, mood: head.mood, tl: (() => { try { return JSON.parse(head.timeline); } catch (e) { return null; } })(), pics, sc,
-        water: HS.E.day().water, pending: window.__w.pending, perCall: Math.max(...first.map(u => (u.images || []).length)), motions: Object.keys(HS.widgetArt.MOTION), badName: imgs.filter(i => !/^[a-z0-9_.]{1,80}$/.test(i.name)).map(i => i.name) };
+        water: HS.E.day().water, pending: window.__w.pending, steps: JSON.parse(head.steps || '{}'), perCall: Math.max(...first.map(u => (u.images || []).length)), motions: Object.keys(HS.widgetArt.MOTION), badName: imgs.filter(i => !/^[a-z0-9_.]{1,80}$/.test(i.name)).map(i => i.name) };
     });
     ok(W.n >= 1 && W.day === '2026-10-05' && W.ds === 3, 'the app sends the day and a commit that applies the pictures (' + W.n + ' calls)');
-    ok(JSON.stringify([...new Set(W.sc.map(s => s.id))]) === '[11,12,13,14]' && W.sc.length === 4 * W.moods.length, 'there is a scene for each of the four widgets and each mood still to come (' + W.sc.length + ')');
+    ok(JSON.stringify([...new Set(W.sc.map(s => s.id))]) === '[11,12,13,14,15]' && W.sc.length === 5 * W.moods.length, 'there is a scene for each of the five widgets and each mood still to come (' + W.sc.length + ')');
     ok(W.sc.every(s => W.pics[s.o.base] && s.o.layers.length >= 1 && s.o.layers.every(l => W.pics[l.p] && W.motions.includes(l.m))), 'every scene has its still picture, and every layer a picture and a motion Android knows');
     ok(W.sc.every(s => s.o.layers.every(l => l.x >= 0 && l.y >= 0 && l.x + l.w <= s.o.w + .1 && l.y + l.h <= s.o.h + .1)), 'every layer lies inside its widget');
     ok(W.sc.every(s => { const b = W.pics[s.o.base]; return Math.abs(b[0] - s.o.w * s.o.s) <= 1 && Math.abs(b[1] - s.o.h * s.o.s) <= 1 && s.o.s >= 2.4; }), 'the still pictures are as sharp as the screen');
+    ok(W.sc.every(s => !!s.o.live === (s.id === 15)) && W.steps.goal > 0 && Object.keys(W.steps.days).length === 7 && '2026-10-05' in W.steps.days, 'the steps widget gets places for its numbers, the goal and seven days, so Android can count on by itself ' + JSON.stringify(W.steps));
+    const offer = await wp.evaluate(() => { const b = document.querySelector('#undoBar'); return b && b.classList.contains('on') ? b.textContent : ''; });
+    ok(/steps live/.test(offer) && /Allow/.test(offer), 'with the steps widget out, the app asks once to count live (' + offer + ')');
+    await wp.click('#undoBar button'); await wp.waitForTimeout(400);
+    ok(await wp.evaluate(() => HS.widget.steps === 'on' && HS.E.S().stepsAsked === true), 'Allow turns it on, and it is not asked again');
     ok(!W.badName.length, 'picture names are safe file names ' + W.badName.join());
     ok(Array.isArray(W.moods) && W.moods.includes(W.mood) && Array.isArray(W.tl) && W.tl.length >= 1 && W.tl[0].mood === W.mood && W.tl.every(x => x.at > 0), 'the mood timeline says which scene to show and when it changes ' + JSON.stringify(W.tl));
     ok(W.perCall <= 6, 'pictures travel in small chunks, not one huge message (' + W.perCall + ' at most)');
@@ -1251,7 +1256,7 @@ const pin = (iso) => {
       await document.fonts.ready;
       const A = HS.widgetArt, B = HS.brand, E = HS.E, out = { errs: [], drawn: 0, empty: 0, moods: E.MOOD_ORDER.length, same: 0, moving: false, marks: new Set(), markEmpty: 0, sizeOk: true };
       const px = cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let a = 0, sum = 0; for (let i = 3; i < d.length; i += 4 * 7) { a += d[i] > 200 ? 1 : 0; sum += d[i - 1]; } return { opaque: a, sum: sum }; };
-      const dims = { streak: [158, 158], week: [320, 78], today: [320, 158], ahead: [320, 158] };
+      const dims = { streak: [158, 158], week: [320, 78], steps: [320, 78], today: [320, 158], ahead: [320, 158] };
       for (const k of A.KINDS) for (const m of E.MOOD_ORDER) {
         const d = A.sample(m); d.lit = m === 'lit'; let prev = null;
         try {
@@ -1270,7 +1275,7 @@ const pin = (iso) => {
       const sv = HS.E.migrate({ v: 5, cfg: { nudgeSound: 'bogus' } }); out.sound = sv.cfg.nudgeSound; out.sound2 = HS.E.migrate({ v: 5, cfg: { nudgeSound: 'taiko' } }).cfg.nudgeSound; out.sound3 = HS.E.blank().cfg.nudgeSound;
       return out;
     });
-    ok(R.errs.length === 0 && R.drawn === 4 * R.moods * 5, 'every widget draws in every mood and at every moment without an error (' + R.drawn + ' pictures) ' + JSON.stringify(R.errs.slice(0, 2)));
+    ok(R.errs.length === 0 && R.drawn === 5 * R.moods * 5, 'every widget draws in every mood and at every moment without an error (' + R.drawn + ' pictures) ' + JSON.stringify(R.errs.slice(0, 2)));
     ok(R.empty === 0 && R.sizeOk && R.blank, 'no picture is empty, each has its widget\'s size, and the empty one a new widget shows is drawn');
     ok(R.moving, 'the layers move');
     ok(R.markN === 8 && R.markEmpty === 0 && R.loaded, 'the mark is drawn from the 3D sprites in eight different moods');

@@ -96,9 +96,10 @@ const SECS={
         <button class="rmt" data-a="iconSheet"><span>Icon</span><b>${esc(E.MOOD_INFO[E.mood().key].name)}</b></button></div>`:''}`}},
   widgets:{t:'Home-screen widgets',html:()=>{const W=HS.widget,nat=W&&W.available();
     /* your own widgets, moving as they do on the home screen (played once the sheet is open) */
-    setTimeout(()=>document.querySelectorAll('canvas[data-wg]').forEach(el=>{try{const A=HS.widgetArt,k=el.dataset.wg,d=W.data();d.preview=true;A.play(el,A.scene(k,k==='streak'?158:320,k==='week'?78:158,2,d,d.mood))}catch(e){}}),30);
-    return `<div class="wshow">${['streak','today','ahead','week'].map(k=>`<canvas class="wshow-${k}" data-wg="${k}" aria-label="${{streak:'Streak',today:'Today',ahead:'Look ahead',week:'Streak week'}[k]} widget"></canvas>`).join('')}</div>
-      ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag <b>Streak</b>, <b>Streak week</b>, <b>Today</b> or <b>Look ahead</b> onto the screen.</li></ol>
+    setTimeout(()=>document.querySelectorAll('canvas[data-wg]').forEach(el=>{try{const A=HS.widgetArt,k=el.dataset.wg,d=W.data();d.preview=true;A.play(el,A.scene(k,k==='streak'?158:320,k==='week'||k==='steps'?78:158,2,d,d.mood))}catch(e){}}),30);
+    return `<div class="wshow">${['streak','today','ahead','steps','week'].map(k=>`<canvas class="wshow-${k}" data-wg="${k}" aria-label="${{streak:'Streak',today:'Today',ahead:'Look ahead',steps:'Steps',week:'Streak week'}[k]} widget"></canvas>`).join('')}</div>
+      ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag the one you like onto the screen.</li></ol>
+        ${W.steps?`<label class="fr"><span>Live steps</span>${seg('stepsLive',[[1,'On'],[0,'Off']],W.steps==='on'?1:0)}</label>`:''}
         <div class="stack2"><button class="btn" data-a="widgetPush">Refresh the widgets now</button></div>`:'<div class="small">Widgets work in the Android app.</div>'}`}},
   menu:{t:'Mess menu',html:()=>{const di=E.di(),d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);
     return `<div class="mm-days" role="group" aria-label="Day">${DAYN.map((n,i)=>`<button data-a="menuday:${i}" class="${i===di?'today':''}" aria-pressed="${d===i}">${n.slice(0,3)}</button>`).join('')}</div>
@@ -118,6 +119,17 @@ A.healthOpen2=function(){U.healthSheet()};
 A.sgoalset=function(v){E.keepClaims(()=>{E.cfg().sparkGoal=+v});F.play('pick');refreshSet()};
 A.backupset=function(v){E.cfg().backup=v;E.save();F.play('pick');refreshSet()};
 A.backupLabel=function(){U.customSheet({name:'Yogabar protein powder',g:33,asBackup:true})};
+/* the phone counts by itself, for the widget and for the app: Android asks for that once */
+A.stepsLive=async function(v){
+  const on=v!=='0',r=await HS.widget.allowSteps(on);
+  if($('.wshow'))refreshSet();
+  U.sys(r==='on'?'Your steps are live.':on?'Not allowed yet. Steps update when you open the app.':'Live steps are off.',r==='on'?'good':'');
+};
+/* asked once, on the first visit after the widget was put on the home screen */
+U.stepsOffer=function(){
+  const S=E.S();if(S.stepsAsked||U.sh||U.scene)return;
+  S.stepsAsked=true;E.save();U.undoToast('Count my steps live, also when the app is closed',()=>A.stepsLive(),'Allow');
+};
 A.widgetPush=async function(){const ok=await HS.widget.push(true);U.sys(ok?'Widgets refreshed.':'Could not reach the widgets. Add one to your home screen first.',ok?'good':'');};
 
 U.views.forge=function(){

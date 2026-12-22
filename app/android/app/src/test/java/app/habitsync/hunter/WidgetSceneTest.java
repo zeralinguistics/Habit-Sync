@@ -51,7 +51,7 @@ public class WidgetSceneTest {
     @Implements(ViewAnimator.class)
     public static class RealAnimator extends ShadowViewGroup {}
 
-    static final String[] KINDS = {"streak", "week", "today", "ahead"};
+    static final String[] KINDS = {"streak", "week", "today", "ahead", "steps"};
     static final int FRAME = 16;
     Context ctx;
     JSONObject set;
@@ -64,7 +64,16 @@ public class WidgetSceneTest {
         for (int i = 0; i < KINDS.length; i++) WidgetData.write(WidgetData.sceneFile(ctx, i + 1, "lit"), set.getJSONObject("scenes").getJSONObject(KINDS[i]).toString().getBytes("UTF-8"));
         JSONArray pics = set.getJSONArray("pictures");
         for (int i = 0; i < pics.length(); i++) WidgetData.write(WidgetData.picFile(ctx, pics.getString(i)), bytes(pics.getString(i) + ".img"));
-        WidgetData.sp(ctx).edit().putString("day", WidgetData.todayKey(3)).putInt("dayStart", 3).putString("mood", "lit").putString("timeline", "[]").commit();
+        WidgetData.sp(ctx).edit().putString("day", WidgetData.todayKey(3)).putInt("dayStart", 3).putString("mood", "lit").putString("timeline", "[]")
+            .putString(StepsLive.APP, week(6432)).putInt(StepsLive.GOAL, 9000).commit();
+    }
+
+    /** Seven made-up days, today last. */
+    String week(int today) throws Exception {
+        int[] n = {8200, 11240, 5100, 7450, 9800, 10350, today};
+        JSONObject o = new JSONObject();
+        for (int i = 0; i < 7; i++) o.put(StepsLive.key(ctx, 6 - i), n[i]);
+        return o.toString();
     }
 
     @After
@@ -190,6 +199,75 @@ public class WidgetSceneTest {
         save(w, "stale-today", 0);
     }
 
+    /** The steps go up while the app is closed: the larger number wins, the ring and the bar follow, and a new day needs no visit to the app. */
+    @Test
+    public void stepsCountOnWithoutTheApp() throws Exception {
+        assertNotNull(ctx.getResources().getFont(R.font.hs_num));
+        String today = StepsLive.key(ctx, 0);
+        assertEquals(WidgetData.todayKey(3), today);
+        assertEquals(6432, StepsLive.steps(ctx, 0));
+        JSONObject sc = set.getJSONObject("scenes").getJSONObject("steps");
+        Bitmap a = StepsLive.draw(ctx, sc);
+        assertNotNull(a);
+        assertEquals(sc.getDouble("w") * sc.getDouble("s"), a.getWidth(), 1);
+        StepsLive.reach(ctx, today, 700, 6000);
+        assertTrue("a smaller reading changes nothing", a.sameAs(StepsLive.draw(ctx, sc)));
+        StepsLive.reach(ctx, today, 720, 8790);
+        assertEquals(8790, StepsLive.steps(ctx, 0));
+        assertTrue("a larger one does", !a.sameAs(StepsLive.draw(ctx, sc)));
+        View w = show(4);
+        assertNotNull(((ImageView) w.findViewById(R.id.w_live)).getDrawable());
+        assertEquals("the numbers lie exactly on the picture", w.findViewById(R.id.w_base).getWidth(), w.findViewById(R.id.w_live).getWidth(), 2);
+        save(w, "steps-later", 1000);
+        WidgetData.sp(ctx).edit().putString("day", "2020-01-01").commit();
+        assertEquals("a day read here is not yesterday's", View.GONE, show(4).findViewById(R.id.w_stale).getVisibility());
+        WidgetData.sp(ctx).edit().remove(StepsLive.RAW).commit();
+        assertEquals(View.VISIBLE, show(4).findViewById(R.id.w_stale).getVisibility());
+        StepsLive.fromApp(ctx, "{broken");
+        assertEquals("damaged numbers leave the last good ones", 6432, StepsLive.steps(ctx, 0));
+        assertTrue("nothing counts before it was allowed", !"on".equals(StepsLive.state(ctx)));
+        boolean[] done = {false};
+        StepsLive.refresh(ctx, () -> done[0] = true);
+        assertTrue("and Android is not kept waiting", done[0]);
+    }
+
+    /** The phone's own counter: only new steps count, a restart loses none, a late walk belongs to the day before, and nothing is counted twice. */
+    @Test
+    public void thePhoneCountsByItself() throws Exception {
+        android.content.SharedPreferences p = WidgetData.sp(ctx);
+        p.edit().putString(StepsLive.APP, "{}").commit();
+        java.util.Calendar noon = StepsLive.day(ctx, 0);
+        noon.set(java.util.Calendar.HOUR_OF_DAY, 12);
+        long t = noon.getTimeInMillis(), boot = t - 86400000L * 3;
+        String today = StepsLive.key(ctx, 0);
+        assertTrue("the first report only says where the counter stands", !StepsLive.count(ctx, 50000, t, boot));
+        assertTrue(StepsLive.count(ctx, 50120, t + 60000, boot));
+        assertEquals(120, StepsLive.steps(ctx, 0));
+        StepsLive.reach(ctx, today, 720, 3000);
+        assertEquals("the watch knows more", 3000, StepsLive.steps(ctx, 0));
+        StepsLive.count(ctx, 50170, t + 120000, boot);
+        assertEquals("and the phone goes on from there", 3050, StepsLive.steps(ctx, 0));
+        StepsLive.reach(ctx, today, 722, 3090);
+        StepsLive.count(ctx, 50180, t + 150000, boot);
+        assertEquals("steps the watch already reported are not added again", 3090, StepsLive.steps(ctx, 0));
+        StepsLive.count(ctx, 30, t + 600000, t + 500000);
+        assertEquals("after a restart the counter begins at nought (30 steps, less the half minute the watch had counted)", 3118, StepsLive.steps(ctx, 0));
+        // one in the morning of today's date: those steps are yesterday's
+        java.util.Calendar one = StepsLive.day(ctx, 0);
+        one.set(java.util.Calendar.HOUR_OF_DAY, 1);
+        p.edit().putString(StepsLive.RAW, "{}").putLong("sensorCount", 1000).putLong("sensorAt", one.getTimeInMillis() - 60000).putLong("sensorBoot", boot).putLong("stepsUntil", 0).commit();
+        StepsLive.reach(ctx, StepsLive.key(ctx, 1), -1, 9000);
+        StepsLive.count(ctx, 1400, one.getTimeInMillis(), boot);
+        assertEquals(9400, StepsLive.steps(ctx, 1));
+        assertEquals(0, StepsLive.steps(ctx, 0));
+        StepsLive.count(ctx, 1500, one.getTimeInMillis() + 100 * 60000L, boot);
+        assertEquals("twenty to three is the new day", 100, StepsLive.steps(ctx, 0));
+        StepsLive.fromApp(ctx, new JSONObject().put("days", new JSONObject()).put("cut", new JSONObject().put(today, 170)).put("night", new JSONObject()).toString());
+        assertEquals("unless the sleep log says the night began later", 9500, StepsLive.steps(ctx, 1));
+        assertEquals(0, StepsLive.steps(ctx, 0));
+        assertTrue("a week of silence is not one day's walk", !StepsLive.count(ctx, 40000, one.getTimeInMillis() + 86400000L * 7, boot));
+    }
+
     @Test
     public void aWidgetWithNoSceneShowsTheEmptyPicture() {
         RemoteViews v = WidgetData.build(ctx, 99, "today");
@@ -202,7 +280,7 @@ public class WidgetSceneTest {
     public void unusedPicturesAreRemovedAndUsedOnesStay() throws Exception {
         WidgetData.write(WidgetData.picFile(ctx, "b_old"), new byte[] {1});
         WidgetData.write(new File(ctx.getFilesDir(), "widget_3_lit_0.img"), new byte[] {1});
-        WidgetData.prune(ctx, new JSONArray("[\"lit\"]"), new int[] {1, 2, 3, 4});
+        WidgetData.prune(ctx, new JSONArray("[\"lit\"]"), new int[] {1, 2, 3, 4, 5});
         assertEquals(set.getJSONArray("pictures").length(), WidgetData.pictures(ctx).size());
         assertTrue(!new File(ctx.getFilesDir(), "widget_3_lit_0.img").exists());
         WidgetData.prune(ctx, new JSONArray("[\"lit\"]"), new int[] {4});

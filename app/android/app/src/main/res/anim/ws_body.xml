@@ -4,30 +4,30 @@
     android:shareInterpolator="false">
     <scale
         android:fromXScale="1.0"
-        android:toXScale="0.992"
+        android:toXScale="0.988"
         android:fromYScale="1.0"
-        android:toYScale="1.02"
+        android:toYScale="1.03"
         android:pivotX="50%"
         android:pivotY="88%"
-        android:duration="5200"
+        android:duration="4400"
         android:interpolator="@anim/ws_i_wave2"
         android:repeatCount="infinite"
         android:repeatMode="restart" />
     <rotate
         android:fromDegrees="0"
-        android:toDegrees="1.3"
+        android:toDegrees="1.9"
         android:pivotX="50%"
         android:pivotY="88%"
-        android:duration="5200"
+        android:duration="4400"
         android:interpolator="@anim/ws_i_wave"
         android:repeatCount="infinite"
         android:repeatMode="restart" />
     <translate
         android:fromXDelta="0%"
-        android:toXDelta="0.9%"
+        android:toXDelta="1.3%"
         android:fromYDelta="0%"
         android:toYDelta="0%"
-        android:duration="5200"
+        android:duration="4400"
         android:interpolator="@anim/ws_i_wave"
         android:repeatCount="infinite"
         android:repeatMode="restart" />
