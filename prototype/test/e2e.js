@@ -18,11 +18,13 @@ const pin = (iso) => {
   class Fake extends Real { constructor(...a) { if (a.length === 0) super(Real.now() + off); else super(...a); } static now() { return Real.now() + off; } }
   window.Date = Fake;
 };
+/* the quote opens by itself once a day; the checks that are not about it start without it (window.keepQuote lets it come) */
+const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (window.HS && HS.ui && !window.keepQuote) HS.ui.quoteMorning = () => false; });
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--allow-file-access-from-files'] });
   const mk = async (init, iso) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-    await ctx.addInitScript(pin, iso || '2026-10-05T12:30:00');
+    await ctx.addInitScript(pin, iso || '2026-10-05T12:30:00'); await ctx.addInitScript(noQuote);
     if (init) await ctx.addInitScript(init);
     const pg = await ctx.newPage();
     pg.setDefaultTimeout(4000);
@@ -68,7 +70,7 @@ const pin = (iso) => {
   await pg.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await pg.waitForTimeout(1200);
   await pg.screenshot({ path: out + 'a1-home.png' });
   ok(await pg.evaluate(() => /LOG LUNCH/i.test(document.querySelector('.td-go').textContent)), 'next move at 12:30 is "Log lunch": ' + await pg.evaluate(() => document.querySelector('.td-go').textContent));
-  ok(await pg.evaluate(() => !!document.querySelector('.td-hero svg') && !!document.querySelector('#bubble') && !!document.querySelector('.td-top #skCard') && document.querySelectorAll('.td-dial').length === 3), 'the shadow hunter, the three rings, the speech line and the streak chip are drawn');
+  ok(await pg.evaluate(() => !!document.querySelector('.td-hero .kn canvas') && !!document.querySelector('#bubble') && !!document.querySelector('.td-top #skCard') && document.querySelectorAll('.td-dial').length === 3), 'the shadow hunter, the three rings, the speech line and the streak chip are drawn');
   await pg.click('.dk-plus'); await pg.waitForTimeout(600); ok(await pg.evaluate(() => document.querySelectorAll('#ad .ad-t').length === 6 && document.body.classList.contains('adding')), 'the plus in the dock opens six things to add');
   await pg.click('#ad_water'); await pg.waitForTimeout(200); await pg.click('#ad_water'); await pg.waitForTimeout(400);
   ok((await S(pg)).days[TODAY].water === 500, 'water: two taps add 500 ml');
@@ -803,7 +805,7 @@ const pin = (iso) => {
 
   if (part(4)) {
     const dst = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
-    await dst.addInitScript(pin, '2026-03-08T12:20:00');
+    await dst.addInitScript(pin, '2026-03-08T12:20:00'); await dst.addInitScript(noQuote);
     const dp = await dst.newPage(); dp.errs = [];
     dp.on('pageerror', e => dp.errs.push('PAGEERR ' + e.message));
     await dp.goto(url); await dp.waitForTimeout(700);
@@ -975,7 +977,7 @@ const pin = (iso) => {
   }
   if (part(2)) {
     const rm = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-    await rm.addInitScript(pin, '2026-10-05T12:30:00');
+    await rm.addInitScript(pin, '2026-10-05T12:30:00'); await rm.addInitScript(noQuote);
     const rp2 = await rm.newPage(); rp2.errs = [];
     rp2.on('pageerror', e => rp2.errs.push('PAGEERR ' + e.message));
     await rp2.goto(url); await rp2.waitForTimeout(700);
@@ -1473,12 +1475,12 @@ const pin = (iso) => {
     const H = await hm.evaluate(() => {
       const q = s => document.querySelector(s), r = el => el.getBoundingClientRect();
       const day = q('.td-day');
-      return { bar: !!q('.td-top'), chipH: r(q('#skCard')).height, scene: !!q('#screen .scene'), card: !!q('#screen .skw'), goTop: r(q('.td-go')).bottom, hunter: !!q('.td-hero svg'), rings: document.querySelectorAll('.td-dial').length, fit: document.querySelector('#screen').scrollHeight <= document.querySelector('#screen').clientHeight + 1,
-        taps: document.querySelectorAll('#screen button').length, seg: day.querySelectorAll('span i').length, dayH: r(day).height, zeros: /\b0 (kcal|g|L)\b/.test(q('#screen').textContent),
+      return { bar: !!q('.td-top'), chipH: r(q('#skCard')).height, scene: !!q('#screen .scene'), card: !!q('#screen .skw'), goTop: r(q('.td-go')).bottom, hunter: !!q('.td-hero .kn canvas'), rings: document.querySelectorAll('.td-dial').length, fit: document.querySelector('#screen').scrollHeight <= document.querySelector('#screen').clientHeight + 1,
+        taps: document.querySelectorAll('#screen button').length, quote: !!q('.td-hero .hn-q[data-a="quote"] q'), seg: day.querySelectorAll('span i').length, dayH: r(day).height, zeros: /\b0 (kcal|g|L)\b/.test(q('#screen').textContent),
         old: !!q('#taskCard') || !!q('.clearbar') || !!q('.bonusbox') || !!q('[data-a="goalsOpen"]'), over: document.documentElement.scrollWidth <= window.innerWidth };
     });
     ok(H.bar && !H.scene && !H.card && H.chipH <= 44 && H.goTop < 844 && H.hunter && H.rings === 3 && H.fit, 'Home opens with a slim top bar, a small streak chip, the hunter between three dials and the big button on one screen, no scrolling (button ends at ' + Math.round(H.goTop) + ' px, chip ' + Math.round(H.chipH) + ' px)');
-    ok(H.taps <= 10 && H.seg === 6 && H.dayH >= 40 && !H.zeros && H.over && !H.old, 'calm: at most ten things to tap, one line for the six of the day, no empty numbers, no task list and nothing wider than the screen ' + JSON.stringify(H));
+    ok(H.taps <= 10 && H.quote && H.seg === 6 && H.dayH >= 40 && !H.zeros && H.over && !H.old, 'calm: at most ten things to tap and the words of the day under the hunter, one line for the six of the day, no empty numbers, no task list and nothing wider than the screen ' + JSON.stringify(H));
     ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; HS.ui.act.plus(); document.querySelector('#ad_water').click(); const r = (HS.E.day().water || 0) === w0 + 250 && document.querySelector('#undoBar').classList.contains('on'); HS.ui.act.close(); return r; }), 'the water tile adds 250 ml and offers Undo');
     await hm.waitForTimeout(400); ok(await hm.evaluate(() => { const w0 = HS.E.day().water || 0; document.querySelector('.td-w').click(); return (HS.E.day().water || 0) === w0 + 250; }), 'one tap on Today adds water');
     /* nothing may cost the phone work while nobody touches it: no endless loop, and only whole pictures move (never a part inside a drawing) */
@@ -1488,6 +1490,13 @@ const pin = (iso) => {
       ok(idle.n <= 2 && !idle.bad.length, 'at rest the ' + t + ' screen costs nothing ' + JSON.stringify(idle));
     }
     await hm.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await hm.waitForTimeout(400);
+    /* the 3D hunter: eleven views that only fade, so he turns; always one that is solid, so he never turns glassy */
+    await hm.waitForFunction(() => document.querySelectorAll('.td-hero .kn.go .kv canvas').length === 11, null, { timeout: 25000 }).catch(() => {});
+    const KN = await hm.evaluate(() => { const K = HS.knight; let low = 9, jump = 0, last = null; for (let p = 0; p <= 10; p += .05) { const w = Array.from({ length: 11 }, (x, j) => K.weight(j, p)); low = Math.min(low, Math.max(...w)); if (last) jump = Math.max(jump, ...w.map((v, j) => Math.abs(v - last[j]))); last = w; }
+      const cv = [...document.querySelectorAll('.td-hero .kv canvas')], lit = cv.every(c => { const d = c.getContext('2d').getImageData(c.width / 2 - 60, c.height * .3, 120, 40).data; let a = 0; for (let i = 3; i < d.length; i += 4) a += d[i]; return a / (d.length / 4) > 200; });
+      const same = document.querySelector('.td-hero .kn'); HS.ui.render(); return { n: cv.length, lit, low, jump, stays: same === document.querySelector('.td-hero .kn'), run: document.getAnimations().filter(a => /^kv\d/.test(a.animationName)).length }; });
+    ok(KN.n === 11 && KN.lit && KN.low === 1 && KN.jump < .11 && KN.stays && KN.run === 11, 'the 3D hunter stands on Today and turns through eleven views, always solid ' + JSON.stringify(KN));
+    ok(await hm.evaluate(async () => { const S = HS.E.S(); document.querySelector('.td-hero .hn-q').click(); await new Promise(r => setTimeout(r, 500)); const a = !!document.querySelector('#qt'); history.back(); await new Promise(r => setTimeout(r, 700)); return a && !document.querySelector('#qt') && HS.ui.tab === 'home'; }), 'the words under him open the quote scene, Back returns to Today');
     /* every window, read for caveats: the app stays plain */
     const BAD = /estimate|draft|not medical|medical advice|diagnos|accura|tentative|approximate|ask your doctor|IFCT|REPORT\.md|not a prescription|where the numbers|physio confirmed/i;
     const texts = await hm.evaluate(async () => {
@@ -1842,7 +1851,7 @@ const pin = (iso) => {
     }
     await w.setViewportSize({ width: 360, height: 640 }); await w.waitForTimeout(250);
     await w.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(); }); await w.waitForTimeout(300);
-    const T = await w.evaluate(() => ({ dials: [...document.querySelectorAll('.td-dial')].map(x => x.dataset.a), rec: document.querySelector('[data-a="dial:rec"] .td-dn b').textContent, recSub: document.querySelector('[data-a="dial:rec"]').getAttribute('aria-label'), hero: !!document.querySelector('.td-hero svg'), say: document.querySelector('.td-say').textContent, dots: [...document.querySelectorAll('.dock .dot,.dkd')].length }));
+    const T = await w.evaluate(() => ({ dials: [...document.querySelectorAll('.td-dial')].map(x => x.dataset.a), rec: document.querySelector('[data-a="dial:rec"] .td-dn b').textContent, recSub: document.querySelector('[data-a="dial:rec"]').getAttribute('aria-label'), hero: !!document.querySelector('.td-hero .kn canvas'), say: document.querySelector('.td-say').textContent, dots: [...document.querySelectorAll('.dock .dot,.dkd')].length }));
     ok(JSON.stringify(T.dials) === '["dial:rec","dial:str","dial:sleep"]' && T.hero, 'Today shows Recovery, Strain and Sleep dials and the same hunter as the Hunter tab');
     ok(T.rec === '–' && /sleep/i.test(T.recSub), 'without any sleep logged Recovery is not guessed: it says it needs your sleep (' + T.rec + ', "' + T.recSub + '")');
     ok(T.say.length > 12 && T.say.length < 90, 'Today says one sentence (' + T.say + ')');

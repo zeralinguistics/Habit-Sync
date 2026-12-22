@@ -88,6 +88,6 @@ E.quoteToday=function(){
   const x=E.quoteNext();Q.dk=E.dkey();Q.id=x.id;E.persist();return x;
 };
 E.quoteFav=function(id){const f=E.S().quote.fav,i=f.indexOf(id);if(i<0)f.push(id);else f.splice(i,1);E.save();return i<0};
-/* once a day, before noon, from the second day on */
-E.quoteDue=function(){const S=E.S(),m=E.nowMin();return S.quote.on&&S.quote.day!==E.dkey()&&m>=240&&m<720&&S.start<E.dkey()&&Object.keys(S.days).length>=2};
+/* once a day, the first time the app is opened (from 4 am, not late at night), from the second day on */
+E.quoteDue=function(){const S=E.S(),m=E.nowMin();return S.quote.on&&S.quote.day!==E.dkey()&&m>=240&&m<1320&&S.start<E.dkey()&&Object.keys(S.days).length>=2};
 })();

@@ -86,3 +86,45 @@
 .qt-b button{display:grid;place-items:center;min-width:54px;height:54px;border:0;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font:700 16px var(--body);transition:transform .25s var(--live,ease-out)}.qt-b .qt-n{min-width:132px;background:var(--glow);color:#07101f}
 .qt-b button.press,.qt-b button:active{transform:scale(.92)}.qt-b svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.qt-b [aria-pressed="true"]{color:#ff7a9c}.qt-b [aria-pressed="true"] svg{fill:currentColor}
 @media (max-height:620px){.qt-b{bottom:10px}.qt-b button{height:48px;min-width:48px}.qt-w{gap:8px}}
+
+/* ======================== the air of the widgets, inside the app ======================== */
+/* every part is one picture, painted once, that is only shifted, scaled or faded; none of it lies over words */
+.fog{position:fixed;z-index:0;left:-30vw;top:16vh;width:110vw;height:44vh;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--glr),.17),rgba(var(--glr),.07) 50%,transparent);animation:fog1 15s ease-in-out infinite alternate;will-change:transform,opacity}
+.fog.f2{left:22vw;top:46vh;background:radial-gradient(closest-side,rgba(var(--acr),.2),rgba(var(--acr),.08) 50%,transparent);animation:fog2 19s ease-in-out infinite alternate}
+@keyframes fog1{from{transform:none;opacity:.6}to{transform:translate(46vw,5vh) scale(1.16);opacity:1}}
+@keyframes fog2{from{transform:none;opacity:1}to{transform:translate(-44vw,-6vh) scale(1.12);opacity:.65}}
+.avl .lw,.avl .lring,.avl .lsp{position:absolute;pointer-events:none;opacity:0;will-change:transform,opacity}
+.avl .lw{--s:linear-gradient(90deg,rgba(var(--glr),.95),rgba(var(--glr),.45) 14%,transparent);left:-42%;right:-42%;top:8%;bottom:10%;background:var(--s) 62% 4%/22% 2px no-repeat,var(--s) 6% 27%/18% 1.5px no-repeat,var(--s) 92% 46%/26% 2px no-repeat,var(--s) 22% 69%/20% 1.5px no-repeat,var(--s) 78% 92%/24% 2px no-repeat;animation:lwind 2.6s linear infinite}
+.avl .w2{background:var(--s) 14% 12%/24% 1.5px no-repeat,var(--s) 88% 24%/16% 2px no-repeat,var(--s) 2% 52%/20% 2px no-repeat,var(--s) 70% 74%/28% 1.5px no-repeat;animation-duration:3.9s;animation-delay:-1.7s}
+@keyframes lwind{0%{transform:translateX(17%);opacity:0}35%,62%{opacity:.85}100%{transform:translateX(-19%);opacity:0}}
+.avl .lring{left:-12%;right:-12%;top:50%;aspect-ratio:1;margin-top:-62%;border-radius:50%;background:radial-gradient(closest-side,transparent 82%,rgba(var(--glr),.16) 90%,rgba(var(--glr),.75) 96.5%,transparent 99%);animation:lring 3.4s cubic-bezier(.2,.6,.4,1) infinite}
+@keyframes lring{0%{transform:scale(.5);opacity:0}18%{opacity:.8}75%,100%{transform:scale(1.16);opacity:0}}
+.avl .lsp{--d:radial-gradient(circle,#fff,rgba(var(--glr),.9) 35%,transparent 70%);left:-14%;right:-14%;top:34%;bottom:4%;background:var(--d) 8% 88%/5px 5px no-repeat,var(--d) 24% 50%/4px 4px no-repeat,var(--d) 79% 70%/5px 5px no-repeat,var(--d) 94% 34%/4px 4px no-repeat;animation:lspark 3.1s linear infinite}
+.avl .s2{background:var(--d) 2% 58%/4px 4px no-repeat,var(--d) 17% 96%/5px 5px no-repeat,var(--d) 87% 92%/4px 4px no-repeat,var(--d) 72% 28%/3px 3px no-repeat;animation-duration:4.3s;animation-delay:-2s}
+@keyframes lspark{0%{transform:translateY(26%);opacity:0}30%,60%{opacity:1}100%{transform:translateY(-34%);opacity:0}}
+/* the three circles beat one after the other; one without a number stays still */
+.td-dw::before{content:'';position:absolute;inset:-15%;border-radius:50%;background:radial-gradient(closest-side,transparent 52%,color-mix(in srgb,var(--c) 30%,transparent) 74%,transparent);opacity:0;animation:dbeat 3s ease-in-out infinite;will-change:transform,opacity;pointer-events:none}
+.td-dial:nth-child(2) .td-dw::before{animation-delay:.35s}.td-dial:nth-child(3) .td-dw::before{animation-delay:.7s}.td-dial.none .td-dw::before{animation:none}
+.td-dw>*{position:relative}.td-dw .td-dn{position:absolute}
+@keyframes dbeat{0%,62%,100%{transform:scale(.95);opacity:.12}22%{transform:scale(1.05);opacity:1}}
+body.lock .fog,body.lock .avl i,body.lock .td-dw::before{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.fog,.avl i,.td-dw::before{animation:none!important}}
+/* the words of the day under the hunter on Today, where there is room for them */
+.td-hero{flex-direction:column;color:var(--fg)}.td-hero .avl{flex:0 1 auto;min-height:0}.td-hero .hn-q{position:relative;padding-bottom:4px}
+@media (max-height:700px){.td-hero .hn-q{display:none}}
+
+/* ======================== the 3D hunter on Today (knight.js) ======================== */
+.kn .kb{position:absolute;left:50%;bottom:-3%;height:113%;aspect-ratio:520/624;margin-left:-64.7%}
+.kn .kv,.kn .kx,.kn .ky,.kn .kv canvas{position:absolute;inset:0;width:100%;height:100%}
+.kn .kv canvas{opacity:0;will-change:opacity;animation:0s linear infinite;animation-duration:13s}.kn .kv .m{opacity:1}
+.kn.go .kx,.kn.go .ky{animation:0s linear infinite;animation-duration:13s;will-change:transform}
+.kn .kg{position:absolute;left:36%;top:11%;width:28%;aspect-ratio:2.4/1;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--ey,var(--glr)),.75),rgba(var(--ey,var(--glr)),.22) 48%,transparent);opacity:.4;animation:kglow 2.8s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes kglow{from{opacity:.25;transform:scale(.85)}to{opacity:.95;transform:scale(1.12)}}
+.kn .kl{position:absolute;left:45.5%;width:9%;top:43%;height:48%;overflow:hidden}
+.kn .kl u{position:absolute;left:0;right:0;top:0;height:46%;background:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(var(--glr),.55) 45%,transparent);transform:translateY(-110%);animation:kblade 5.2s cubic-bezier(.5,0,.5,1) infinite;will-change:transform,opacity}
+@keyframes kblade{0%,30%{transform:translateY(-110%);opacity:0}38%{opacity:1}70%{opacity:1}82%,100%{transform:translateY(230%);opacity:0}}
+.kn .kf{position:absolute;left:-26%;right:-26%;bottom:-2%;height:88%;opacity:.55;transform-origin:50% 100%;animation:kflame 1.7s ease-in-out infinite alternate;will-change:transform,opacity}
+.kn .f2{animation-duration:1.25s;animation-delay:-.6s;animation-direction:alternate-reverse}.kn.hot .kf{opacity:.8}.kn .kf canvas{width:100%;height:100%;display:block}.kn.m-tired .kf{display:none}
+@keyframes kflame{from{transform:scale(1,.92);opacity:.5}to{transform:scale(1.04,1.1);opacity:.95}}
+body.lock .kn *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.kn *{animation:none!important}}

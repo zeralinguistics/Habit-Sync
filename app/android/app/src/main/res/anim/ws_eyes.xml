@@ -4,9 +4,9 @@
     android:shareInterpolator="false">
     <translate
         android:fromXDelta="0%"
-        android:toXDelta="2.2%"
+        android:toXDelta="0.7%"
         android:fromYDelta="0%"
-        android:toYDelta="0.35%"
+        android:toYDelta="0.2%"
         android:duration="5200"
         android:interpolator="@anim/ws_i_wave"
         android:repeatCount="infinite"
@@ -17,7 +17,7 @@
         android:fromYScale="1.0"
         android:toYScale="0.08"
         android:pivotX="50%"
-        android:pivotY="34%"
+        android:pivotY="25%"
         android:duration="190"
         android:startOffset="3300"
         android:interpolator="@anim/ws_i_hump"

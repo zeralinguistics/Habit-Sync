@@ -75,6 +75,7 @@ function eyes(c,cx,cy,sz,mood,o){
   }
   c.restore();
 }
+B.eyes=eyes;
 /* a few small things drift around the figure, one family per mood */
 /* the square a figure of radius R fills when it is drawn at (cx,cy) by B.draw */
 B.box=function(cx,cy,R){const h=R*1.62,S=(B.loaded?1.32:1.12)*h,by=cy+R*.84;return{x:cx-S/2,y:B.loaded?by-S*H3.base.y:by-S*.95,s:S}};

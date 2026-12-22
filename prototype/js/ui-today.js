@@ -90,15 +90,16 @@ U.views.home=function(){
   /* a skipped day with three pillars lit offers both: take it back, and the chest. They stand in for the sentence. */
   const undoHtml=E.canReopen()?`<span>${esc(line.t)}: ${esc(line.s.toLowerCase())}.</span> <button class="td-undo" data-a="reopen">Take it back</button>`:'';
   const chestHtml=E.chestReady()?`<button class="td-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/></svg><span>${E.chestScore()>=5?'Epic chest ready':'Chest ready'}</span><i>OPEN</i></button>`:'';
-  const say=undoHtml+chestHtml,one=say?null:E.todayLine({quick:true}),fresh_=litWas!=null&&met>litWas?met-1:-1;litWas=met;
+  const say=undoHtml+chestHtml,q=E.quoteToday(),one=say?null:E.todayLine({quick:true}),fresh_=litWas!=null&&met>litWas?met-1:-1;litWas=met;
   U.paint(`<div class="td${fat?' fat':''}">
     <header class="td-top rise" style="--i:0"><button class="td-id" data-a="tab:forge" aria-label="${esc(cfg.name||'Player')}, level ${L.L}. Open settings${wait?'. Something is waiting there':''}"><b>${esc(cfg.name||'PLAYER')}${wait?'<i class="td-dot"></i>':''}</b><small>Level ${L.L}${L.locked||fat?' · locked until you train':''}</small></button>${streakChip()}</header>
     ${dialsHtml(W)}
-    <button class="td-hero rise" style="--i:2" data-a="hunter" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')+(S.newItems.length?1:0)}" aria-label="${S.newItems.length?'New gear. Open your hunter':'Open your hunter'}">${S.newItems.length?'<em class="td-new">New gear</em>':''}${HS.avatar.live(S.equip,{mood:E.mood().key==='sleep'?'tired':'idle'})}</button>
+    <button class="td-hero rise" style="--i:2" data-a="hunter" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')+(S.newItems.length?1:0)+q.id}" aria-label="${S.newItems.length?'New gear. Open your hunter':'Open your hunter'}. ${esc(q.t)} ${esc(q.by)}">${S.newItems.length?'<em class="td-new">New gear</em>':''}${HS.knight.html()}<span class="hn-q" data-a="quote"><q>${esc(q.t)}</q><small>${esc(q.by)}</small></span></button>
     ${say?`<div class="td-say" id="bubble">${say}</div>`:`<button class="td-say" id="bubble" data-a="${esc(one.go)}">${sayHtml(one.t)}</button>`}
     <div class="td-cta rise" style="--i:3"><button class="td-go k-${mv.id}" data-a="move" aria-label="${esc(mv.title)}"><span><b>${esc(cta.l)}</b><small>${esc(cta.r)}</small></span><i>${IC.chev}</i></button><button class="td-w${E.day().waterHit?' ok':''}" data-a="water" aria-label="Add 250 millilitres of water. ${fmt(E.day().water||0)} of ${fmt(cfg.water)} today"><u style="transform:scaleY(${Math.min(1,(E.day().water||0)/cfg.water).toFixed(3)})"></u>${IC.drop}</button></div>
     <button class="td-day${met>=goal?' lit':''}" data-a="dayline" aria-label="${met} of 6 done today, ${goal} light the day. Open the day."><b><u data-roll>${met}</u> of 6</b><span>${[0,1,2,3,4,5].map(i=>`<i class="${i<met?'on':''}${i===fresh_?' new':''}${i===goal-1?' g':''}"></i>`).join('')}</span>${IC.chev}</button>
   </div>`);
+  HS.knight.mount();
 };
 /* the arrow is tied to the last word, so it never sits on a line of its own */
 const sayHtml=x=>{const t=String(x).trim(),i=t.lastIndexOf(' ');return '<span>'+esc(t.slice(0,i+1))+'<span class="td-lw">'+esc(t.slice(i+1))+'<i class="td-ch">'+IC.chev+'</i></span></span>'};

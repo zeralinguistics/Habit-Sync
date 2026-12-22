@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..', '..', '..'), out = path.join(root, 'a
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
   const pg = await b.newPage(); await pg.goto('file://' + path.join(root, 'prototype', 'index.html')); await pg.waitForTimeout(600);
   const r = await pg.evaluate(async () => {
-    await document.fonts.load('600 20px "Exo 2"'); await document.fonts.load('700 20px "Rajdhani"'); await document.fonts.ready; await HS.brand.ready;
+    await document.fonts.load('600 20px "Exo 2"'); await document.fonts.load('700 20px "Rajdhani"'); await document.fonts.ready; await HS.brand.ready; await HS.knight.ready;
     const A = HS.widgetArt, dims = { streak: [158, 158], week: [320, 78], today: [320, 158], ahead: [320, 158], steps: [320, 78] }, o = { scenes: {}, pics: {} };
     const put = (n, cv) => { o.pics[n] = cv.toDataURL('image/png').split(',')[1]; return n; };
     Object.keys(dims).forEach(k => {

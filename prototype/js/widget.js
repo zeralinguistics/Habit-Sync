@@ -69,7 +69,7 @@ W.push=async function(force){
     if(!list.length)return true;
     const data=W.data(),pl=W.plan(),key=JSON.stringify([data,list,pl]);
     if(!force&&key===last)return true;
-    if(!fontsReady){try{await document.fonts.load('600 20px "Exo 2"');await document.fonts.load('700 20px "Rajdhani"');await document.fonts.ready;if(HS.brand&&HS.brand.ready)await HS.brand.ready}catch(e){}fontsReady=true}
+    if(!fontsReady){try{await document.fonts.load('600 20px "Exo 2"');await document.fonts.load('700 20px "Rajdhani"');await document.fonts.ready;if(HS.brand&&HS.brand.ready)await HS.brand.ready;if(HS.knight)await HS.knight.ready}catch(e){}fontsReady=true}
     const dpr=Math.min(3,Math.max(1.5,sz.density||2)),cfg=E.cfg(),ver='v'+hash(String(HS.VERSION))+'_',have=new Set(sz.have||[]),r2=x=>Math.round(x*100)/100;
     let chunk=[];const scenes=[];
     const send=async(name,b64)=>{have.add(name);chunk.push({name:name,png:b64});if(chunk.length>=6){const c=chunk;chunk=[];await P().update({images:c})}else await tick()};

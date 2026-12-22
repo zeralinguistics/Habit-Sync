@@ -14,7 +14,7 @@ const res = path.join(root, 'app', 'android', 'app', 'src', 'main', 'res', 'draw
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('file://' + path.join(root, 'prototype', 'index.html'));
   await pg.waitForTimeout(600);
-  await pg.evaluate(async () => { await document.fonts.load('600 20px "Exo 2"'); await document.fonts.load('700 20px "Rajdhani"'); await document.fonts.ready; await HS.brand.ready; });
+  await pg.evaluate(async () => { await document.fonts.load('600 20px "Exo 2"'); await document.fonts.load('700 20px "Rajdhani"'); await document.fonts.ready; await HS.brand.ready; await HS.knight.ready; });
   const out = await pg.evaluate(() => {
     const A = HS.widgetArt, files = {};
     /* dp sizes chosen so the pixel sizes stay the ones the layouts expect (395 x 395, 800 x 380, 800 x 180) */

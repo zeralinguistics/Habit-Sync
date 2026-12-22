@@ -1,6 +1,6 @@
 /* ui-quote.js: the quote scene, since version 0.15. The hunter rises out of the ground, the eyes light, the sword takes the colour of the realm, one cut crosses the
    screen and the words are standing in it. It is a real 3D figure (hero3d.js, 31 views rendered by tools/brand/build-hero3d.js): drag to turn it. A tap cuts in the
-   next quote, the heart keeps one, Share makes a phone-sized picture of it (good as a wallpaper). It opens once each morning, from the hunter's page and from the line
+   next quote, the heart keeps one, Share makes a phone-sized picture of it (good as a wallpaper). It opens once a day by itself (the first time the app is opened), from the hunter's page and from the line
    there. The frame loop runs only while the scene is open and visible; with animations off it is a still picture. Loads after ui-stats.js. */
 (function(){
 'use strict';
@@ -15,12 +15,10 @@ let H=null,loading=null;
 function load(){
   if(H)return Promise.resolve(H);if(loading)return loading;
   loading=new Promise(res=>{
-    const go=()=>{const D=HS.hero3d;if(!D)return res(null);
+    HS.knight.data().then(D=>{if(!D){loading=null;return res(null)}
       const im=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
       Promise.all(D.body.map(im).concat(D.rim.map(im))).then(l=>{const n=D.body.length;if(l.some(x=>!x))return res(null);
-        H={n:n,w:D.w,h:D.h,body:l.slice(0,n),rim:l.slice(n),eyes:D.eyes,blade:D.blade,tint:{}};res(H)})};
-    if(HS.hero3d)return go();
-    const s=document.createElement('script');s.src=document.querySelector('script[src^="js/"]')?'js/hero3d.js':'hero3d.js';s.async=true;s.onload=go;s.onerror=()=>{s.remove();loading=null;res(null)};document.head.appendChild(s);
+        H={n:n,w:D.w,h:D.h,body:l.slice(0,n),rim:l.slice(n),eyes:D.eyes,blade:D.blade,tint:{}};res(H)})});
   });
   return loading;
 }
@@ -177,7 +175,7 @@ A.qtShare=async function(){
   }catch(e){}   /* closing the share sheet lands here too */
   n.sharing=false;
 };
-/* once each morning, when nothing else is open */
+/* once a day, when nothing else is open */
 U.quoteMorning=function(){
   if(N||!E.quoteDue()||U.sh||U.tab!=='home'||document.hidden)return false;
   const o=document.getElementById('ov');if(o&&o.classList.contains('on'))return false;

@@ -108,7 +108,9 @@ A.live=function(equip,o){
   let back='';
   if(au){const m=au.match(/^(<g[^>]*>)([\s\S]*)<\/g>$/),b=m?m[2].match(/<g transform[\s\S]*?<\/g>|<ellipse[^>]*\/>/g)||[m[2]]:[au],o1=m?m[1]:'<g>';
     back=pic('ab1',o1+b.filter((x,i)=>i%2===0).join('')+'</g>')+pic('ab2',o1+b.filter((x,i)=>i%2===1).join('')+'</g>')}
-  return '<span class="avl m-'+mood+' '+(eq.aura||'')+'">'+back+'<span class="avb">'+A.svg(eq,{mood:mood,part:true,cls:'avp'})
+  /* the same wind, sparks and shockwave as on the home-screen widgets, behind him and never over words; asleep he stands in still air */
+  const air=mood==='tired'?'':'<i class="lw"></i><i class="lw w2"></i><i class="lring"></i><i class="lsp"></i><i class="lsp s2"></i>';
+  return '<span class="avl m-'+mood+' '+(eq.aura||'')+'">'+air+back+'<span class="avb">'+A.svg(eq,{mood:mood,part:true,cls:'avp'})
     +pic('aeyes m-'+mood,'<g class="eyes"><rect x="67" y="29" width="10" height="3.4" rx="1.7"/><rect x="83" y="29" width="10" height="3.4" rx="1.7"/></g>')+'</span></span>';
 };
 /* an armory card: the hunter with one item swapped in, drawn wide so auras and companions fit */

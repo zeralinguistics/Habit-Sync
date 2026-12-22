@@ -24,7 +24,7 @@ A.MOTION={
   aura2:{ms:3100,parts:[{k:'scale',dx:.05,dy:-.17,px:50,py:100,w:'wave'},{k:'move',dx:-1.8,dy:0,w:'wave2'},{k:'fade',from:.6,to:.25,w:'wave'}]},
   dash1:{ms:1900,parts:[{k:'move',dx:-46,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
   dash2:{ms:2500,parts:[{k:'move',dx:-58,dy:0,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
-  eyes:{ms:5200,parts:[{k:'move',dx:2.2,dy:.35,w:'wave'},{k:'scale',dx:0,dy:-.92,px:50,py:34,w:'hump',at:3300,len:190}]},
+  eyes:{ms:5200,parts:[{k:'move',dx:.7,dy:.2,w:'wave'},{k:'scale',dx:0,dy:-.92,px:50,py:25,w:'hump',at:3300,len:190}]},
   glow:{ms:4200,parts:[{k:'fade',from:.72,to:1,w:'wave'},{k:'scale',dx:.05,dy:.05,px:50,py:50,w:'wave'}]},
   rise1:{ms:4300,parts:[{k:'move',dx:3,dy:-46,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
   rise2:{ms:5900,parts:[{k:'move',dx:-4,dy:-58,w:'line'},{k:'fade',from:0,to:1,w:'hump'}]},
@@ -166,7 +166,7 @@ A.scene=function(kind,w,h,dpr,d,mood,o){
   return{w:w,h:h,dpr:dpr,mood:mood,base:cv,layers:layers,live:add.live||null};
 };
 /* the figure of radius R at (cx,cy): the light behind it, the drifting things, then the body with the eyes on top */
-function hunter(add,d,mood,m,cx,cy,R,walks,orbits){
+function hunter(add,d,mood,m,cx,cy,R,walks,orbits,near){
   const B=HS.brand,q=R*1.5,b=B.box(cx,cy,R),down=mood==='thirsty'||mood==='cold';
   const th=add.th;
   add('glow','glow_'+add.tid,cx-q,cy-q*1.05,q*2,q*2,(k,a)=>{const g=k.createRadialGradient(a/2,a/2,0,a/2,a/2,a/2);g.addColorStop(0,'rgba('+th.glow+',.36)');g.addColorStop(.5,'rgba('+th.glow+',.12)');g.addColorStop(1,'rgba('+th.glow+',0)');k.fillStyle=g;k.fillRect(0,0,a,a)},true);
@@ -177,8 +177,17 @@ function hunter(add,d,mood,m,cx,cy,R,walks,orbits){
   /* sparks that circle him, where no ring does */
   if(awake&&orbits)[0,1].forEach(g=>{const q2=Math.min(R*(g?.94:1.14),cx,cy,add.w-cx,add.h-cy);add('orbit'+(g+1),'orbit'+g+'_'+add.tid,cx-q2,cy-q2,q2*2,q2*2,(k,a)=>comet(k,a,g?-1:1,th))});
   if(!d.blank)[0,1].forEach(g=>add((down?'fall':'rise')+(g+1),'bits'+g+'_'+mood+(mood==='calm'?add.tid:''),cx-R*1.15,down?cy-R*1.25:cy-R*.7,R*2.3,R*1.9,(k,a,h2)=>B.bits(k,a/2,h2*.5,R*.8,mood,g?.13:.34,m.c,g)));
-  add(walks?'walk':'body','body_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'body'}));
-  add('eyes','eyes_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'eyes'}));
+  /* the same 3D hunter as on Today; before his picture has decoded, the hooded mark stands in */
+  const K=HS.knight,kn=K&&K.can&&K.can();
+  if(!kn){
+    add(walks?'walk':'body','body_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'body'}));
+    add('eyes','eyes_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'eyes'}));return;
+  }
+  /* near: on the slim widgets the camera comes closer and shows him down to the hilt. The box is cut so that the eyes always lie a quarter down it: that is
+     where the motion 'eyes' closes them */
+  const kh=R*(near?2.95:2.06),kw=kh*K.ASPECT,kx=cx-kw/2,ky=near?cy-R*.98:cy+R*.94-kh,up=near?0:kh*.12,bh=near?kh*K.EYE_Y*4:kh+up,by=ky-up;
+  add(walks?'walk':'body','kbody_'+(near?'n':'')+(mood==='sleep'||mood==='cold'?'d':'l')+add.tid,kx,by,kw,bh,k=>{k.translate(0,up);K.draw(k,kw,kh,'body',mood,th,near?bh:0)});
+  add('eyes','keyes_'+(near?'n':'')+mood+add.tid,kx,by,kw,bh,k=>{k.translate(0,up);K.draw(k,kw,kh,'eyes',mood,th)});
 }
 /* one half of the aura: flames that rise from the figure's feet, tall in the middle, and fade out to all sides */
 function aura(k,w,h,g,th){
@@ -192,6 +201,7 @@ function aura(k,w,h,g,th){
   k.shadowBlur=0;k.globalCompositeOperation='destination-in';k.save();k.translate(w/2,h*.56);k.scale(1,h/w*1.02);
   const f=k.createRadialGradient(0,0,0,0,0,w*.5);f.addColorStop(0,'#000');f.addColorStop(.52,'rgba(0,0,0,.95)');f.addColorStop(.8,'rgba(0,0,0,.4)');f.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=f;k.fillRect(-w,-w*1.5,w*2,w*3);k.restore();
 }
+A.flames=aura;
 /* two sparks on one circle, each with a tail behind it (dir: which way it will turn) */
 function comet(k,s,dir,th){
   const r=s/2-3.5;k.translate(s/2,s/2);k.scale(dir,1);k.lineCap='round';
@@ -264,7 +274,7 @@ function streak(c,w,h,d,n,mood,m,add){
   text(c,ellipsize(c,word,wsz,{font:F_NUM,ls:h*.006},w-cx-8),cx,h*.915,wsz,m.c,{weight:700,font:F_NUM,ls:h*.006});
 }
 function week(c,w,h,d,n,mood,m,add){
-  hunter(add,d,mood,m,h*.62,h*.5,h*.405,false,true);
+  hunter(add,d,mood,m,h*.62,h*.5,h*.405,false,true,true);
   const s=String(n),nsz=h*.5*(s.length>=3?.84:1),nx=h*1.2,lsz=Math.max(8.5,h*.11),pad=Math.max(10,h*.16);
   const nw=width(c,s,nsz,{font:F_NUM});
   text(c,s,nx,h*.6,nsz,'#fff',{weight:700,font:F_NUM,shadow:'rgba(0,0,0,.5)',sb:5,sy:1});
@@ -295,7 +305,7 @@ function steps(c,w,h,d,n,mood,m,add){
   const cx=h*.58,cy=h*.5,r=h*.37,lw=Math.max(4.5,h*.07),nx=h*1.1,pad=Math.max(12,h*.19),cw=Math.min(w*.3,h*1.32),x0=w-pad-cw,q=v=>Math.round(v*100)/100;
   const th=add.th,go=!d.blank&&mood!=='sleep',days=d.stepDays||[],now=days.length?days[days.length-1].n|0:0,a=d.act||{};
   if(go)[0,1].forEach(g=>add('dash'+(g+1),'dash'+g+'_'+add.tid,cx-r*.35,cy-r*.62,r*1.2,r*1.1,(k,a,b)=>dashes(k,a,b,g,th)));
-  hunter(add,d,mood,m,cx,cy+h*.02,h*.285,go);
+  hunter(add,d,mood,m,cx,cy+h*.02,h*.285,go,false,true);
   if(!d.blank){
     const b=Math.min(r+lw*1.9,cx,cy);add('beat','beat_'+add.tid,cx-b,cy-b,b*2,b*2,(k,a)=>{const g=k.createRadialGradient(a/2,a/2,r-lw*1.6,a/2,a/2,a/2);g.addColorStop(0,'rgba('+th.glow+',0)');g.addColorStop(.45,'rgba('+th.glow+',.42)');g.addColorStop(1,'rgba('+th.glow+',0)');k.fillStyle=g;k.fillRect(0,0,a,a)},true);
     runner(add,cx,cy,r,lw,pc(now,d.stepGoal||8000),th.c,'steps_'+add.tid,true);
