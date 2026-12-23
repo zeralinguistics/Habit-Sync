@@ -2957,6 +2957,15 @@ body.lock .kn *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.kn *{animation:none!important}}
 
 </style>
+<style>
+/* v16.css: version 0.16. The app at rest, and the question about yesterday. Loads after v15.css. */
+/* nobody has touched the phone for ten seconds: what drifts for ever holds still where it is, so there is nothing to draw. Only the endless ones are listed: a message
+   that arrives during the rest must still come in (an e2e check finds an endless one that is missing here) */
+body.holdstill :is(#bg,.fog,.kn *,.avl *,.avb,.av *,.scn *,.hero-av,.td-chest,.dkd i,.mk.big,.skc,.hx-flame *,.hx-hunter,.hx-chest,.fatb,.jme *,.wwave,.rnode *,.sold){animation-play-state:paused!important}
+body.holdstill .td-dw::before{animation-play-state:paused!important}
+.aq p{margin:0;padding:0 20px 10px;font-size:16px;line-height:1.45;color:var(--mute)}
+
+</style>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -3384,7 +3393,7 @@ HS.CAP_KG=40;
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
-HS.VERSION='0.15';
+HS.VERSION='0.16';
 HS.BUILD=0;   /* set by build.py --native --build N (the CI run number); 0 means a development or web build */
 HS.REPO='zeralinguistics/Habit-Sync';
 
@@ -4408,9 +4417,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
 /* bring any saved state up to the current schema without losing anything */
-const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null});
+const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null,fd:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
 const ROT=E.ROT=['Push','Pull','Legs','Rest'];
 const LEGACY=['Push','Pull','Legs','Push','Pull','Legs','Rest'];   /* the old seven-day cycle, still used to read days before the rotation began */
@@ -4465,6 +4474,12 @@ function migrate(p){
   st.stepsAsked=st.stepsAsked===true;st.mv=moveRepair(st.mv);
   {const q=st.quote&&typeof st.quote==='object'&&!Array.isArray(st.quote)?st.quote:{};st.quote={on:q.on!==false,day:typeof q.day==='string'?q.day:'',dk:typeof q.dk==='string'?q.dk:'',id:typeof q.id==='string'?q.id:'',seen:Array.isArray(q.seen)?q.seen.filter(x=>typeof x==='string').slice(-30):[],fav:Array.isArray(q.fav)?q.fav.filter(x=>typeof x==='string').slice(0,200):[]}}
   {const n=st.nudge&&typeof st.nudge==='object'&&!Array.isArray(st.nudge)?st.nudge:{};st.nudge={};Object.keys(n).forEach(k=>{if(/^[a-z]+$/.test(k)&&['own','system','koto','taiko','blade','spark'].indexOf(n[k])>=0)st.nudge[k]=n[k]})}   /* the sound of each kind of reminder (0.15) */
+  /* 0.16: what the reminders learned, the forecasts kept to be checked, and how much the widgets move */
+  {const D=/^\d{4}-\d\d-\d\d$/,N=x=>typeof x==='number'&&isFinite(x),o=st.nud,q={};if(o.plan&&typeof o.plan==='object'&&!Array.isArray(o.plan))Object.keys(o.plan).forEach(k=>{const x=o.plan[k];if(!D.test(k)||!x||typeof x!=='object')return;const y={};Object.keys(x).forEach(s=>{if(/^[a-z]+$/.test(s)&&Array.isArray(x[s])&&x[s].length===3&&x[s].every(N))y[s]=x[s]});if(Object.keys(y).length)q[k]=y});
+   st.nud={plan:q,log:(Array.isArray(o.log)?o.log:[]).filter(x=>Array.isArray(x)&&x.length===5&&D.test(x[0])&&/^[a-z]+$/.test(x[1])&&x.slice(2).every(N)).slice(-300)};
+   const f=st.fc,L=a=>(Array.isArray(a)?a:[]).filter(x=>Array.isArray(x)&&x.length===3&&D.test(x[0])&&N(x[1])&&N(x[2])).slice(-90);st.fc={p:L(f.p),w:L(f.w)};
+   if(['full','light','still'].indexOf(st.wmove)<0)st.wmove='full';
+   Object.keys(st.days).forEach(k=>{const x=st.days[k].fd;if(x==null)return;if(typeof x!=='object'||Array.isArray(x)){st.days[k].fd=null;return}Object.keys(x).forEach(m=>{if(['breakfast','lunch','dinner'].indexOf(m)<0||['ate','skip'].indexOf(x[m])<0)delete x[m]})})}
   st.autoSave=Object.assign({},d.autoSave,st.autoSave&&typeof st.autoSave==='object'&&!Array.isArray(st.autoSave)?st.autoSave:{});   /* the daily copy on the phone (0.15) */
   {const a=st.autoSave;a.on=a.on!==false;a.at=a.at>0&&isFinite(a.at)?Math.min(+a.at,Date.now()):0;a.files=Array.isArray(a.files)?a.files.filter(x=>typeof x==='string'&&/^habit-sync-[\w-]+\.json$/.test(x)).slice(-7):[]}
   ['used','checked'].forEach(k=>{if(!st.shield[k]||typeof st.shield[k]!=='object')st.shield[k]={}});
@@ -6074,9 +6089,31 @@ const E=HS.E,S=()=>E.S(),dkey=E.dkey,addDays=E.addDays;
 const KCAL_KG=7700;
 const round=(x,n)=>{n=n||1;return Math.round(x/n)*n};
 
-/* a day counts as logged when most of it is there: two meals done and a believable total */
-const isLogged=d=>!!(d&&Object.keys(d.done||{}).filter(m=>d.done[m]).length>=2&&E.totals(d).k>=900);
+/* A day counts as logged when all of it is there. A day with breakfast and lunch only reads as a day of eating very little, and pulls the burn down with it
+   (since 0.16), so it is left out until the missing meal is explained: logged, skipped (d.skip), or answered the next morning (d.fd: 'ate' or 'skip').
+   A meal the owner hardly ever eats is not missing. */
+const MAIN=['breakfast','lunch','dinner'];
+const hasMeal=(d,m)=>!!(d.done&&d.done[m])||(d.items||[]).some(i=>i.meal===m);
+const most=d=>!!(d&&Object.keys(d.done||{}).filter(m=>d.done[m]).length>=2&&E.totals(d).k>=900);
+let habS=null,habK='',hab=null;
+function habit(){
+  const s=S(),k=dkey()+'|'+Object.keys(s.days).length;if(habS===s&&habK===k)return hab;
+  const by={},n={};MAIN.forEach(m=>{by[m]=[];n[m]=0});let all=0;
+  for(let i=1;i<=42;i++){const d=s.days[addDays(dkey(),-i)];if(!most(d))continue;all++;MAIN.forEach(m=>{if(!hasMeal(d,m))return;n[m]++;const x=(d.items||[]).filter(q=>q.meal===m).reduce((a,q)=>{const f=E.food(q.name);return a+(f?E.nut(f,q.g).k:0)},0);if(x>=80)by[m].push(x)})}
+  const mid=a=>{a=a.slice().sort((x,y)=>x-y);return a.length>=5?a[a.length>>1]:null};
+  hab={eats:m=>all<8||n[m]/all>=.4,k:{breakfast:mid(by.breakfast),lunch:mid(by.lunch),dinner:mid(by.dinner)}};habS=s;habK=k;return hab;
+}
+/* the main meals nobody has explained yet */
+E.openMeals=d=>MAIN.filter(m=>!hasMeal(d,m)&&!(d.skip&&d.skip[m])&&!(d.fd&&d.fd[m]==='skip')&&habit().eats(m));
+E.halfDay=d=>most(d)&&E.openMeals(d).length>0;
+const isLogged=d=>most(d)&&!E.openMeals(d).length;
 E.isLogged=isLogged;
+/* what was eaten on a day, for the sums: a whole day as it is; a meal answered with "ate" counts as the owner's usual one; otherwise null */
+E.intake=function(d){
+  if(!most(d))return null;let k=E.totals(d).k;
+  for(const m of E.openMeals(d)){const u=habit().k[m];if(!(d.fd&&d.fd[m]==='ate')||!u)return null;k+=u}
+  return k;
+};
 const keysBetween=(a,b)=>{const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(k);return out};
 
 /* ======================== the real burn ======================== */
@@ -6084,15 +6121,18 @@ const keysBetween=(a,b)=>{const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(
    It is pulled toward the formula when there is little data, and it comes with a range and a word: Learning, Rough or Solid. */
 E.tdee=function(win){
   win=Math.max(14,Math.min(84,win||56));
-  const s=S(),end=addDays(dkey(),-1),first=addDays(end,-(win-1)),from=first<s.start?s.start:first;
+  const s=S(),yest=addDays(dkey(),-1),in_={},eat=k=>k in in_?in_[k]:(in_[k]=E.intake(s.days[k]));
+  /* with more than three days of the last seven missing, the number holds where it was instead of moving on guesses */
+  let end=yest;for(let j=0;j<14;j++){const e=addDays(yest,-j);if(e<s.start)break;let c=0;for(let i=0;i<7;i++)if(eat(addDays(e,-i))!=null)c++;if(c>=4){end=e;break}}
+  const first=addDays(end,-(win-1)),from=first<s.start?s.start:first;
   const ks=from>end?[]:keysBetween(from,end);
-  const logged=ks.filter(k=>isLogged(s.days[k])),n=logged.length;
+  const logged=ks.filter(k=>eat(k)!=null),n=logged.length;
   const weighIns=Object.keys(s.weights).filter(k=>k>=from&&k<=end).length;
   const w1=E.trendAt(end),prior=E.maint(w1);
   const out={from:from,to:end,days:ks.length,logged:n,unlogged:ks.length-n,coverage:ks.length?n/ks.length:0,weighIns:weighIns,prior:prior,trend:w1,
-    eaten:null,implied:null,est:prior,spread:null,conf:'Learning',perDay:null,kgWeek:null,ready:false,suspect:false,floor:null};
+    eaten:null,implied:null,est:prior,spread:null,conf:'Learning',perDay:null,kgWeek:null,held:end!==yest,ready:false,suspect:false,floor:null};
   if(ks.length<10||n<6||weighIns<4)return out;
-  const eaten=logged.reduce((a,k)=>a+E.totals(s.days[k]).k,0)/n;
+  const eaten=logged.reduce((a,k)=>a+eat(k),0)/n;
   const w0=E.trendAt(addDays(from,-1)),span=ks.length,perDay=(w1-w0)/span;
   const implied=eaten-perDay*KCAL_KG;
   const k=Math.min(.85,n/(n+21)),est=k*implied+(1-k)*prior;
@@ -6655,6 +6695,7 @@ E.endOfDay=function(){
 /* the smallest thing that closes the gap: one scoop when a scoop is enough, else a protein food at the next open meal (and a scoop on top if it is still short) */
 const POWDER=/whey|scoop|powder|protein bar/i;
 function proteinFix(short,open){
+  const said=E.rescueSay?E.rescueSay(short,open[0]):'';if(said)return said;
   const bk=E.backupFood&&E.backupFood(),bp=bk?bk.p:0;
   if(bp>0&&short<=bp+4)return'One scoop closes it.';
   const meal=open[0]||'dinner',pick=E.picks(meal).filter(n=>!POWDER.test(n))[0];
@@ -6761,43 +6802,60 @@ function slopeAt(ks,w,k){
   const mx=mean(pts.map(p=>p[0])),my=mean(pts.map(p=>p[1]));let a=0,b=0;pts.forEach(p=>{a+=(p[0]-mx)*(p[1]-my);b+=(p[0]-mx)*(p[0]-mx)});
   return b?a/b*DAMP:null;
 }
+/* level and pace of the scale, one step a day (a Kalman filter: a weigh-in is off by about .4 kg, the level drifts by .05, the pace by a hair) */
+function follow(ks,w){
+  const o={},r=.16;let x=w[ks[0]],v=0,a=1,b=0,c=.01,prev=ks[0];
+  ks.forEach(k=>{
+    for(let i=E.daysBetween(prev,k);i>0;i--){x+=v;a+=2*b+c+.0025;b+=c;c+=2e-6}
+    const s=a+r,p=a/s,q=b/s,e=w[k]-x;x+=p*e;v+=q*e;c-=q*b;b-=p*b;a-=p*a;prev=k;o[k]={x:x,v:v};
+  });
+  return o;
+}
 const wKey=()=>{const w=S().weights;let h=0,n=0;for(const k in w){n++;h=(h*31+Math.round(w[k]*100)+E.dayNum(k)*7)%1e9}return dkey()+'|'+n+'|'+h+'|'+S().startW+'|'+(S().camp?JSON.stringify(S().camp):'')+'|'+E.cfg().camp};
 E.weightAhead=function(){
   return keepBy('wa',wKey(),()=>{
     const s=S(),w=s.weights,ks=Object.keys(w).filter(k=>k<=dkey()).sort(),lv=E.trend();
     if(ks.length<8)return null;
-    const sl=slopeAt(ks,w,dkey());if(sl==null)return null;
+    /* Since 0.16 three methods are averaged: the line through eight weeks, and a filter that follows level and pace day by day (as it is, and slowed a little).
+       Replayed on the owner's own 76 days the average was closer than the line alone at 7, 14 and 28 days (.57, .58, .55 kg against .62, .60, .66), and
+       closer than switching to whichever had been winning, which was worse than doing nothing (.66 at 7 days). */
+    const F=follow(ks,w),b0=slopeAt(ks,w,dkey());if(b0==null)return null;
+    const lastK=ks[ks.length-1],f0=F[lastK],sl=(b0+1.85*f0.v)/3,lift=clamp(2*(f0.x+f0.v*E.daysBetween(lastK,dkey())-lv)/3,-.6,.6);
     /* how far off this same rule was on your own past weeks: the width of the band ahead */
     const tr={};let t=s.startW;ks.forEach(k=>{t+=.25*(w[k]-t);tr[k]=t});
     const off={7:[],14:[],28:[]};
-    ks.forEach((k,i)=>{if(i<8)return;const b=slopeAt(ks.slice(0,i+1),w,k);if(b==null)return;[7,14,28].forEach(h=>{const q=ks.find(z=>E.daysBetween(k,z)>=h);if(q)off[h].push(Math.abs(tr[k]+b*E.daysBetween(k,q)-tr[q]))})});
+    ks.forEach((k,i)=>{if(i<8)return;const l=slopeAt(ks.slice(0,i+1),w,k);if(l==null)return;const b=(l+1.85*F[k].v)/3,up=clamp(2*(F[k].x-tr[k])/3,-.6,.6);[7,14,28].forEach(h=>{const q=ks.find(z=>E.daysBetween(k,z)>=h);if(q)off[h].push(Math.abs(tr[k]+up+b*E.daysBetween(k,q)-tr[q]))})});
     const def={7:.7,14:.9,28:1.4},wd={};[7,14,28].forEach(h=>{wd[h]=off[h].length>=12?clamp(quant(off[h],.8),def[h]*.6,def[h]*1.6):def[h]});
     wd[14]=Math.max(wd[14],wd[7]);wd[28]=Math.max(wd[28],wd[14]);
     const band=h=>h<=7?wd[7]*Math.sqrt(h/7):h<=14?wd[7]+(wd[14]-wd[7])*(h-7)/7:h<=28?wd[14]+(wd[28]-wd[14])*(h-14)/14:wd[28]*Math.sqrt(h/28);
     const camp=E.campInfo&&E.campInfo(),hold=camp?camp.left:0;
-    return{level:lv,perDay:sl,perWeek:Math.round(sl*7*100)/100,band:band,hold:hold,losing:sl<=-.012,at:h=>lv+sl*Math.max(0,h-hold)};
+    return{level:lv,perDay:sl,perWeek:Math.round(sl*7*100)/100,band:band,hold:hold,losing:sl<=-.012,at:h=>lv+lift*Math.min(1,Math.max(0,h)/7)+sl*Math.max(0,h-hold)};
   });
 };
 /* the day a weight is reached, or null when the scale is holding. A boss on the way adds its camp week. */
 E.reach=function(kg){
   const a=E.weightAhead();if(!a||!a.losing||a.level<=kg)return null;
   const bosses=E.bossKgs().filter(b=>b>kg&&b<a.level).length*(E.cfg().camp!==false?7:0);
-  const days=Math.max(1,Math.ceil((a.level-kg)/-a.perDay)+a.hold+bosses);
-  return days>730?null:{days:days,k:addDays(dkey(),days)};
+  let n=1;while(n<=730&&a.at(n)>kg)n++;const days=n+bosses;
+  return days>730?null:{days:days,k:addDays(dkey(),days),pm:days>4?clamp(Math.round(.5*a.band(days)/-a.perDay),1,6):0};
 };
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 /* the further away, the rounder the date: a day for the next three weeks, a part of the month for three months, then the month */
 E.sayDate=function(r){
   if(!r)return'';
   const p=r.k.split('-').map(Number);
-  if(r.days<=21)return p[2]+' '+MON[p[1]-1].slice(0,3);
+  if(r.days<=21){
+    if(!r.pm)return p[2]+' '+MON[p[1]-1].slice(0,3);
+    const lo=addDays(r.k,-r.pm),nx=addDays(dkey(),1),x=(lo<nx?nx:lo).split('-').map(Number),y=addDays(r.k,r.pm).split('-').map(Number),m=q=>' '+MON[q[1]-1].slice(0,3);
+    return x[2]+(x[1]===y[1]?'':m(x))+' to '+y[2]+m(y);
+  }
   if(r.days<=90)return(p[2]<=10?'early ':p[2]<=20?'mid ':'late ')+MON[p[1]-1];
   return MON[p[1]-1]+(p[0]!==+dkey().slice(0,4)&&r.days>300?' '+p[0]:'');
 };
 E.gateAhead=function(){
   return keep('gate',()=>{
     const a=E.weightAhead();if(!a)return null;
-    const ng=E.nextGates(),goal=E.cfg().goalW,f=kg=>{const r=E.reach(kg);return r?Object.assign({kg:kg,say:E.sayDate(r)},r):null};
+    const ng=E.nextGates(),goal=E.cfg().goalW,f=kg=>{const r=E.trusts&&!E.trusts('weight')?null:E.reach(kg);return r?Object.assign({kg:kg,say:E.sayDate(r)},r):null};
     return{losing:a.losing,perWeek:a.perWeek,next:ng.next?f(ng.next.kg):null,boss:ng.boss?f(ng.boss.kg):null,goal:f(goal),nextKg:ng.next?ng.next.kg:null,hold:a.hold};
   });
 };
@@ -6877,7 +6935,7 @@ E.works=function(){
 };
 
 /* ======================== one number over time ======================== */
-const logged=d=>!!d&&E.totals(d).k>=900;
+const logged=d=>!!d&&E.totals(d).k>=900&&!E.halfDay(d);
 E.METRICS={
   recovery:{t:'Recovery',u:'%',f:k=>E.recoveryOf(k).v,up:1,d:0},
   strain:{t:'Strain',u:'',f:k=>{const a=actOf(k);return a==null?null:strainFrom(a)},up:0,d:1},
@@ -6917,7 +6975,7 @@ E.aheadLine=function(){
     if(m<t.bed+30)return{id:'bed',t:'In bed by '+clock(t.bed)+' for '+x.plan.v+'% tomorrow.',tone:'info'};
     return{id:'bed',t:'Every half hour of sleep counts now.',tone:'info'};
   }
-  if(e.sureP&&!d.pAward&&e.short>=10&&m>=780)return{id:'protein',t:'On course for '+e.protein+' g protein. '+(e.fix||''),tone:'info'};
+  if(e.sureP&&!d.pAward&&e.short>=10&&m>=780&&(!E.trusts||E.trusts('protein')))return{id:'protein',t:'On course for '+e.protein+' g protein. '+(e.fix||''),tone:'info'};
   const slip=E.slipDay(0);
   if(slip&&!d.spark&&m<1080)return{id:'slip',t:slip.name+'s slip: '+slip.lit+' of '+slip.n+' lit. Win this one early.',tone:'info'};
   if(rec.v==null)return{id:'sleep',t:W.line,tone:'info'};
@@ -7985,6 +8043,174 @@ E._coach={DET:DET,NOW:NOW,run:run};
 
 </script>
 <script>
+/* engine-next.js: from "this is how it stands" to "this is what to do about it" (since version 0.16). No DOM.
+   The owner almost never loses the streak (one day in 76), so nothing here warns about it. What slips is protein (half the days), rehab (a quarter) and the third
+   meal of a food log. So: a protein forecast that ends in one food and one amount, a short rehab on the days it usually falls away, one question about a meal that
+   was never logged, reminders that keep the time and the words that work, and a quiet check of the app's own forecasts: one that does no better than a plain
+   guess is not shown. Loads after engine-coach.js. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,S=()=>E.S(),dkey=E.dkey,addDays=E.addDays,MAIN=['breakfast','lunch','dinner'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const day=k=>S().days[k];
+
+/* ======================== protein: what closes the gap ======================== */
+const short=n=>String(n).replace(/ \u00B7 .*$/,'').replace(/\s*\([^)]*\)|,.*$/g,'').trim().toLowerCase();
+/* "4 eggs", "1\u00BD katori soya chunks", "1 scoop": the amount in its own unit, and the name unless the unit already says it */
+function say(f,g){
+  const q=E.qty(f,g),n=short(f.name),u=q.replace(/^[^a-z]*/i,'').toLowerCase(),stem=u.replace(/s$/,'');
+  if(/scoop/.test(u))return q+' of powder';
+  return u&&(n.indexOf(stem)>=0)?(/^egg/.test(stem)&&/white/.test(n)?q+' (white)':q):q+' '+n;
+}
+/* up to three ways to add so much protein at that meal: food the owner eats anyway or the mess serves then, never more than a plate holds (45 g of protein, twice
+   the usual amount), and the powder. When one alone is not enough, E.rescueSay puts two together */
+E.rescueOf=function(gap,meal){
+  if(!(gap>0))return[];
+  meal=meal||(E.nowMin()>=1080?'dinner':'snack');
+  const seen={},usual=E.usualAmounts(meal),bk=E.backupFood&&E.backupFood(),pool=new Set(E.poolFor(meal==='snack'?'dinner':meal));
+  for(let i=0;i<60;i++){const d=day(addDays(dkey(),-i));if(d)(d.items||[]).forEach(x=>{seen[x.name]=(seen[x.name]||0)+1})}
+  const own=Object.keys(seen).filter(n=>seen[n]>=3&&HS.STAPLES.indexOf(n)>=0),out=[];
+  Array.from(new Set(Array.from(pool).concat(own,bk?[bk.name]:[]))).forEach(n=>{
+    const f=E.food(n);if(!f||f.sugar||f.out)return;const isBk=!!bk&&f.name===bk.name;
+    if(!isBk&&/scoop|powder/i.test(f.name))return;   /* one powder is enough: the owner's */
+    const gr=/ g$/.test(E.qty(f,f.ug>0?f.ug:100)),u=isBk?(f.ug>0?f.ug:33):gr?50:f.ug>0?f.ug:100,pu=E.nut(f,u).p;
+    if(!isBk&&(pu<4||f.p<8))return;
+    const most=isBk?1:Math.max(1,Math.min(Math.floor(45/pu),Math.round(2*usual(n)/u))),need=Math.max(1,Math.ceil((gap-4)/pu)),c=Math.min(need,most),g=c*u,t=E.nut(f,g);
+    if(!isBk&&t.k/Math.max(1,t.p)>16)return;   /* a food that brings mostly other energy is not a protein answer */
+    out.push({name:f.name,g:g,p:Math.round(t.p),k:Math.round(t.k),n:c,many:c>1,closes:t.p>=gap-4,seen:seen[n]||0,bk:isBk,say:say(f,g)});
+  });
+  out.sort((a,b)=>(b.closes-a.closes)||(b.seen>=3)-(a.seen>=3)||(b.closes?(a.k/a.p)-(b.k/b.p):b.p-a.p)||b.seen-a.seen);
+  const nm={},top=out.filter(x=>{const s=short(x.name);if(nm[s])return false;return nm[s]=true}).slice(0,3),b=out.find(x=>x.bk);if(b&&top.indexOf(b)<0)top[Math.min(2,top.length)]=b;
+  return top;
+};
+/* the sentence: what to add, one food or two */
+E.rescueSay=function(gap,meal){
+  const w=E.rescueOf(gap,meal);if(!w.length)return'';
+  const a=w[0],b=a.closes?null:w.find(x=>x.name!==a.name&&(x.bk||a.bk))||w[1],x=a.say+(b?' and '+b.say:'');
+  return meal?'Add '+x+' to '+meal+'.':'Have '+x+' now.';
+};
+/* the state of protein right now: how much is missing and the ways to close it */
+E.rescue=function(){
+  const e=E.endOfDay(),d=E.day(),open=e.open[0]||null;
+  if(d.pAward||e.short<1)return null;
+  return{short:e.short,heading:e.protein,target:e.proteinT,meal:open||(E.nowMin()>=1080?'dinner':'snack'),open:!!open,ways:E.rescueOf(e.short,open)};
+};
+
+/* ======================== a meal nobody explained ======================== */
+/* yesterday has two meals in the log and the third is missing: one question, answered with one tap */
+E.askMeal=function(){
+  const k=addDays(dkey(),-1),d=day(k);if(!d||k<S().start||!E.halfDay(d))return null;
+  const m=E.openMeals(d).find(x=>!(d.fd&&d.fd[x]));return m?{k:k,meal:m}:null;
+};
+E.answerMeal=function(k,meal,a){
+  const d=day(k);if(!d||MAIN.indexOf(meal)<0)return false;
+  const fd=Object.assign({},d.fd||{});if(a==='ate'||a==='skip')fd[meal]=a;else delete fd[meal];
+  d.fd=Object.keys(fd).length?fd:null;E.save();return true;
+};
+
+/* ======================== rehab: the short one on the days it falls away ======================== */
+/* 'full' is the whole cooldown; 'quick' is the physio's daily block alone, which already counts the day. Which one is offered follows the last four weeks */
+E.rehabOdds=function(sess){
+  let n=0,y=0;for(let i=1;i<=28;i++){const k=addDays(dkey(),-i),d=day(k);if(!d||k<S().start)continue;if((d.workout==='done')!==!!sess)continue;n++;if(d.reh&&d.reh.done)y++}
+  return n>=4?y/n:null;
+};
+E.rehabPlan=function(){
+  const d=E.day(),p=E.rehabProgress(),done=d.workout==='done',o=E.rehabOdds(done);
+  const quick=p.block>0&&p.blockDone<p.block&&(o!=null?o<.5:!done);
+  return{mode:quick?'quick':'full',moves:quick?p.block-p.blockDone:p.total-p.done,odds:o};
+};
+
+/* ======================== the sentence on Today ======================== */
+const base=E.todayLine;
+E.todayLine=function(o){
+  E.noteForecasts();
+  const a=base(o),m=E.nowMin(),d=E.day();
+  if(a.id==='body'||a.id==='going')return a;
+  const q=E.askMeal();
+  if(q&&m<780)return{id:'ask',t:'Did you have '+q.meal+' yesterday?',tone:'info',go:'askMeal'};
+  /* rehab speaks before dinner and again once dinner is in; between the two the protein can still be changed */
+  const r=d.reh||{},gone=d.workout==='pain'||E.light(E.checkedIn(r)?r:null)==='red',free=!!d.workout||E.planFor()==='Rest',fed=!!(d.done&&d.done.dinner)||!!(d.skip&&d.skip.dinner);
+  if(!r.done&&!gone&&((free&&m>=1020&&m<1110)||(fed&&m>=1020&&m<1290))){
+    const p=E.rehabPlan();if(p.moves>0)return p.mode==='quick'?{id:'rehab',t:'Only the daily rehab tonight: '+p.moves+' moves.',tone:'info',go:'rehabGo'}:{id:'rehab',t:'Rehab closes the day: '+p.moves+' moves.',tone:'info',go:'rehabGo'};
+  }
+  if(a.id==='protein')return Object.assign({},a,{go:'rescue'});
+  return a;
+};
+
+/* ======================== the app checks itself ======================== */
+/* Once a day the protein call and the weight in seven days are written down beside the plainest guess (you do what you usually do; the scale stays where it is). */
+E.noteForecasts=function(){
+  const s=S(),k=dkey(),m=E.nowMin(),f=s.fc;let ch=false;
+  if(m>=840&&m<1080&&!f.p.some(x=>x[0]===k)){
+    const e=E.endOfDay();if(e.sureP&&!E.day().pAward){let n=0,y=0;for(let i=1;i<=28;i++){const d=day(addDays(k,-i));if(d&&E.isLogged(d)){n++;if(E.totals(d).p>=e.proteinT)y++}}
+      if(n>=8){f.p=f.p.concat([[k,e.short<10?1:0,y/n>=.5?1:0]]).slice(-90);ch=true}}
+  }
+  if(!f.w.some(x=>x[0]===k)){const a=E.weightAhead();if(a){f.w=f.w.concat([[k,Math.round(a.at(7)*100)/100,Math.round(a.level*100)/100]]).slice(-90);ch=true}}
+  if(ch)E.persist();
+};
+/* how the forecasts have done: {n, own: its misses, plain: the misses of the plain guess}, on the last six weeks that can be judged */
+E.selfCheck=function(id){
+  const s=S(),from=addDays(dkey(),-45),o={n:0,own:0,plain:0};
+  if(id==='protein')s.fc.p.forEach(x=>{const d=day(x[0]);if(x[0]<from||x[0]>=dkey()||!d||!E.isLogged(d))return;const y=E.totals(d).p>=E.T().protein-1?1:0;o.n++;if(x[1]!==y)o.own++;if(x[2]!==y)o.plain++});
+  if(id==='weight')s.fc.w.forEach(x=>{const k=addDays(x[0],7);if(x[0]<from||k>dkey()||!s.weights[k])return;const y=E.trendAt(k);o.n++;o.own+=Math.abs(x[1]-y);o.plain+=Math.abs(x[2]-y)});
+  return o;
+};
+let tS=null,tK='',tV={};
+E.trusts=function(id){
+  const k=dkey()+'|'+S().fc.p.length+'|'+S().fc.w.length;if(tS!==S()||tK!==k){tS=S();tK=k;tV={}}
+  if(!(id in tV)){const c=E.selfCheck(id);tV[id]=c.n<14||c.own<=c.plain}
+  return tV[id];
+};
+
+/* ======================== reminders that learn ========================
+   A reminder worked when the habit was done within two hours after it rang. Three times (as planned, 25 minutes earlier or later) and three wordings each earn a
+   share; the better ones come more often, the others now and then, and a wording just used waits. Six in a row without an answer and it speaks every third day,
+   until one is answered. A time set by hand is never moved and never silenced. */
+E.NUDGE_SHIFT=[0,-25,25];
+const HOW={weigh:'weigh',breakfast:'breakfast',lunch:'lunch',dinner:'dinner',rehab:'rehab',gym:'start'};
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);h^=h>>>13;return(h>>>0)/4294967296};
+const doneAt=(d,s)=>{const a=d&&d.at;if(!a)return null;const v=s==='gym'?(a.start!=null?a.start:a.gym):a[HOW[s]];return v!=null&&isFinite(v)?v:null};
+E.nudgeLearns=slot=>!!HOW[slot];
+/* what rang is judged once its two hours are over */
+E.nudgeSettle=function(){
+  const n=S().nud,today=dkey(),now=E.nowMin();let ch=false;
+  Object.keys(n.plan).sort().forEach(k=>{
+    if(k>today)return;const p=n.plan[k],d=day(k);
+    Object.keys(p).forEach(s=>{
+      const x=p[s];if(k===today&&now<x[0]+120)return;
+      const t=doneAt(d,s);delete p[s];ch=true;
+      if(t!=null&&t<=x[0])return;   /* done before it was due: it never rang */
+      if(!d||!d.at)return;          /* a day the app was not opened says nothing about one reminder */
+      n.log.push([k,s,x[1],x[2],t!=null&&t<=x[0]+120?1:0]);
+    });
+    if(!Object.keys(p).length)delete n.plan[k];
+  });
+  if(ch){n.log=n.log.slice(-300);E.persist()}
+};
+const share=(log,i,v)=>{let a=1,b=2;log.forEach((x,j)=>{if(x[i]!==v)return;const w=Math.pow(.96,log.length-1-j);b+=w;a+=w*x[4]});return a/b};
+const draw=(sc,u)=>{const e=sc.map(x=>Math.exp(x/.12)),t=e.reduce((a,b)=>a+b,0);let c=0;for(let i=0;i<e.length;i++){c+=e[i]/t;if(u<c)return i}return e.length-1};
+/* for one day and one reminder: {shift in minutes, which wording, quiet} */
+E.nudgePick=function(slot,k,fixed,words){
+  const n=S().nud,log=n.log.filter(x=>x[1]===slot),W=words||3,last={};
+  log.slice(-3).forEach((x,i,a)=>{last[x[3]]=a.length-i});
+  Object.keys(n.plan).forEach(q=>{const x=n.plan[q][slot],g=E.daysBetween(q,k);if(x&&g>0&&g<3)last[x[2]]=Math.min(last[x[2]]||9,g)});
+  const arm=fixed||log.length<4?0:draw(E.NUDGE_SHIFT.map((_,i)=>share(log,2,i)),hash('t'+k+slot));
+  const v=draw(Array.from({length:W},(_,i)=>share(log,3,i)-(last[i]===1?.5:last[i]===2?.2:0)),hash('w'+k+slot));
+  const six=log.slice(-6),deaf=!fixed&&six.length===6&&six.every(x=>!x[4]);
+  return{arm:arm,shift:E.NUDGE_SHIFT[arm],word:v,quiet:deaf&&((E.dayNum(k)%3)+3)%3!==0};
+};
+/* kept so it can be judged later; a reminder that is no longer needed is forgotten, one that has already rung stays */
+E.nudgeKeep=function(list){
+  const n=S().nud,today=dkey(),now=E.nowMin(),p={};
+  Object.keys(n.plan).forEach(k=>Object.keys(n.plan[k]).forEach(s=>{if(k<today||(k===today&&n.plan[k][s][0]<=now))(p[k]=p[k]||{})[s]=n.plan[k][s]}));
+  list.forEach(x=>{(p[x.k]=p[x.k]||{})[x.s]=[x.min,x.arm,x.word]});
+  n.plan=p;E.persist();
+};
+})();
+
+</script>
+<script>
 /* pwa.js: install prompt, persistent storage, service worker. Everything here is optional; the app works without it. */
 (function(){
 'use strict';
@@ -8203,7 +8429,7 @@ function settle(){
   if(d.hSteps>0&&!d.stepsAward){d.stepsAward=true;E.stat('AGI',1)}
   return a||b;
 }
-/* while the app is open the steps and the strain follow you: at once when the phone's counter moves, and every half minute from Health Connect */
+/* while the app is open the steps and the strain follow you: at once when the phone's counter moves, and every minute from Health Connect */
 let busy=false,timer=null;
 H.live=async function(own){
   const p=P();if(busy||!H.native())return false;busy=true;
@@ -8212,7 +8438,7 @@ H.live=async function(own){
 };
 H.follow=function(){
   clearTimeout(timer);if(!H.native()||document.hidden)return;
-  timer=setTimeout(()=>{H.live().then(H.follow)},30000);
+  timer=setTimeout(()=>{H.live().then(H.follow)},60000);
 };
 H.sync=async function(){
   const p=P(),S=E.S();
@@ -8667,6 +8893,7 @@ N.schedule=async function(){
     /* a session reminder only makes sense for the next few days, and never on a rest day */
     const skipDay=(slot,k,day)=>slot==='gym'&&(day>2||E.planFor(k)==='Rest');
     await N.channels();
+    const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
     for(let day=0;day<14;day++){
@@ -8674,13 +8901,16 @@ N.schedule=async function(){
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
         if(skipDay(slot,k,day))return;
-        const t=N.timeOf(slot).t.split(':'),at=new Date(k+'T00:00:00');at.setHours(+t[0],+t[1],0,0);
+        const own=N.timeOf(slot),t=own.t.split(':'),pk=learn&&E.nudgeLearns(slot)?E.nudgePick(slot,k,own.src==='own',3):null,min=+t[0]*60+ +t[1]+(pk?pk.shift:0),at=new Date(k+'T00:00:00');at.setHours(0,min,0,0);
         if(at.getTime()<=now+30000)return;
+        if(pk&&pk.quiet)return;
+        if(pk){kept.push({k:k,s:slot,min:min,arm:pk.arm,word:pk.word});}
         const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
-        const body=pick(bank,hash(k+slot)).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
+        const body=(pk?bank[pk.word%bank.length]:pick(bank,hash(k+slot))).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
         list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
       });
     }
+    if(learn)E.nudgeKeep(kept);
     N.ahead().forEach(x=>{
       const at=new Date(E.addDays(today,x.day)+'T00:00:00');at.setMinutes(x.min);
       if(at.getTime()<=now+30000)return;
@@ -8704,7 +8934,7 @@ N.open=function(slot){
     if(slot==='lunch'||slot==='dinner'||slot==='breakfast')U.plateSheet(slot);
     else if(slot==='weigh')U.weighSheet();
     else if(slot==='gym')U.gymSheet();
-    else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown('full');
+    else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown(E.rehabPlan?E.rehabPlan().mode:'full');
     else if(slot==='bed'||slot==='weak')U.act.ahead&&U.act.ahead();
     else if(slot==='spark')U.act.streaks&&U.act.streaks();
     else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();
@@ -9398,7 +9628,7 @@ W.push=async function(force){
     const list=(sz&&sz.widgets)||[];W.steps=(sz&&sz.steps)||'';
     if(W.steps==='ask'&&list.some(w=>w.kind==='steps')&&HS.ui&&HS.ui.stepsOffer)HS.ui.stepsOffer();
     if(!list.length)return true;
-    const data=W.data(),pl=W.plan(),key=JSON.stringify([data,list,pl]);
+    const data=W.data(),pl=W.plan(),key=JSON.stringify([data,list,pl,E.S().wmove]);
     if(!force&&key===last)return true;
     if(!fontsReady){try{await document.fonts.load('600 20px "Exo 2"');await document.fonts.load('700 20px "Rajdhani"');await document.fonts.ready;if(HS.brand&&HS.brand.ready)await HS.brand.ready;if(HS.knight)await HS.knight.ready}catch(e){}fontsReady=true}
     const dpr=Math.min(3,Math.max(1.5,sz.density||2)),cfg=E.cfg(),ver='v'+hash(String(HS.VERSION))+'_',have=new Set(sz.have||[]),r2=x=>Math.round(x*100)/100;
@@ -9413,7 +9643,7 @@ W.push=async function(force){
         scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,live:sc.live?sc.live.at:undefined,layers:sc.layers.map(l=>({m:l.m,b:l.b?1:undefined,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
       }
     }
-    await P().update({images:chunk,commit:true,day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
+    await P().update({images:chunk,commit:true,motion:E.S().wmove||'full',day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
     last=key;return true;
   }catch(e){return false}
   finally{busy=false;if(again){again=false;W.schedule()}}
@@ -11472,6 +11702,7 @@ const SECS={
     setTimeout(()=>document.querySelectorAll('canvas[data-wg]').forEach(el=>{try{const A=HS.widgetArt,k=el.dataset.wg,d=W.data();d.preview=true;A.play(el,A.scene(k,k==='streak'?158:320,k==='week'||k==='steps'?78:158,2,d,d.mood))}catch(e){}}),30);
     return `<div class="wshow">${['streak','today','ahead','steps','week'].map(k=>`<canvas class="wshow-${k}" data-wg="${k}" aria-label="${{streak:'Streak',today:'Today',ahead:'Look ahead',steps:'Steps',week:'Streak week'}[k]} widget"></canvas>`).join('')}</div>
       ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag the one you like onto the screen.</li></ol>
+        <label class="fr"><span>Motion</span>${seg('wmove',[['full','Full'],['light','Light'],['still','Still']],E.S().wmove||'full')}</label>
         ${W.steps?`<label class="fr"><span>Live steps</span>${seg('stepsLive',[[1,'On'],[0,'Off']],W.steps==='on'?1:0)}</label>`:''}
         <div class="stack2"><button class="btn" data-a="widgetPush">Refresh the widgets now</button></div>`:'<div class="small">Widgets work in the Android app.</div>'}`}},
   menu:{t:'Mess menu',html:()=>{const di=E.di(),d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);
@@ -11498,6 +11729,8 @@ A.stepsLive=async function(v){
   if($('.wshow'))refreshSet();
   U.sys(r==='on'?'Your steps are live.':on?'Not allowed yet. Steps update when you open the app.':'Live steps are off.',r==='on'?'good':'');
 };
+/* how much the widgets move: battery saver always holds them still */
+A.wmove=function(v){E.S().wmove=v;E.save();F.play('pick');refreshSet();HS.widget.push(true)};
 /* asked once, on the first visit after the widget was put on the home screen */
 U.stepsOffer=function(){
   const S=E.S();if(S.stepsAsked||U.sh||U.scene)return;
@@ -12367,6 +12600,9 @@ U.plateSheet=function(meal){
 };
 U.plateRedraw=function(){if(!on())return;drawList();drawFoot()};
 
+/* from the line on Today: the plate it speaks of, with what closes the protein on top. The amount stays what it was when the sheet opened, so no row changes under the finger */
+A.rescue=function(){const r=E.rescue();F.play('nav');if(!r)return U.plateSheet('snack');U.plateSheet(r.meal);U.sh.gap=r.short;drawList()};
+
 /* ---------------- one row ---------------- */
 const act=(n,g)=>esc(n)+'|'+g;
 const numOf=(f,g)=>{const q=E.qtyNum(f,g);return '<b>'+q.n+'</b>'+(q.u?'<i>'+q.u+'</i>':'')};
@@ -12406,11 +12642,12 @@ function drawList(){
     if(mp.length)whole+=mealRow('qmess','Mess plate',mp);
   }
   E.savedMeals().filter(m=>!m.meal||m.meal===meal).forEach(m=>{const l=m.items.filter(x=>E.food(x.name));if(l.length&&!l.every(x=>seen.has(x.name)))whole+=mealRow('qsaved:'+m.id,m.name,l,`<button class="fo-x" data-a="qsavedel:${m.id}" aria-label="Remove ${esc(m.name)}">×</button>`)});
+  if(sh.gap>0&&!E.day().pAward)h+=part('Closes your protein',E.rescueOf(sh.gap,meal).map(w=>put(w.name,w.g)).join(''));
   h+=whole;
   h+=part('You usually have',E.usualFoods(meal,8).map(u=>put(u.name,u.g)).join(''));
   if(meal==='snack')h+=part('Snacks and fruit',SNACKS.map(n=>put(n)).join(''));
   else h+=part('At the mess today',HS.menuFor(meal,E.di()).map(n=>put(n)).join(''));
-  const bk=E.backupFood();if(!E.day().pAward)h+=part('More protein',(bk?[bk.name]:[]).concat(E.picks(meal),['Boiled egg','Curd','Chicken breast, cooked','Paneer']).map(n=>put(n)).join(''));
+  const bk=E.backupFood();if(!E.day().pAward)h+=part('More protein',(bk?[bk.name]:[]).concat(E.picks(meal),['Boiled egg','Curd','Chicken breast, cooked','Paneer, plain']).map(n=>put(n)).join(''));
   h+=part('Your own foods',Object.values(E.S().custom).filter(f=>f&&f.name&&f.tier!=='W').slice(-8).reverse().map(f=>put(f.name)).join(''));
   el.innerHTML=h+tail();
 }
@@ -14161,6 +14398,43 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(N)cance
 window.addEventListener('resize',()=>{if(N){size();if(N.still)frame(performance.now())}});
 document.addEventListener('keydown',e=>{if(N&&e.key==='Escape')close()});
 setTimeout(()=>{try{U.quoteMorning()}catch(e){}},1400);
+})();
+
+</script>
+<script>
+/* ui-next.js: the screens of engine-next.js, as small as they can be: one question about a meal nobody logged, and the short rehab. Also the rest of the app: when nobody
+   has touched it for a while everything that drifts holds still until the next touch, and the phone may slow its screen down. Loads after ui-plate.js. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,F=HS.fx,U=HS.ui,A=U.act;
+
+/* ---------------- yesterday's missing meal: two answers ---------------- */
+A.askMeal=function(){
+  const q=E.askMeal();if(!q)return U.render();
+  F.play('nav');U.sh={type:'ask',q:q};
+  U.openSheet('Yesterday’s '+q.meal,`<div class="aq"><p>It is not in your log. One tap keeps your week right.</p></div>`,
+    '<button class="btn" data-a="askAns:ate">I ate, the usual</button><button class="btn ghost" data-a="askAns:skip">I skipped it</button>',{col:true});
+};
+A.askAns=function(a){
+  const q=U.sh&&U.sh.q;if(!q)return;
+  E.answerMeal(q.k,q.meal,a);F.play('pick');F.vib(8);U.closeSheet();U.render();
+  U.undoToast(a==='ate'?'Counted as your usual '+q.meal:'Counted as skipped',()=>{E.answerMeal(q.k,q.meal,null);U.render()});
+};
+/* the line about rehab opens the version it speaks of */
+A.rehabGo=function(){A.cooldown(E.rehabPlan().mode)};
+
+/* ---------------- rest ---------------- */
+/* Ten seconds without a touch and the clouds, the wind and the turning hunter hold still where they are (one class, animation-play-state), so the screen has nothing
+   to draw. The next touch, key or scroll wakes them. MainActivity.java lets the display leave its fastest mode by itself. */
+const REST=U.REST_MS=10000;let t=null,resting=false;
+const rest=()=>{if(resting||U.scene)return arm();resting=true;document.body.classList.add('holdstill')};
+const arm=()=>{clearTimeout(t);t=setTimeout(rest,REST)};
+const wake=U.wake=function(){if(resting){resting=false;document.body.classList.remove('holdstill')}arm()};
+['pointerdown','keydown','wheel','touchmove'].forEach(n=>document.addEventListener(n,wake,{passive:true,capture:true}));
+document.addEventListener('scroll',wake,{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(t);else wake()});
+arm();
 })();
 
 </script>
