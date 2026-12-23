@@ -3393,7 +3393,7 @@ HS.CAP_KG=40;
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
-HS.VERSION='0.16';
+HS.VERSION='0.17';
 HS.BUILD=0;   /* set by build.py --native --build N (the CI run number); 0 means a development or web build */
 HS.REPO='zeralinguistics/Habit-Sync';
 
@@ -4401,10 +4401,21 @@ E.emit=(n,d)=>{(bus[n]||[]).forEach(f=>{try{f(d)}catch(e){console.error(e)}})};
 /* ---- state ---- */
 const KEY='habitsync.proto.v4';   /* same key as before, so existing data keeps working; the schema version lives inside */
 const SCHEMA=5;
-/* The day does not end at midnight: it ends at cfg.dayStart (3 am by default), so clearing the day at 1 am still belongs to yesterday. */
-let SHIFT=3;   /* the default day end, so even the very first blank() (before settings load) dates the day correctly after midnight */
+/* The day does not end at midnight: it ends at cfg.dayStart (5 am by default since 0.17), so a walk or a meal at 4 am still belongs to yesterday. After an early
+   night it ends sooner: once the owner has slept three hours and is up between 3 am and then, the new day begins at that minute (S.woke, or d.wake of that date). */
+let SHIFT=5,save_=()=>null;   /* the default day end, so even the very first blank() (before settings load) dates the day correctly after midnight */
 E.setShift=h=>{SHIFT=Math.max(0,Math.min(6,+h||0))};
-E.now=()=>SHIFT?new Date(Date.now()-SHIFT*36e5):new Date();
+const calKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+/* the minute of that date at which its day begins */
+E.WAKE_FROM=180;
+E.startOf=date=>{
+  const b=SHIFT*60,s=save_();if(!s||b<=E.WAKE_FROM)return b;
+  const w=s.woke&&s.woke.k===date?s.woke.m:null,d=s.days&&s.days[date],v=w!=null?w:d&&d.wake>=E.WAKE_FROM&&d.hSleep>=3?d.wake:null;
+  return v!=null&&v<b?v:b;
+};
+/* the day a moment belongs to */
+E.dayOf=t=>{const x=new Date(t);if(isNaN(x))return'';const k=calKey(x);if(x.getHours()*60+x.getMinutes()>=E.startOf(k))return k;x.setDate(x.getDate()-1);return calKey(x)};
+E.now=()=>{const n=new Date();if(!SHIFT)return n;const m=n.getHours()*60+n.getMinutes();return m<SHIFT*60&&m>=E.WAKE_FROM&&m>=E.startOf(calKey(n))?n:new Date(n.getTime()-SHIFT*36e5)};
 const dkey=E.dkey=(d)=>{d=d||E.now();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 /* defined this early because migrate() reads a saved game while this file is still loading */
 /* day numbers are remembered: the forecasts and streaks ask for the same few hundred dates over and over */
@@ -4412,12 +4423,12 @@ let dayNo={},dayNoN=0;
 const dayNum=E.dayNum=s=>{let v=dayNo[s];if(v===undefined){if(dayNoN>4000){dayNo={};dayNoN=0}const x=String(s).split('-').map(Number);v=dayNo[s]=Date.UTC(x[0],x[1]-1,x[2])/864e5;dayNoN++}return v};
 E.daysBetween=function(a,b){return Math.round(dayNum(b)-dayNum(a))};
 const CFG0={name:'PLAYER',kcal:2050,protein:140,goalW:70,gateStep:.5,bossEvery:4,stepGoal:0,strict:'standard',theme:'auto',volume:.8,haptics:true,sound:true,contract:'',partner:'',
-  height:166,age:21,deficit:530,water:3000,roast:'playful',nudgeSound:'system',camp:true,autoKcal:true,dayStart:3,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)',wake:0};
+  height:166,age:21,deficit:530,water:3000,roast:'playful',nudgeSound:'system',camp:true,autoKcal:true,dayStart:5,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)',wake:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
 /* bring any saved state up to the current schema without losing anything */
 const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null,fd:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -4474,6 +4485,9 @@ function migrate(p){
   st.stepsAsked=st.stepsAsked===true;st.mv=moveRepair(st.mv);
   {const q=st.quote&&typeof st.quote==='object'&&!Array.isArray(st.quote)?st.quote:{};st.quote={on:q.on!==false,day:typeof q.day==='string'?q.day:'',dk:typeof q.dk==='string'?q.dk:'',id:typeof q.id==='string'?q.id:'',seen:Array.isArray(q.seen)?q.seen.filter(x=>typeof x==='string').slice(-30):[],fav:Array.isArray(q.fav)?q.fav.filter(x=>typeof x==='string').slice(0,200):[]}}
   {const n=st.nudge&&typeof st.nudge==='object'&&!Array.isArray(st.nudge)?st.nudge:{};st.nudge={};Object.keys(n).forEach(k=>{if(/^[a-z]+$/.test(k)&&['own','system','koto','taiko','blade','spark'].indexOf(n[k])>=0)st.nudge[k]=n[k]})}   /* the sound of each kind of reminder (0.15) */
+  /* 0.17: the day ends at 5 am. The old default moves once; a time chosen after that stays */
+  if(!(p&&p.day5===true)&&st.cfg.dayStart===3)st.cfg.dayStart=5;st.day5=true;
+  {const w=st.woke;if(!(w&&typeof w==='object'&&/^\d{4}-\d\d-\d\d$/.test(w.k)&&typeof w.m==='number'&&w.m>=180&&w.m<=360))st.woke=null;if(!(typeof st.seen==='number'&&isFinite(st.seen)&&st.seen>0))st.seen=0}
   /* 0.16: what the reminders learned, the forecasts kept to be checked, and how much the widgets move */
   {const D=/^\d{4}-\d\d-\d\d$/,N=x=>typeof x==='number'&&isFinite(x),o=st.nud,q={};if(o.plan&&typeof o.plan==='object'&&!Array.isArray(o.plan))Object.keys(o.plan).forEach(k=>{const x=o.plan[k];if(!D.test(k)||!x||typeof x!=='object')return;const y={};Object.keys(x).forEach(s=>{if(/^[a-z]+$/.test(s)&&Array.isArray(x[s])&&x[s].length===3&&x[s].every(N))y[s]=x[s]});if(Object.keys(y).length)q[k]=y});
    st.nud={plan:q,log:(Array.isArray(o.log)?o.log:[]).filter(x=>Array.isArray(x)&&x.length===5&&D.test(x[0])&&/^[a-z]+$/.test(x[1])&&x.slice(2).every(N)).slice(-300)};
@@ -4575,7 +4589,7 @@ function moveRepair(mv){
 })();
 E.setShift(S.cfg.dayStart);
 E.blank=blank;E.migrate=migrate;E.KEY=KEY;E._set=function(x){S=x;E.setShift(S.cfg.dayStart)};
-E.S=()=>S;
+E.S=()=>S;save_=()=>S;
 let warned=false;
 E.persist=function(){
   mem=S;
@@ -4624,6 +4638,10 @@ E.T=function(){
 E.di=()=>(E.now().getDay()+6)%7;
 /* minutes since midnight of the current (shifted) day; past midnight but before the day ends this is above 1440 */
 E.nowMin=()=>{const n=new Date(),sh=E.now();return n.getHours()*60+n.getMinutes()+(dkey(n)===dkey(sh)?0:1440)};   /* wall-clock minutes, so a daylight-saving change cannot shift them */
+/* up early: the new day begins now (or at that minute) instead of at 5 am */
+E.startDay=function(m){const n=new Date();S.woke={k:calKey(n),m:Math.max(E.WAKE_FROM,Math.round(m==null?n.getHours()*60+n.getMinutes():m))};E.save()};
+/* still yesterday although it is early morning */
+E.smallHours=function(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return m>=E.WAKE_FROM&&m<360&&calKey(n)!==dkey()};
 function weekKey(){const d=E.now();d.setDate(d.getDate()-E.di());return dkey(d)}
 E.weekKey=weekKey;
 
@@ -6504,7 +6522,8 @@ E.STAT_INFO={
 <script>
 /* engine-move.js: which day a step belongs to. No DOM.
    Health Connect and the phone count from midnight to midnight, but a walk at one in the morning belongs to the evening before it. So the night is cut:
-   everything up to 2 am counts for the day before, and when the sleep log says you fell asleep later than that (before 6 am), everything up to then.
+   everything up to the end of the app's day (5 am; sooner after an early night, see E.startOf) counts for the day before, and when the sleep log says you fell asleep
+   later than that (before 6 am), everything up to then.
    Samsung Health may store a whole day as one block, which cannot be cut afterwards. That is why the total is also written down as the night goes on:
      S.mv[date] = {s: steps since midnight, a: active kcal since midnight, t: {minute: steps by then}, u: {minute: kcal by then}}   (minutes 10 to 360)
    A day's steps are its date's total, less its own small hours, plus the small hours of the next date. StepsLive.java follows the same rule. */
@@ -6516,7 +6535,7 @@ const next=k=>E.addDays(k,1);
 E.dateKey=t=>{const x=t==null?new Date():new Date(t);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 /* the minute of that date at which the day before it ends */
 E.cutOf=function(date){
-  const c=S().cfg.dayStart,base=Math.min(2,c==null?3:c)*60,d=S().days[date],b=d?d.bed:null;
+  const base=E.startOf(date),d=S().days[date],b=d?d.bed:null;
   return b!=null&&b>base&&b<=LAST?b:base;
 };
 const slot=m=>Math.min(LAST,Math.max(10,Math.ceil(m/10)*10));
@@ -6529,23 +6548,25 @@ E.movePut=function(date,f,v,min){
   const ks=Object.keys(S().mv).sort();while(ks.length>10)delete S().mv[ks.shift()];
 };
 /* what was walked (f 's') or burned (f 'a') on that date before the cut */
-E.moveNight=function(date,f){
+E.moveNight=function(date,f,cut){
   const r=(S().mv||{})[date];if(!r)return 0;
-  const c=E.cutOf(date),now=new Date();
+  const c=cut==null?E.cutOf(date):cut,now=new Date();
   if(E.dateKey(now)===date&&now.getHours()*60+now.getMinutes()<c)return r[f];
   let v=0;const m=f==='s'?r.t:r.u;Object.keys(m).forEach(k=>{if(+k<=c&&m[k]>v)v=m[k]});
   /* energy that arrived late: what those steps cost */
-  if(f==='a')v=Math.max(v,E.moveNight(date,'s')*.0005*(E.trend()||80));
+  if(f==='a')v=Math.max(v,E.moveNight(date,'s',c)*.0005*(E.trend()||80));
   return Math.min(r[f],Math.round(v));
 };
 /* the steps or active kcal of an app day, or null when nothing is known of that date */
 E.moveDay=function(k,f){const r=(S().mv||{})[k],n=(S().mv||{})[next(k)];return r||n?Math.max(0,(r?r[f]-E.moveNight(k,f):0)+(n?E.moveNight(next(k),f):0)):null};
-/* writes them into the log. A day that is over can grow; it only shrinks by the small hours that belong to the day before. */
+/* writes them into the log. A day that is over can grow; it only shrinks by the small hours that belong to the day before,
+   and by those it was given before the sleep log told that the next day had begun early. */
 E.moveApply=function(k){
   const d=S().days[k],r=(S().mv||{})[k];if(!d)return false;let ch=false;
   [['s','hSteps'],['a','hAct']].forEach(x=>{
     const f=x[0],h=x[1],v=E.moveDay(k,f),old=+d[h]||0;if(v==null||v===old)return;
-    if(k!==E.dkey()&&v<old&&!(r&&r[f]>=old&&E.moveNight(k,f)>0))return;
+    const nk=next(k),base=(E.cfg().dayStart||0)*60,lent=E.cutOf(nk)<base&&(S().mv||{})[nk]?E.moveNight(nk,f,base)-E.moveNight(nk,f):0;
+    if(k!==E.dkey()&&v<old&&!(lent>0&&old<=v+lent)&&!(r&&r[f]>=old&&E.moveNight(k,f)>0))return;
     if(f==='s'){if(v>0&&(!(+d.steps>0)||+d.steps===old||+d.steps<v))d.steps=String(v)}
     d[h]=v;ch=true;
   });
@@ -7002,7 +7023,7 @@ const E=HS.E,S=()=>E.S();
 /* the same meal windows as the Today screen (ui-core U.WIN); a meal counts as missed half an hour after its window closes */
 const WIN={breakfast:[480,570],lunch:[780,870],dinner:[1200,1290]};
 const MISSED={breakfast:600,lunch:900,dinner:1320};
-const LIFT_AT=1050,THIRST_AT=840,RISK_AT=1080,SLEEP_AT=1380,SLEEP_UNTIL=330,DAY_END=1620;
+const LIFT_AT=1050,THIRST_AT=840,RISK_AT=1080,SLEEP_AT=1380,SLEEP_UNTIL=330,dayEnd=()=>1440+(E.cfg().dayStart||0)*60;
 E.MOOD_ORDER=['calm','lit','hungry','lift','thirsty','risk','cold','sleep'];
 /* name and trigger, for the Your icon sheet; the trigger is the plain rule the mood follows */
 E.MOOD_INFO={
@@ -7024,6 +7045,7 @@ E.moodCtx=function(){
   const rest=plan==='Rest'&&!d.sess;
   const started=E.daysBetween(S().start,E.dkey())>=1;
   return{
+    up:E.startOf(E.dkey())<(E.cfg().dayStart||0)*60?0:SLEEP_UNTIL,   /* up before the day would have begun by itself */
     d:d,plan:d.sess||plan,n:si.n,lit:lit,closed:!!d.closed,
     meals:['breakfast','lunch','dinner'].filter(m=>!(d.done&&d.done[m])&&!(d.skip&&d.skip[m])),
     liftOpen:!rest&&!d.workout,
@@ -7032,11 +7054,11 @@ E.moodCtx=function(){
     goal:E.sparkGoal(),going:E.goingNow?E.goingNow():null
   };
 };
-/* the mood at a minute of the day (0 to 1620, as E.nowMin counts it), given the day's context */
+/* the mood at a minute of the day (0 to 1740, as E.nowMin counts it), given the day's context */
 E.moodFor=function(x,min){
   const mk=(key,line)=>({key:key,name:E.MOOD_INFO[key].name,line:line});
   if(!x.lit&&x.n>=2&&min>=RISK_AT&&min<SLEEP_AT)return mk('risk',x.n+'-day streak on the line');
-  if(min>=SLEEP_AT||min<SLEEP_UNTIL)return mk('sleep','Time to rest');
+  if(min>=SLEEP_AT||min<Math.min(SLEEP_UNTIL,x.up))return mk('sleep','Time to rest');
   if(x.going&&min-x.going.t<240)return mk('lift',x.going.s+' in progress');   /* the owner is in the gym: a meal can wait */
   const miss=x.meals.find(m=>min>=MISSED[m]);
   if(miss)return mk('hungry',cap(miss)+' still open');
@@ -7049,9 +7071,9 @@ E.moodFor=function(x,min){
 };
 E.moodAt=function(min){return E.moodFor(E.moodCtx(),min)};
 E.mood=function(){return E.moodAt(E.nowMin())};
-/* every change of mood from now until the day ends at 3 am: [{at: epoch ms, mood, line}], the first entry is now */
+/* every change of mood from now until the day ends at 5 am: [{at: epoch ms, mood, line}], the first entry is now */
 E.moodTimeline=function(){
-  const x=E.moodCtx(),now=E.nowMin(),t0=Date.now(),out=[];let last=null;
+  const x=E.moodCtx(),now=E.nowMin(),DAY_END=dayEnd(),t0=Date.now(),out=[];let last=null;
   for(let m=now;m<DAY_END;m+=5){
     const r=E.moodFor(x,m);
     if(r.key!==last){out.push({at:m===now?t0:t0+(m-now)*60000,mood:r.key,line:r.line});last=r.key}
@@ -7412,10 +7434,10 @@ L.native=()=>!!(HS.native&&HS.native.native()&&P());
 L.on=()=>st().on;
 L.name=()=>st().label||'';
 
-/* the day a moment belongs to: the app's day ends at 3 am, but an entry stamped midnight is one that only has a date */
+/* the day a moment belongs to: the app's day ends at 5 am, but an entry stamped midnight is one that only has a date */
 function dayOf(t){
   const x=new Date(t);if(isNaN(x))return'';
-  const y=x.getHours()===0&&x.getMinutes()===0?x:new Date(t-(E.cfg().dayStart||0)*36e5);
+  if(x.getHours()||x.getMinutes())return E.dayOf(t);const y=x;
   return y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
 }
 const mealOf=r=>{const m=r.meal;if(m>=1&&m<=4)return MEALS[m-1];const h=new Date(r.t).getHours();return h>=5&&h<11?'breakfast':h>=11&&h<16?'lunch':h>=16&&h<19?'snack':'dinner'};
@@ -8109,6 +8131,11 @@ E.answerMeal=function(k,meal,a){
   d.fd=Object.keys(fd).length?fd:null;E.save();return true;
 };
 
+/* ======================== up before the day ends ======================== */
+/* Between 3 and 5 am the app cannot tell a late night from an early morning until the sleep log arrives. After three hours without the app it asks. */
+E.away=0;
+E.wakeAsk=function(){return E.smallHours()&&E.away>=180?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]:null};
+
 /* ======================== rehab: the short one on the days it falls away ======================== */
 /* 'full' is the whole cooldown; 'quick' is the physio's daily block alone, which already counts the day. Which one is offered follows the last four weeks */
 E.rehabOdds=function(sess){
@@ -8127,6 +8154,7 @@ E.todayLine=function(o){
   E.noteForecasts();
   const a=base(o),m=E.nowMin(),d=E.day();
   if(a.id==='body'||a.id==='going')return a;
+  const w=E.wakeAsk();if(w)return{id:'wake',t:'Up early? Start '+w+' now.',tone:'info',go:'startDay'};
   const q=E.askMeal();
   if(q&&m<780)return{id:'ask',t:'Did you have '+q.meal+' yesterday?',tone:'info',go:'askMeal'};
   /* rehab speaks before dinner and again once dinner is in; between the two the protein can still be changed */
@@ -8406,7 +8434,7 @@ async function rhythm(p,S,mid){
   }catch(e){}
 }
 const sum=(r)=>(r&&r.samples||[]).reduce((a,s)=>a+(s.value||0),0);
-/* the totals since midnight of every date the app's day touches (two of them between midnight and 3 am), and the small hours in detail */
+/* the totals since midnight of every date the app's day touches (two of them between midnight and 5 am), and the small hours in detail */
 async function moved(p,fine){
   const now=new Date(),cal=E.dateKey(now),min=now.getHours()*60+now.getMinutes(),got={},dates=[E.dkey()];if(cal!==dates[0])dates.push(cal);
   for(const[t,f]of[['steps','s'],['calories','a']]){
@@ -8431,9 +8459,19 @@ function settle(){
 }
 /* while the app is open the steps and the strain follow you: at once when the phone's counter moves, and every minute from Health Connect */
 let busy=false,timer=null;
+/* between 3 and 5 am: has the owner slept and got up? Then the new day begins at that minute, not at 5 */
+async function woke(p){
+  if(!p||!E.smallHours())return false;
+  try{
+    const now=new Date(),cal=E.dateKey(now),mid=new Date(cal+'T00:00:00'),r=await p.readSamples({dataType:'sleep',startDate:new Date(mid.getTime()-6*3600e3).toISOString(),endDate:now.toISOString(),limit:30});
+    const n=night((r.samples||[]).filter(s=>new Date(s.endDate)>=mid));
+    if(n.mins>=180&&n.wake>=E.WAKE_FROM&&n.wake<=now.getHours()*60+now.getMinutes()){E.startDay(n.wake);return true}
+  }catch(e){}
+  return false;
+}
 H.live=async function(own){
   const p=P();if(busy||!H.native())return false;busy=true;
-  try{await phone();if(!own&&p&&E.S().health.on)await moved(p,false);const ch=settle();if(ch){E.save();if(H.onMove)H.onMove()}return ch}
+  try{const up=!own&&E.S().health.on&&await woke(p);await phone();if(!own&&p&&E.S().health.on)await moved(p,false);const ch=settle()||up;if(ch){E.save();if(H.onMove)H.onMove()}return ch}
   catch(e){return false}finally{busy=false}
 };
 H.follow=function(){
@@ -8444,6 +8482,7 @@ H.sync=async function(){
   const p=P(),S=E.S();
   if(!p)return{ok:false,msg:'Samsung Health sync works in the Android app.'};
   if(!S.health.on)return{ok:false,msg:'Connect Samsung Health first.'};
+  await woke(p);
   const now=new Date(),k0=E.dkey(),mid=new Date(k0+'T00:00:00');   /* the app's day, which can run past midnight */
   const out={ok:true},d=E.day(),end=new Date(Math.min(now,new Date(E.addDays(k0,1)+'T00:00:00')));
   const day={startDate:mid.toISOString(),endDate:end.toISOString(),bucket:'day',aggregation:'sum'};
@@ -8464,8 +8503,8 @@ H.sync=async function(){
   await tryit('sleep',async()=>{
     const from=new Date(mid.getTime()-6*3600e3);   /* from 6pm yesterday */
     const r=await p.readSamples({dataType:'sleep',startDate:from.toISOString(),endDate:now.toISOString(),limit:30});
-    /* a session that ended before midnight is not last night's */
-    const n=night((r.samples||[]).filter(s=>!(new Date(s.endDate)<mid)));
+    /* a session that ended before midnight is not last night's, and one that ends after the next midnight is the night to come */
+    const nx=new Date(E.addDays(k0,1)+'T00:00:00'),n=night((r.samples||[]).filter(s=>!(new Date(s.endDate)<mid)&&!(new Date(s.endDate)>=nx)));
     if(n.mins>60){putNight(d,n);out.sleep=d.hSleep;if(d.sleep==null)E.logSleep(Math.round(d.hSleep*2)/2)}
   });
   /* after the sleep, because the night decides where the day before ends */
@@ -9643,7 +9682,7 @@ W.push=async function(force){
         scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,live:sc.live?sc.live.at:undefined,layers:sc.layers.map(l=>({m:l.m,b:l.b?1:undefined,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
       }
     }
-    await P().update({images:chunk,commit:true,motion:E.S().wmove||'full',day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
+    await P().update({images:chunk,commit:true,motion:E.S().wmove||'full',day:E.dkey(),dayStart:cfg.dayStart==null?5:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
     last=key;return true;
   }catch(e){return false}
   finally{busy=false;if(again){again=false;W.schedule()}}
@@ -10190,7 +10229,7 @@ U.dateY=k=>new Date(k+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',mon
 U.DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 U.WIN={breakfast:[480,570],lunch:[780,870],dinner:[1200,1290]};
 U.MEALS=['breakfast','lunch','dinner'];
-U.mealNow=function(){const t=E.nowMin();return t>=360&&t<660?'breakfast':t>=660&&t<960?'lunch':t>=1140&&t<1620?'dinner':'snack'};
+U.mealNow=function(){const t=E.nowMin();return t>=360&&t<660?'breakfast':t>=660&&t<960?'lunch':t>=1140&&t<1740?'dinner':'snack'};
 /* the meal the Meals chip opens: the meal of the hour while it is open, else the earliest main meal whose time has come and is still open */
 U.mealOpen=function(){const t=E.nowMin(),d=E.day(),st={breakfast:0,lunch:660,dinner:1140};const op=x=>!(d.done&&d.done[x])&&!(d.skip&&d.skip[x]),now=U.mealNow();if(now!=='snack'&&op(now))return now;return U.MEALS.find(x=>t>=st[x]&&op(x))||now};
 const $=U.$,esc=U.esc,fmt=U.fmt;
@@ -10597,12 +10636,12 @@ U.boot=function(){
     else setTimeout(()=>U.welcome&&U.welcome(),250);
   }
   /* Samsung Health: a quiet refresh when the app opens and whenever it comes back to the front (at most every 10 minutes) */
-  const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{});if(U.foodLinkAuto)U.foodLinkAuto().catch(()=>{})};
+  const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{U.rollDay&&U.rollDay();if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{});if(U.foodLinkAuto)U.foodLinkAuto().catch(()=>{})};
   hAuto();document.addEventListener('visibilitychange',()=>{if(!document.hidden)hAuto()});
   if(HS.widget)HS.widget.start();
   /* steps and strain follow you while the app is open */
   if(HS.health&&HS.health.native()){
-    HS.health.onMove=()=>{if(!U.sh&&!U.scene&&/^(home|stats|path)$/.test(U.tab))U.render()};
+    HS.health.onMove=()=>{U.rollDay&&U.rollDay();if(!U.sh&&!U.scene&&/^(home|stats|path)$/.test(U.tab))U.render()};
     HS.health.follow();document.addEventListener('visibilitychange',()=>HS.health.follow());
     const w=HS.native.plugin('HabitWidget');if(w&&w.addListener)try{w.addListener('steps',()=>HS.health.live(true))}catch(e){}
   }
@@ -10628,8 +10667,8 @@ U.boot=function(){
   },500);
   /* coming back to the app after a while: new day, new windows */
   let lastDay=E.dkey();
-  /* a new day (the app's day ends at 3 am): a sheet left open belongs to yesterday, and yesterday is settled. This also runs while the app stays open overnight. */
-  const rollDay=()=>{
+  /* a new day (the app's day ends at 5 am, or when the owner gets up after an early night): a sheet left open belongs to yesterday, and yesterday is settled. This also runs while the app stays open overnight. */
+  const rollDay=U.rollDay=()=>{
     if(E.dkey()===lastDay)return false;
     lastDay=E.dkey();if(U.sh)U.closeSheetQuiet();
     E.sweep();E.sparkSweep();E.sparkEarn();E.checkUnlocks();E.checkGoals();
@@ -11668,7 +11707,7 @@ const SECS={
   profile:{t:'Profile and goals',html:()=>{const c=E.cfg();return NUMF[0][1].map(fieldRow).join('')+`<div class="fr"><span>Gate size</span><div class="seg2">${[.5,1].map(g=>`<button data-a="gate:${g}" aria-pressed="${c.gateStep===g}">${g} kg</button>`).join('')}</div></div>
       <div class="fr"><span>Camp week after each boss</span>${seg('camp',[[1,'On'],[0,'Off']],c.camp!==false?1:0)}</div>
       <div class="fr"><span>Auto-lower calories at bosses</span>${seg('autok',[[1,'On'],[0,'Off']],c.autoKcal!==false?1:0)}</div>
-      <div class="fr"><span>Your day ends at</span>${seg('dayend',[[0,'12 am'],[2,'2 am'],[3,'3 am'],[4,'4 am']],c.dayStart==null?3:c.dayStart)}</div>`}},
+      <div class="fr"><span>Your day ends at</span>${seg('dayend',[[0,'12 am'],[3,'3 am'],[4,'4 am'],[5,'5 am']],c.dayStart==null?5:c.dayStart)}</div>`}},
   targets:{t:'Daily targets',html:()=>{const c=E.cfg(),g=E.sparkGoal();return NUMF[1][1].map(fieldRow).join('')+
       `<div class="fr"><span>Daily streak goal<small class="sub2">pillars to light the day</small></span>${seg('sgoalset',[[3,'Easy 3'],[4,'Steady 4'],[5,'Hard 5']],g)}</div>`}},
   protein:{t:'Protein backup',html:()=>{
@@ -11787,7 +11826,7 @@ A.help=function(){
     sec('Gates, bosses and realms','You are going from '+S.startW+' kg to '+c.goalW+' kg in '+pl.gates.length+' gates of '+c.gateStep+' kg of <i>trend</i>. Every fourth kilo is a <b>boss gate</b>: it opens a new realm that changes the colours, backdrop and weather of the whole app, unlocks gear, lowers your daily calories a little, and starts a <b>camp week</b> at maintenance so you recover before the next push.')+
     sec('Gear','Gear is never bought. It unlocks when you do the work, and the closest unlock is always shown on your hunter\u2019s page: tap the hunter on Today. Wear whatever you have earned.')+
     sec('Rehab','Rehab comes from your physio\u2019s list, spread over the training cycle. The guided session shows one move at a time with a moving outline and a hold timer. Your pain check-in sets a traffic light: green carries on, amber holds the strength work back, red keeps it gentle and tells you to message your physio.')+
-    sec('Your data','Everything is stored on this phone, and a copy goes to your files every day. Save my data in Settings also puts a copy on Drive. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart==null?3:c.dayStart)+' am, so a meal logged after midnight still counts for yesterday.'),
+    sec('Your data','Everything is stored on this phone, and a copy goes to your files every day. Save my data in Settings also puts a copy on Drive. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart||12)+' am, or when you wake after an early night, so a walk or a meal after midnight still counts for yesterday.'),
     '<button class="btn" data-a="close">Got it</button>');
 };
 
@@ -14421,6 +14460,14 @@ A.askAns=function(a){
   E.answerMeal(q.k,q.meal,a);F.play('pick');F.vib(8);U.closeSheet();U.render();
   U.undoToast(a==='ate'?'Counted as your usual '+q.meal:'Counted as skipped',()=>{E.answerMeal(q.k,q.meal,null);U.render()});
 };
+/* up early: today starts now */
+A.startDay=function(){
+  const old=JSON.stringify(E.S()),go=()=>{E.save();if(U.rollDay)U.rollDay();U.render(true)};
+  E.startDay();E.away=0;F.play('pick');F.vib(8);go();
+  U.undoToast('Good morning. The new day has started',()=>{E._set(E.migrate(JSON.parse(old)));go()});
+};
+const seen=()=>{const s=E.S();E.away=s.seen>0?Math.max(0,(Date.now()-s.seen)/6e4):0};seen();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){E.S().seen=Date.now();E.persist()}else{seen();if(E.wakeAsk()&&!U.sh&&!U.scene)U.render()}});
 /* the line about rehab opens the version it speaks of */
 A.rehabGo=function(){A.cooldown(E.rehabPlan().mode)};
 
