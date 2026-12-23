@@ -15,7 +15,7 @@ U.dateY=k=>new Date(k+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',mon
 U.DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 U.WIN={breakfast:[480,570],lunch:[780,870],dinner:[1200,1290]};
 U.MEALS=['breakfast','lunch','dinner'];
-U.mealNow=function(){const t=E.nowMin();return t>=360&&t<660?'breakfast':t>=660&&t<960?'lunch':t>=1140&&t<1620?'dinner':'snack'};
+U.mealNow=function(){const t=E.nowMin();return t>=360&&t<660?'breakfast':t>=660&&t<960?'lunch':t>=1140&&t<1740?'dinner':'snack'};
 /* the meal the Meals chip opens: the meal of the hour while it is open, else the earliest main meal whose time has come and is still open */
 U.mealOpen=function(){const t=E.nowMin(),d=E.day(),st={breakfast:0,lunch:660,dinner:1140};const op=x=>!(d.done&&d.done[x])&&!(d.skip&&d.skip[x]),now=U.mealNow();if(now!=='snack'&&op(now))return now;return U.MEALS.find(x=>t>=st[x]&&op(x))||now};
 const $=U.$,esc=U.esc,fmt=U.fmt;
@@ -422,12 +422,12 @@ U.boot=function(){
     else setTimeout(()=>U.welcome&&U.welcome(),250);
   }
   /* Samsung Health: a quiet refresh when the app opens and whenever it comes back to the front (at most every 10 minutes) */
-  const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{});if(U.foodLinkAuto)U.foodLinkAuto().catch(()=>{})};
+  const hAuto=()=>{if(HS.health&&HS.health.auto)HS.health.auto().then(r=>{U.rollDay&&U.rollDay();if(r&&r.ok&&U.tab==='home'&&!U.sh)U.render()}).catch(()=>{});if(U.foodLinkAuto)U.foodLinkAuto().catch(()=>{})};
   hAuto();document.addEventListener('visibilitychange',()=>{if(!document.hidden)hAuto()});
   if(HS.widget)HS.widget.start();
   /* steps and strain follow you while the app is open */
   if(HS.health&&HS.health.native()){
-    HS.health.onMove=()=>{if(!U.sh&&!U.scene&&/^(home|stats|path)$/.test(U.tab))U.render()};
+    HS.health.onMove=()=>{U.rollDay&&U.rollDay();if(!U.sh&&!U.scene&&/^(home|stats|path)$/.test(U.tab))U.render()};
     HS.health.follow();document.addEventListener('visibilitychange',()=>HS.health.follow());
     const w=HS.native.plugin('HabitWidget');if(w&&w.addListener)try{w.addListener('steps',()=>HS.health.live(true))}catch(e){}
   }
@@ -453,8 +453,8 @@ U.boot=function(){
   },500);
   /* coming back to the app after a while: new day, new windows */
   let lastDay=E.dkey();
-  /* a new day (the app's day ends at 3 am): a sheet left open belongs to yesterday, and yesterday is settled. This also runs while the app stays open overnight. */
-  const rollDay=()=>{
+  /* a new day (the app's day ends at 5 am, or when the owner gets up after an early night): a sheet left open belongs to yesterday, and yesterday is settled. This also runs while the app stays open overnight. */
+  const rollDay=U.rollDay=()=>{
     if(E.dkey()===lastDay)return false;
     lastDay=E.dkey();if(U.sh)U.closeSheetQuiet();
     E.sweep();E.sparkSweep();E.sparkEarn();E.checkUnlocks();E.checkGoals();

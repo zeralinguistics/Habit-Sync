@@ -18,7 +18,7 @@ vm.createContext(sandbox);
 const HS=sandbox.HS,E=HS.E;
 let fails=0,n=0;
 const ok=(c,msg)=>{n++;if(!c){fails++;console.log('FAIL',msg)}};
-const at=(h,m)=>{CLOCK=new Date(2026,11,14,h,m).getTime()};   /* hours past midnight count as the same day until 3 am, as the app does */
+const at=(h,m)=>{CLOCK=new Date(2026,11,14,h,m).getTime()};   /* hours past midnight count as the same day until 5 am, as the app does */
 const atNext=(h,m)=>{CLOCK=new Date(2026,11,15,h,m).getTime()};
 
 function fresh(o){
@@ -103,6 +103,7 @@ ok(key(23,0)==='sleep','23:00 is asleep');
 ok(key(1,0)==='sleep','1 am is asleep');
 atNext(4,0);
 ok(E.mood().key==='sleep','4 am the next morning is still asleep');
+E.startDay();ok(E.mood().key!=='sleep','up early and the day started: awake');
 fresh({n:12,met:0,done:{breakfast:true,lunch:true,dinner:true},water:3000,plan:'Rest'});
 ok(key(22,0)==='risk','an unlit day with a streak is on the line even late');
 ok(key(23,30)==='sleep','from 23:00 the mark sleeps (the streak line has gone to bed too)');

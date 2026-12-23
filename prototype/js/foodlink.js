@@ -15,10 +15,10 @@ L.native=()=>!!(HS.native&&HS.native.native()&&P());
 L.on=()=>st().on;
 L.name=()=>st().label||'';
 
-/* the day a moment belongs to: the app's day ends at 3 am, but an entry stamped midnight is one that only has a date */
+/* the day a moment belongs to: the app's day ends at 5 am, but an entry stamped midnight is one that only has a date */
 function dayOf(t){
   const x=new Date(t);if(isNaN(x))return'';
-  const y=x.getHours()===0&&x.getMinutes()===0?x:new Date(t-(E.cfg().dayStart||0)*36e5);
+  if(x.getHours()||x.getMinutes())return E.dayOf(t);const y=x;
   return y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
 }
 const mealOf=r=>{const m=r.meal;if(m>=1&&m<=4)return MEALS[m-1];const h=new Date(r.t).getHours();return h>=5&&h<11?'breakfast':h>=11&&h<16?'lunch':h>=16&&h<19?'snack':'dinner'};

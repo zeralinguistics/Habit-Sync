@@ -65,7 +65,7 @@ async function monkey(p, n, label) {
 }
 (async () => {
   br = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
-  const day = new Date('2026-10-05T03:00:00+05:30').getTime(), sets = ['open', 'going', 'done', 'pain', 'pass', 'lazy'], jobs = [];
+  const day = new Date('2026-10-05T05:00:00+05:30').getTime(), sets = ['open', 'going', 'done', 'pain', 'pass', 'lazy'], jobs = [];
   jobs.push((async () => { const p = await page(null); await seed(p, 60); await halfHours(p, day, sets, 'sixty days'); await p.context().close(); })());
   jobs.push((async () => { const p = await page(null, 320, 568); await p.evaluate(() => { HS.E.reset(); HS.E.S().welcomed = true; HS.E.save(); }); await halfHours(p, day, sets, 'first day'); await p.context().close(); })());
   jobs.push((async () => { const p = await page(null, 360, 640); await seed(p, 45); await p.evaluate(() => HS.ui.render()); await monkey(p, 1500, 'random taps'); await p.context().close(); })());
@@ -85,7 +85,7 @@ async function monkey(p, n, label) {
   })());
   if (process.env.BACKUP) {
     const st = JSON.parse(fs.readFileSync(process.env.BACKUP, 'utf8')).state;
-    jobs.push((async () => { const p = await page(st, 360, 640, '2026-12-22T03:00:00+05:30'); await halfHours(p, new Date('2026-12-22T03:00:00+05:30').getTime(), sets, 'backup'); await p.context().close(); })());
+    jobs.push((async () => { const p = await page(st, 360, 640, '2026-12-22T05:00:00+05:30'); await halfHours(p, new Date('2026-12-22T05:00:00+05:30').getTime(), sets, 'backup'); await p.context().close(); })());
     jobs.push((async () => { const p = await page(st, 390, 844, '2026-12-22T08:00:00+05:30'); await monkey(p, 1500, 'backup taps'); await p.context().close(); })());
   }
   await Promise.all(jobs);

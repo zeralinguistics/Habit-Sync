@@ -382,7 +382,7 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
   ok(await pg.evaluate(() => document.querySelectorAll('#sheet .skd').length === 7 && /day streak/.test(document.querySelector('#sheet').textContent)), 'the streak chip opens the sheet with the last seven days on seeded history');
   await pg.evaluate(() => HS.ui.closeSheet()); await pg.waitForTimeout(500);
 
-  /* ---------- a day that ends at 3 am, for someone who goes to bed after midnight ---------- */
+  /* ---------- a day that ends at 5 am, for someone who goes to bed after midnight ---------- */
   const lp = await mk(null, '2026-10-06T01:10:00');
   await lp.goto(url); await lp.waitForTimeout(800);
   await lp.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.render(true); }); await lp.waitForTimeout(500);
@@ -396,8 +396,18 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
   ok(await lp.evaluate(() => HS.E.dkey()) === '2026-10-06', 'with the day ending at midnight, 01:10 is the next day');
   const lp2 = await mk(null, '2026-10-06T03:10:00');
   await lp2.goto(url); await lp2.waitForTimeout(700);
-  ok(await lp2.evaluate(() => HS.E.dkey() === '2026-10-06' && HS.E.nowMin() < 200), 'at 03:10 the new day has begun');
-  ok(lp.errs.length === 0 && lp2.errs.length === 0, 'no console errors around the day boundary');
+  const W0 = await lp2.evaluate(() => { const E = HS.E; E.S().welcomed = true; HS.ui.closeSheet(); E.day().water = 750; E.away = 0; E.save(); HS.ui.render(); const none = E.todayLine().id; E.away = 200; HS.ui.render(); return { k: E.dkey(), none, line: document.querySelector('#bubble').textContent, a: document.querySelector('#bubble').dataset.a }; });
+  ok(W0.k === '2026-10-05' && W0.none !== 'wake', 'at 03:10 it is still yesterday, and nothing is asked while the app is in use');
+  ok(W0.a === 'startDay' && /Start Tuesday now/.test(W0.line), 'after three hours away it offers to start the new day (' + W0.line + ')');
+  await lp2.click('#bubble'); await lp2.waitForTimeout(500);
+  const W1 = await lp2.evaluate(() => ({ k: HS.E.dkey(), m: HS.E.nowMin(), w: HS.E.day().water || 0, y: HS.E.S().days['2026-10-05'].water, mood: HS.E.mood().key }));
+  ok(W1.k === '2026-10-06' && W1.m === 190 && W1.w === 0 && W1.y === 750 && W1.mood !== 'sleep', 'one tap and the new day has begun, awake ' + JSON.stringify(W1));
+  await lp2.click('#undoBar button'); await lp2.waitForTimeout(400);
+  ok(await lp2.evaluate(() => HS.E.dkey() === '2026-10-05' && HS.E.day().water === 750 && !HS.E.S().days['2026-10-06']), 'and Undo gives yesterday back as it was');
+  const lp3 = await mk(null, '2026-10-06T05:05:00');
+  await lp3.goto(url); await lp3.waitForTimeout(700);
+  ok(await lp3.evaluate(() => HS.E.dkey() === '2026-10-06' && HS.E.nowMin() < 320), 'at 05:05 the new day has begun by itself');
+  ok(lp.errs.length === 0 && lp2.errs.length === 0 && lp3.errs.length === 0, 'no console errors around the day boundary');
 
   /* ---------- layout ---------- */
   ok(!(await pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), 'no horizontal page scroll');
@@ -1224,7 +1234,7 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
       return { n: ups.length, day: head.day, ds: head.dayStart, moods: head.moods, mood: head.mood, tl: (() => { try { return JSON.parse(head.timeline); } catch (e) { return null; } })(), pics, sc,
         water: HS.E.day().water, pending: window.__w.pending, steps: JSON.parse(head.steps || '{}'), perCall: Math.max(...first.map(u => (u.images || []).length)), motions: Object.keys(HS.widgetArt.MOTION), badName: imgs.filter(i => !/^[a-z0-9_.]{1,80}$/.test(i.name)).map(i => i.name) };
     });
-    ok(W.n >= 1 && W.day === '2026-10-05' && W.ds === 3, 'the app sends the day and a commit that applies the pictures (' + W.n + ' calls)');
+    ok(W.n >= 1 && W.day === '2026-10-05' && W.ds === 5, 'the app sends the day and a commit that applies the pictures (' + W.n + ' calls)');
     ok(JSON.stringify([...new Set(W.sc.map(s => s.id))]) === '[11,12,13,14,15]' && W.sc.length === 5 * W.moods.length, 'there is a scene for each of the five widgets and each mood still to come (' + W.sc.length + ')');
     ok(W.sc.every(s => W.pics[s.o.base] && s.o.layers.length >= 1 && s.o.layers.every(l => W.pics[l.p] && W.motions.includes(l.m))), 'every scene has its still picture, and every layer a picture and a motion Android knows');
     ok(W.sc.every(s => s.o.layers.every(l => l.x >= 0 && l.y >= 0 && l.x + l.w <= s.o.w + .1 && l.y + l.h <= s.o.h + .1)), 'every layer lies inside its widget');

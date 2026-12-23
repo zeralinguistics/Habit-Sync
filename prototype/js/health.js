@@ -79,7 +79,7 @@ async function rhythm(p,S,mid){
   }catch(e){}
 }
 const sum=(r)=>(r&&r.samples||[]).reduce((a,s)=>a+(s.value||0),0);
-/* the totals since midnight of every date the app's day touches (two of them between midnight and 3 am), and the small hours in detail */
+/* the totals since midnight of every date the app's day touches (two of them between midnight and 5 am), and the small hours in detail */
 async function moved(p,fine){
   const now=new Date(),cal=E.dateKey(now),min=now.getHours()*60+now.getMinutes(),got={},dates=[E.dkey()];if(cal!==dates[0])dates.push(cal);
   for(const[t,f]of[['steps','s'],['calories','a']]){
@@ -104,9 +104,19 @@ function settle(){
 }
 /* while the app is open the steps and the strain follow you: at once when the phone's counter moves, and every minute from Health Connect */
 let busy=false,timer=null;
+/* between 3 and 5 am: has the owner slept and got up? Then the new day begins at that minute, not at 5 */
+async function woke(p){
+  if(!p||!E.smallHours())return false;
+  try{
+    const now=new Date(),cal=E.dateKey(now),mid=new Date(cal+'T00:00:00'),r=await p.readSamples({dataType:'sleep',startDate:new Date(mid.getTime()-6*3600e3).toISOString(),endDate:now.toISOString(),limit:30});
+    const n=night((r.samples||[]).filter(s=>new Date(s.endDate)>=mid));
+    if(n.mins>=180&&n.wake>=E.WAKE_FROM&&n.wake<=now.getHours()*60+now.getMinutes()){E.startDay(n.wake);return true}
+  }catch(e){}
+  return false;
+}
 H.live=async function(own){
   const p=P();if(busy||!H.native())return false;busy=true;
-  try{await phone();if(!own&&p&&E.S().health.on)await moved(p,false);const ch=settle();if(ch){E.save();if(H.onMove)H.onMove()}return ch}
+  try{const up=!own&&E.S().health.on&&await woke(p);await phone();if(!own&&p&&E.S().health.on)await moved(p,false);const ch=settle()||up;if(ch){E.save();if(H.onMove)H.onMove()}return ch}
   catch(e){return false}finally{busy=false}
 };
 H.follow=function(){
@@ -117,6 +127,7 @@ H.sync=async function(){
   const p=P(),S=E.S();
   if(!p)return{ok:false,msg:'Samsung Health sync works in the Android app.'};
   if(!S.health.on)return{ok:false,msg:'Connect Samsung Health first.'};
+  await woke(p);
   const now=new Date(),k0=E.dkey(),mid=new Date(k0+'T00:00:00');   /* the app's day, which can run past midnight */
   const out={ok:true},d=E.day(),end=new Date(Math.min(now,new Date(E.addDays(k0,1)+'T00:00:00')));
   const day={startDate:mid.toISOString(),endDate:end.toISOString(),bucket:'day',aggregation:'sum'};
@@ -137,8 +148,8 @@ H.sync=async function(){
   await tryit('sleep',async()=>{
     const from=new Date(mid.getTime()-6*3600e3);   /* from 6pm yesterday */
     const r=await p.readSamples({dataType:'sleep',startDate:from.toISOString(),endDate:now.toISOString(),limit:30});
-    /* a session that ended before midnight is not last night's */
-    const n=night((r.samples||[]).filter(s=>!(new Date(s.endDate)<mid)));
+    /* a session that ended before midnight is not last night's, and one that ends after the next midnight is the night to come */
+    const nx=new Date(E.addDays(k0,1)+'T00:00:00'),n=night((r.samples||[]).filter(s=>!(new Date(s.endDate)<mid)&&!(new Date(s.endDate)>=nx)));
     if(n.mins>60){putNight(d,n);out.sleep=d.hSleep;if(d.sleep==null)E.logSleep(Math.round(d.hSleep*2)/2)}
   });
   /* after the sleep, because the night decides where the day before ends */

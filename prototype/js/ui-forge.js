@@ -65,7 +65,7 @@ const SECS={
   profile:{t:'Profile and goals',html:()=>{const c=E.cfg();return NUMF[0][1].map(fieldRow).join('')+`<div class="fr"><span>Gate size</span><div class="seg2">${[.5,1].map(g=>`<button data-a="gate:${g}" aria-pressed="${c.gateStep===g}">${g} kg</button>`).join('')}</div></div>
       <div class="fr"><span>Camp week after each boss</span>${seg('camp',[[1,'On'],[0,'Off']],c.camp!==false?1:0)}</div>
       <div class="fr"><span>Auto-lower calories at bosses</span>${seg('autok',[[1,'On'],[0,'Off']],c.autoKcal!==false?1:0)}</div>
-      <div class="fr"><span>Your day ends at</span>${seg('dayend',[[0,'12 am'],[2,'2 am'],[3,'3 am'],[4,'4 am']],c.dayStart==null?3:c.dayStart)}</div>`}},
+      <div class="fr"><span>Your day ends at</span>${seg('dayend',[[0,'12 am'],[3,'3 am'],[4,'4 am'],[5,'5 am']],c.dayStart==null?5:c.dayStart)}</div>`}},
   targets:{t:'Daily targets',html:()=>{const c=E.cfg(),g=E.sparkGoal();return NUMF[1][1].map(fieldRow).join('')+
       `<div class="fr"><span>Daily streak goal<small class="sub2">pillars to light the day</small></span>${seg('sgoalset',[[3,'Easy 3'],[4,'Steady 4'],[5,'Hard 5']],g)}</div>`}},
   protein:{t:'Protein backup',html:()=>{
@@ -184,7 +184,7 @@ A.help=function(){
     sec('Gates, bosses and realms','You are going from '+S.startW+' kg to '+c.goalW+' kg in '+pl.gates.length+' gates of '+c.gateStep+' kg of <i>trend</i>. Every fourth kilo is a <b>boss gate</b>: it opens a new realm that changes the colours, backdrop and weather of the whole app, unlocks gear, lowers your daily calories a little, and starts a <b>camp week</b> at maintenance so you recover before the next push.')+
     sec('Gear','Gear is never bought. It unlocks when you do the work, and the closest unlock is always shown on your hunter\u2019s page: tap the hunter on Today. Wear whatever you have earned.')+
     sec('Rehab','Rehab comes from your physio\u2019s list, spread over the training cycle. The guided session shows one move at a time with a moving outline and a hold timer. Your pain check-in sets a traffic light: green carries on, amber holds the strength work back, red keeps it gentle and tells you to message your physio.')+
-    sec('Your data','Everything is stored on this phone, and a copy goes to your files every day. Save my data in Settings also puts a copy on Drive. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart==null?3:c.dayStart)+' am, so a meal logged after midnight still counts for yesterday.'),
+    sec('Your data','Everything is stored on this phone, and a copy goes to your files every day. Save my data in Settings also puts a copy on Drive. A reset or restore keeps one undo copy there. Your day ends at '+(c.dayStart||12)+' am, or when you wake after an early night, so a walk or a meal after midnight still counts for yesterday.'),
     '<button class="btn" data-a="close">Got it</button>');
 };
 

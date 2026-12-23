@@ -12,10 +12,21 @@ E.emit=(n,d)=>{(bus[n]||[]).forEach(f=>{try{f(d)}catch(e){console.error(e)}})};
 /* ---- state ---- */
 const KEY='habitsync.proto.v4';   /* same key as before, so existing data keeps working; the schema version lives inside */
 const SCHEMA=5;
-/* The day does not end at midnight: it ends at cfg.dayStart (3 am by default), so clearing the day at 1 am still belongs to yesterday. */
-let SHIFT=3;   /* the default day end, so even the very first blank() (before settings load) dates the day correctly after midnight */
+/* The day does not end at midnight: it ends at cfg.dayStart (5 am by default since 0.17), so a walk or a meal at 4 am still belongs to yesterday. After an early
+   night it ends sooner: once the owner has slept three hours and is up between 3 am and then, the new day begins at that minute (S.woke, or d.wake of that date). */
+let SHIFT=5,save_=()=>null;   /* the default day end, so even the very first blank() (before settings load) dates the day correctly after midnight */
 E.setShift=h=>{SHIFT=Math.max(0,Math.min(6,+h||0))};
-E.now=()=>SHIFT?new Date(Date.now()-SHIFT*36e5):new Date();
+const calKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+/* the minute of that date at which its day begins */
+E.WAKE_FROM=180;
+E.startOf=date=>{
+  const b=SHIFT*60,s=save_();if(!s||b<=E.WAKE_FROM)return b;
+  const w=s.woke&&s.woke.k===date?s.woke.m:null,d=s.days&&s.days[date],v=w!=null?w:d&&d.wake>=E.WAKE_FROM&&d.hSleep>=3?d.wake:null;
+  return v!=null&&v<b?v:b;
+};
+/* the day a moment belongs to */
+E.dayOf=t=>{const x=new Date(t);if(isNaN(x))return'';const k=calKey(x);if(x.getHours()*60+x.getMinutes()>=E.startOf(k))return k;x.setDate(x.getDate()-1);return calKey(x)};
+E.now=()=>{const n=new Date();if(!SHIFT)return n;const m=n.getHours()*60+n.getMinutes();return m<SHIFT*60&&m>=E.WAKE_FROM&&m>=E.startOf(calKey(n))?n:new Date(n.getTime()-SHIFT*36e5)};
 const dkey=E.dkey=(d)=>{d=d||E.now();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 /* defined this early because migrate() reads a saved game while this file is still loading */
 /* day numbers are remembered: the forecasts and streaks ask for the same few hundred dates over and over */
@@ -23,12 +34,12 @@ let dayNo={},dayNoN=0;
 const dayNum=E.dayNum=s=>{let v=dayNo[s];if(v===undefined){if(dayNoN>4000){dayNo={};dayNoN=0}const x=String(s).split('-').map(Number);v=dayNo[s]=Date.UTC(x[0],x[1]-1,x[2])/864e5;dayNoN++}return v};
 E.daysBetween=function(a,b){return Math.round(dayNum(b)-dayNum(a))};
 const CFG0={name:'PLAYER',kcal:2050,protein:140,goalW:70,gateStep:.5,bossEvery:4,stepGoal:0,strict:'standard',theme:'auto',volume:.8,haptics:true,sound:true,contract:'',partner:'',
-  height:166,age:21,deficit:530,water:3000,roast:'playful',nudgeSound:'system',camp:true,autoKcal:true,dayStart:3,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)',wake:0};
+  height:166,age:21,deficit:530,water:3000,roast:'playful',nudgeSound:'system',camp:true,autoKcal:true,dayStart:5,sparkGoal:3,backup:'Yogabar Pro Clean Plant Protein (1 scoop)',wake:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
 /* bring any saved state up to the current schema without losing anything */
 const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null,fd:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -85,6 +96,9 @@ function migrate(p){
   st.stepsAsked=st.stepsAsked===true;st.mv=moveRepair(st.mv);
   {const q=st.quote&&typeof st.quote==='object'&&!Array.isArray(st.quote)?st.quote:{};st.quote={on:q.on!==false,day:typeof q.day==='string'?q.day:'',dk:typeof q.dk==='string'?q.dk:'',id:typeof q.id==='string'?q.id:'',seen:Array.isArray(q.seen)?q.seen.filter(x=>typeof x==='string').slice(-30):[],fav:Array.isArray(q.fav)?q.fav.filter(x=>typeof x==='string').slice(0,200):[]}}
   {const n=st.nudge&&typeof st.nudge==='object'&&!Array.isArray(st.nudge)?st.nudge:{};st.nudge={};Object.keys(n).forEach(k=>{if(/^[a-z]+$/.test(k)&&['own','system','koto','taiko','blade','spark'].indexOf(n[k])>=0)st.nudge[k]=n[k]})}   /* the sound of each kind of reminder (0.15) */
+  /* 0.17: the day ends at 5 am. The old default moves once; a time chosen after that stays */
+  if(!(p&&p.day5===true)&&st.cfg.dayStart===3)st.cfg.dayStart=5;st.day5=true;
+  {const w=st.woke;if(!(w&&typeof w==='object'&&/^\d{4}-\d\d-\d\d$/.test(w.k)&&typeof w.m==='number'&&w.m>=180&&w.m<=360))st.woke=null;if(!(typeof st.seen==='number'&&isFinite(st.seen)&&st.seen>0))st.seen=0}
   /* 0.16: what the reminders learned, the forecasts kept to be checked, and how much the widgets move */
   {const D=/^\d{4}-\d\d-\d\d$/,N=x=>typeof x==='number'&&isFinite(x),o=st.nud,q={};if(o.plan&&typeof o.plan==='object'&&!Array.isArray(o.plan))Object.keys(o.plan).forEach(k=>{const x=o.plan[k];if(!D.test(k)||!x||typeof x!=='object')return;const y={};Object.keys(x).forEach(s=>{if(/^[a-z]+$/.test(s)&&Array.isArray(x[s])&&x[s].length===3&&x[s].every(N))y[s]=x[s]});if(Object.keys(y).length)q[k]=y});
    st.nud={plan:q,log:(Array.isArray(o.log)?o.log:[]).filter(x=>Array.isArray(x)&&x.length===5&&D.test(x[0])&&/^[a-z]+$/.test(x[1])&&x.slice(2).every(N)).slice(-300)};
@@ -186,7 +200,7 @@ function moveRepair(mv){
 })();
 E.setShift(S.cfg.dayStart);
 E.blank=blank;E.migrate=migrate;E.KEY=KEY;E._set=function(x){S=x;E.setShift(S.cfg.dayStart)};
-E.S=()=>S;
+E.S=()=>S;save_=()=>S;
 let warned=false;
 E.persist=function(){
   mem=S;
@@ -235,6 +249,10 @@ E.T=function(){
 E.di=()=>(E.now().getDay()+6)%7;
 /* minutes since midnight of the current (shifted) day; past midnight but before the day ends this is above 1440 */
 E.nowMin=()=>{const n=new Date(),sh=E.now();return n.getHours()*60+n.getMinutes()+(dkey(n)===dkey(sh)?0:1440)};   /* wall-clock minutes, so a daylight-saving change cannot shift them */
+/* up early: the new day begins now (or at that minute) instead of at 5 am */
+E.startDay=function(m){const n=new Date();S.woke={k:calKey(n),m:Math.max(E.WAKE_FROM,Math.round(m==null?n.getHours()*60+n.getMinutes():m))};E.save()};
+/* still yesterday although it is early morning */
+E.smallHours=function(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return m>=E.WAKE_FROM&&m<360&&calKey(n)!==dkey()};
 function weekKey(){const d=E.now();d.setDate(d.getDate()-E.di());return dkey(d)}
 E.weekKey=weekKey;
 

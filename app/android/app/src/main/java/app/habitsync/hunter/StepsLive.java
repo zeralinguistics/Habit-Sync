@@ -87,15 +87,10 @@ final class StepsLive {
         return String.format(Locale.US, "%04d-%02d-%02d", d.get(Calendar.YEAR), d.get(Calendar.MONTH) + 1, d.get(Calendar.DAY_OF_MONTH));
     }
 
-    /** Its midnight. The app's day ends at 3 am, but its steps are counted from midnight, as in the app. */
+    /** Its midnight. The app's day ends at 5 am, but its steps are counted from midnight, as in the app. */
     static Calendar day(Context c, int back) {
-        Calendar d = Calendar.getInstance();
-        d.add(Calendar.HOUR_OF_DAY, -WidgetData.sp(c).getInt("dayStart", 3));
+        Calendar d = WidgetData.today(WidgetData.sp(c));
         d.add(Calendar.DAY_OF_MONTH, -back);
-        d.set(Calendar.HOUR_OF_DAY, 0);
-        d.set(Calendar.MINUTE, 0);
-        d.set(Calendar.SECOND, 0);
-        d.set(Calendar.MILLISECOND, 0);
         return d;
     }
 
@@ -142,7 +137,7 @@ final class StepsLive {
 
     /** What was walked on that date before the day before it ended. */
     private static int night(SharedPreferences p, JSONObject all, String date) {
-        int cut = map(p, CUT).optInt(date, Math.min(2, p.getInt("dayStart", 3)) * 60), v = map(p, NIGHT).optInt(date, 0);
+        int cut = map(p, CUT).optInt(date, p.getInt("dayStart", 5) * 60), v = map(p, NIGHT).optInt(date, 0);
         JSONObject r = all.optJSONObject(date), t = r == null ? null : r.optJSONObject("t");
         if (t != null) for (Iterator<String> it = t.keys(); it.hasNext(); ) {
             String k = it.next();

@@ -64,7 +64,7 @@ public class WidgetSceneTest {
         for (int i = 0; i < KINDS.length; i++) WidgetData.write(WidgetData.sceneFile(ctx, i + 1, "lit"), set.getJSONObject("scenes").getJSONObject(KINDS[i]).toString().getBytes("UTF-8"));
         JSONArray pics = set.getJSONArray("pictures");
         for (int i = 0; i < pics.length(); i++) WidgetData.write(WidgetData.picFile(ctx, pics.getString(i)), bytes(pics.getString(i) + ".img"));
-        WidgetData.sp(ctx).edit().putString("day", WidgetData.todayKey(3)).putInt("dayStart", 3).putString("mood", "lit").putString("timeline", "[]")
+        WidgetData.sp(ctx).edit().putString("day", WidgetData.todayKey(WidgetData.sp(ctx))).putInt("dayStart", 5).putString("mood", "lit").putString("timeline", "[]")
             .putString(StepsLive.APP, week(6432)).putInt(StepsLive.GOAL, 9000)
             .putString(StepsLive.ACT, "{\"day\":\"" + StepsLive.key(ctx, 0) + "\",\"m0\":0,\"minGoal\":60,\"kcal\":351,\"kcalGoal\":480,\"steps\":6432,\"per\":0.05}").commit();
     }
@@ -235,7 +235,7 @@ public class WidgetSceneTest {
     public void stepsCountOnWithoutTheApp() throws Exception {
         assertNotNull(ctx.getResources().getFont(R.font.hs_num));
         String today = StepsLive.key(ctx, 0);
-        assertEquals(WidgetData.todayKey(3), today);
+        assertEquals(WidgetData.todayKey(WidgetData.sp(ctx)), today);
         assertEquals(6432, StepsLive.steps(ctx, 0));
         JSONObject sc = set.getJSONObject("scenes").getJSONObject("steps");
         Bitmap a = StepsLive.draw(ctx, sc);
@@ -291,11 +291,17 @@ public class WidgetSceneTest {
         StepsLive.count(ctx, 1400, one.getTimeInMillis(), boot);
         assertEquals(9400, StepsLive.steps(ctx, 1));
         assertEquals(0, StepsLive.steps(ctx, 0));
-        StepsLive.count(ctx, 1500, one.getTimeInMillis() + 100 * 60000L, boot);
-        assertEquals("twenty to three is the new day", 100, StepsLive.steps(ctx, 0));
-        StepsLive.fromApp(ctx, new JSONObject().put("days", new JSONObject()).put("cut", new JSONObject().put(today, 170)).put("night", new JSONObject()).toString());
-        assertEquals("unless the sleep log says the night began later", 9500, StepsLive.steps(ctx, 1));
+        StepsLive.count(ctx, 1450, one.getTimeInMillis() + 210 * 60000L, boot);
+        assertEquals("half past four is still the day before", 9450, StepsLive.steps(ctx, 1));
+        StepsLive.count(ctx, 1550, one.getTimeInMillis() + 280 * 60000L, boot);
+        assertEquals("twenty to six is the new day", 100, StepsLive.steps(ctx, 0));
+        StepsLive.fromApp(ctx, new JSONObject().put("days", new JSONObject()).put("cut", new JSONObject().put(today, 350)).put("night", new JSONObject()).toString());
+        assertEquals("unless the sleep log says the night began later", 9550, StepsLive.steps(ctx, 1));
         assertEquals(0, StepsLive.steps(ctx, 0));
+        StepsLive.fromApp(ctx, new JSONObject().put("days", new JSONObject()).put("cut", new JSONObject().put(today, 200)).put("night", new JSONObject()).toString());
+        assertEquals("or that the owner was up early: the morning walk is the new day's", 150, StepsLive.steps(ctx, 0));
+        assertEquals("and that day begins when the app says so", 200, WidgetData.startOf(p, today));
+        assertEquals("while any other begins at five", 300, WidgetData.startOf(p, "2020-01-01"));
         assertTrue("a week of silence is not one day's walk", !StepsLive.count(ctx, 40000, one.getTimeInMillis() + 86400000L * 7, boot));
     }
 

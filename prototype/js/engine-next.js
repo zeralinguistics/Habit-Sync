@@ -64,6 +64,11 @@ E.answerMeal=function(k,meal,a){
   d.fd=Object.keys(fd).length?fd:null;E.save();return true;
 };
 
+/* ======================== up before the day ends ======================== */
+/* Between 3 and 5 am the app cannot tell a late night from an early morning until the sleep log arrives. After three hours without the app it asks. */
+E.away=0;
+E.wakeAsk=function(){return E.smallHours()&&E.away>=180?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]:null};
+
 /* ======================== rehab: the short one on the days it falls away ======================== */
 /* 'full' is the whole cooldown; 'quick' is the physio's daily block alone, which already counts the day. Which one is offered follows the last four weeks */
 E.rehabOdds=function(sess){
@@ -82,6 +87,7 @@ E.todayLine=function(o){
   E.noteForecasts();
   const a=base(o),m=E.nowMin(),d=E.day();
   if(a.id==='body'||a.id==='going')return a;
+  const w=E.wakeAsk();if(w)return{id:'wake',t:'Up early? Start '+w+' now.',tone:'info',go:'startDay'};
   const q=E.askMeal();
   if(q&&m<780)return{id:'ask',t:'Did you have '+q.meal+' yesterday?',tone:'info',go:'askMeal'};
   /* rehab speaks before dinner and again once dinner is in; between the two the protein can still be changed */

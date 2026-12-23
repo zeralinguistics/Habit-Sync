@@ -17,6 +17,14 @@ A.askAns=function(a){
   E.answerMeal(q.k,q.meal,a);F.play('pick');F.vib(8);U.closeSheet();U.render();
   U.undoToast(a==='ate'?'Counted as your usual '+q.meal:'Counted as skipped',()=>{E.answerMeal(q.k,q.meal,null);U.render()});
 };
+/* up early: today starts now */
+A.startDay=function(){
+  const old=JSON.stringify(E.S()),go=()=>{E.save();if(U.rollDay)U.rollDay();U.render(true)};
+  E.startDay();E.away=0;F.play('pick');F.vib(8);go();
+  U.undoToast('Good morning. The new day has started',()=>{E._set(E.migrate(JSON.parse(old)));go()});
+};
+const seen=()=>{const s=E.S();E.away=s.seen>0?Math.max(0,(Date.now()-s.seen)/6e4):0};seen();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){E.S().seen=Date.now();E.persist()}else{seen();if(E.wakeAsk()&&!U.sh&&!U.scene)U.render()}});
 /* the line about rehab opens the version it speaks of */
 A.rehabGo=function(){A.cooldown(E.rehabPlan().mode)};
 

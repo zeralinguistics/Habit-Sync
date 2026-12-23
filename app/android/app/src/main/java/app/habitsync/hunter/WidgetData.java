@@ -236,7 +236,7 @@ final class WidgetData {
                 if (at > now + 1000 && at < next) next = at;
             }
             Calendar c = Calendar.getInstance();
-            c.set(Calendar.HOUR_OF_DAY, p.getInt("dayStart", 3));
+            c.set(Calendar.HOUR_OF_DAY, p.getInt("dayStart", 5));
             c.set(Calendar.MINUTE, 0);
             c.set(Calendar.SECOND, 30);
             c.set(Calendar.MILLISECOND, 0);
@@ -280,17 +280,37 @@ final class WidgetData {
         }
     }
 
-    /** The app's day ends at dayStart (3 am by default), so before that hour it is still yesterday. */
-    static String todayKey(int dayStart) {
+    /** The app's day ends at dayStart (5 am by default), so before that hour it is still yesterday. After an early night the app says when the new day
+     *  began (stepsCut), and it counts from that minute. */
+    static int startOf(SharedPreferences p, String date) {
+        int base = p.getInt("dayStart", 5) * 60;
+        try {
+            return Math.min(base, new JSONObject(p.getString(StepsLive.CUT, "{}")).optInt(date, base));
+        } catch (Throwable t) {
+            return base;
+        }
+    }
+
+    /** Midnight of the app's day. */
+    static Calendar today(SharedPreferences p) {
         Calendar c = Calendar.getInstance();
-        c.add(Calendar.HOUR_OF_DAY, -dayStart);
-        return String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+        int min = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        if (min < startOf(p, StepsLive.date(c.getTimeInMillis()))) c.add(Calendar.DAY_OF_MONTH, -1);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c;
+    }
+
+    static String todayKey(SharedPreferences p) {
+        return StepsLive.date(today(p).getTimeInMillis());
     }
 
     /** True while the picture belongs to today. After the day changes it is stale until the app is opened. */
     static boolean fresh(SharedPreferences p) {
         String day = p.getString("day", "");
-        return !day.isEmpty() && day.equals(todayKey(p.getInt("dayStart", 3)));
+        return !day.isEmpty() && day.equals(todayKey(p));
     }
 
     static Class<?> providerFor(String kind) {
