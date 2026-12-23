@@ -217,7 +217,11 @@ public class WidgetSceneTest {
             View w = show(i);
             find(w, none);
             assertEquals(KINDS[i] + ": still means still", 0, none.size());
-            assertTrue(KINDS[i] + ": the figure stays", ((ViewGroup) w.findViewById(R.id.w_layers)).getChildCount() >= 2);
+            // the hunter, his eyes and his light stay (the Look ahead widget has the light only)
+            JSONArray l = set.getJSONObject("scenes").getJSONObject(KINDS[i]).getJSONArray("layers");
+            int stays = 0;
+            for (int k = 0; k < l.length(); k++) if (l.getJSONObject(k).getString("m").matches("body|walk|eyes|glow")) stays++;
+            assertEquals(KINDS[i] + ": what stands still stays", stays, ((ViewGroup) w.findViewById(R.id.w_layers)).getChildCount());
             WidgetData.sp(ctx).edit().putString("motion", "full").commit();
             org.robolectric.Shadows.shadowOf((android.os.PowerManager) ctx.getSystemService(android.content.Context.POWER_SERVICE)).setIsPowerSaveMode(true);
             find(show(i), saver);
