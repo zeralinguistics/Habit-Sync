@@ -102,7 +102,7 @@ function settle(){
   if(d.hSteps>0&&!d.stepsAward){d.stepsAward=true;E.stat('AGI',1)}
   return a||b;
 }
-/* while the app is open the steps and the strain follow you: at once when the phone's counter moves, and every half minute from Health Connect */
+/* while the app is open the steps and the strain follow you: at once when the phone's counter moves, and every minute from Health Connect */
 let busy=false,timer=null;
 H.live=async function(own){
   const p=P();if(busy||!H.native())return false;busy=true;
@@ -111,7 +111,7 @@ H.live=async function(own){
 };
 H.follow=function(){
   clearTimeout(timer);if(!H.native()||document.hidden)return;
-  timer=setTimeout(()=>{H.live().then(H.follow)},30000);
+  timer=setTimeout(()=>{H.live().then(H.follow)},60000);
 };
 H.sync=async function(){
   const p=P(),S=E.S();

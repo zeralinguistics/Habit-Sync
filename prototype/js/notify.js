@@ -134,6 +134,7 @@ N.schedule=async function(){
     /* a session reminder only makes sense for the next few days, and never on a rest day */
     const skipDay=(slot,k,day)=>slot==='gym'&&(day>2||E.planFor(k)==='Rest');
     await N.channels();
+    const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
     for(let day=0;day<14;day++){
@@ -141,13 +142,16 @@ N.schedule=async function(){
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
         if(skipDay(slot,k,day))return;
-        const t=N.timeOf(slot).t.split(':'),at=new Date(k+'T00:00:00');at.setHours(+t[0],+t[1],0,0);
+        const own=N.timeOf(slot),t=own.t.split(':'),pk=learn&&E.nudgeLearns(slot)?E.nudgePick(slot,k,own.src==='own',3):null,min=+t[0]*60+ +t[1]+(pk?pk.shift:0),at=new Date(k+'T00:00:00');at.setHours(0,min,0,0);
         if(at.getTime()<=now+30000)return;
+        if(pk&&pk.quiet)return;
+        if(pk){kept.push({k:k,s:slot,min:min,arm:pk.arm,word:pk.word});}
         const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
-        const body=pick(bank,hash(k+slot)).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
+        const body=(pk?bank[pk.word%bank.length]:pick(bank,hash(k+slot))).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
         list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
       });
     }
+    if(learn)E.nudgeKeep(kept);
     N.ahead().forEach(x=>{
       const at=new Date(E.addDays(today,x.day)+'T00:00:00');at.setMinutes(x.min);
       if(at.getTime()<=now+30000)return;
@@ -171,7 +175,7 @@ N.open=function(slot){
     if(slot==='lunch'||slot==='dinner'||slot==='breakfast')U.plateSheet(slot);
     else if(slot==='weigh')U.weighSheet();
     else if(slot==='gym')U.gymSheet();
-    else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown('full');
+    else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown(E.rehabPlan?E.rehabPlan().mode:'full');
     else if(slot==='bed'||slot==='weak')U.act.ahead&&U.act.ahead();
     else if(slot==='spark')U.act.streaks&&U.act.streaks();
     else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();

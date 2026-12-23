@@ -8,9 +8,31 @@ const E=HS.E,S=()=>E.S(),dkey=E.dkey,addDays=E.addDays;
 const KCAL_KG=7700;
 const round=(x,n)=>{n=n||1;return Math.round(x/n)*n};
 
-/* a day counts as logged when most of it is there: two meals done and a believable total */
-const isLogged=d=>!!(d&&Object.keys(d.done||{}).filter(m=>d.done[m]).length>=2&&E.totals(d).k>=900);
+/* A day counts as logged when all of it is there. A day with breakfast and lunch only reads as a day of eating very little, and pulls the burn down with it
+   (since 0.16), so it is left out until the missing meal is explained: logged, skipped (d.skip), or answered the next morning (d.fd: 'ate' or 'skip').
+   A meal the owner hardly ever eats is not missing. */
+const MAIN=['breakfast','lunch','dinner'];
+const hasMeal=(d,m)=>!!(d.done&&d.done[m])||(d.items||[]).some(i=>i.meal===m);
+const most=d=>!!(d&&Object.keys(d.done||{}).filter(m=>d.done[m]).length>=2&&E.totals(d).k>=900);
+let habS=null,habK='',hab=null;
+function habit(){
+  const s=S(),k=dkey()+'|'+Object.keys(s.days).length;if(habS===s&&habK===k)return hab;
+  const by={},n={};MAIN.forEach(m=>{by[m]=[];n[m]=0});let all=0;
+  for(let i=1;i<=42;i++){const d=s.days[addDays(dkey(),-i)];if(!most(d))continue;all++;MAIN.forEach(m=>{if(!hasMeal(d,m))return;n[m]++;const x=(d.items||[]).filter(q=>q.meal===m).reduce((a,q)=>{const f=E.food(q.name);return a+(f?E.nut(f,q.g).k:0)},0);if(x>=80)by[m].push(x)})}
+  const mid=a=>{a=a.slice().sort((x,y)=>x-y);return a.length>=5?a[a.length>>1]:null};
+  hab={eats:m=>all<8||n[m]/all>=.4,k:{breakfast:mid(by.breakfast),lunch:mid(by.lunch),dinner:mid(by.dinner)}};habS=s;habK=k;return hab;
+}
+/* the main meals nobody has explained yet */
+E.openMeals=d=>MAIN.filter(m=>!hasMeal(d,m)&&!(d.skip&&d.skip[m])&&!(d.fd&&d.fd[m]==='skip')&&habit().eats(m));
+E.halfDay=d=>most(d)&&E.openMeals(d).length>0;
+const isLogged=d=>most(d)&&!E.openMeals(d).length;
 E.isLogged=isLogged;
+/* what was eaten on a day, for the sums: a whole day as it is; a meal answered with "ate" counts as the owner's usual one; otherwise null */
+E.intake=function(d){
+  if(!most(d))return null;let k=E.totals(d).k;
+  for(const m of E.openMeals(d)){const u=habit().k[m];if(!(d.fd&&d.fd[m]==='ate')||!u)return null;k+=u}
+  return k;
+};
 const keysBetween=(a,b)=>{const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(k);return out};
 
 /* ======================== the real burn ======================== */
@@ -18,15 +40,18 @@ const keysBetween=(a,b)=>{const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(
    It is pulled toward the formula when there is little data, and it comes with a range and a word: Learning, Rough or Solid. */
 E.tdee=function(win){
   win=Math.max(14,Math.min(84,win||56));
-  const s=S(),end=addDays(dkey(),-1),first=addDays(end,-(win-1)),from=first<s.start?s.start:first;
+  const s=S(),yest=addDays(dkey(),-1),in_={},eat=k=>k in in_?in_[k]:(in_[k]=E.intake(s.days[k]));
+  /* with more than three days of the last seven missing, the number holds where it was instead of moving on guesses */
+  let end=yest;for(let j=0;j<14;j++){const e=addDays(yest,-j);if(e<s.start)break;let c=0;for(let i=0;i<7;i++)if(eat(addDays(e,-i))!=null)c++;if(c>=4){end=e;break}}
+  const first=addDays(end,-(win-1)),from=first<s.start?s.start:first;
   const ks=from>end?[]:keysBetween(from,end);
-  const logged=ks.filter(k=>isLogged(s.days[k])),n=logged.length;
+  const logged=ks.filter(k=>eat(k)!=null),n=logged.length;
   const weighIns=Object.keys(s.weights).filter(k=>k>=from&&k<=end).length;
   const w1=E.trendAt(end),prior=E.maint(w1);
   const out={from:from,to:end,days:ks.length,logged:n,unlogged:ks.length-n,coverage:ks.length?n/ks.length:0,weighIns:weighIns,prior:prior,trend:w1,
-    eaten:null,implied:null,est:prior,spread:null,conf:'Learning',perDay:null,kgWeek:null,ready:false,suspect:false,floor:null};
+    eaten:null,implied:null,est:prior,spread:null,conf:'Learning',perDay:null,kgWeek:null,held:end!==yest,ready:false,suspect:false,floor:null};
   if(ks.length<10||n<6||weighIns<4)return out;
-  const eaten=logged.reduce((a,k)=>a+E.totals(s.days[k]).k,0)/n;
+  const eaten=logged.reduce((a,k)=>a+eat(k),0)/n;
   const w0=E.trendAt(addDays(from,-1)),span=ks.length,perDay=(w1-w0)/span;
   const implied=eaten-perDay*KCAL_KG;
   const k=Math.min(.85,n/(n+21)),est=k*implied+(1-k)*prior;

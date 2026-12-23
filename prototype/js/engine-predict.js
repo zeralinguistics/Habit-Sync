@@ -116,6 +116,7 @@ E.endOfDay=function(){
 /* the smallest thing that closes the gap: one scoop when a scoop is enough, else a protein food at the next open meal (and a scoop on top if it is still short) */
 const POWDER=/whey|scoop|powder|protein bar/i;
 function proteinFix(short,open){
+  const said=E.rescueSay?E.rescueSay(short,open[0]):'';if(said)return said;
   const bk=E.backupFood&&E.backupFood(),bp=bk?bk.p:0;
   if(bp>0&&short<=bp+4)return'One scoop closes it.';
   const meal=open[0]||'dinner',pick=E.picks(meal).filter(n=>!POWDER.test(n))[0];
@@ -222,43 +223,60 @@ function slopeAt(ks,w,k){
   const mx=mean(pts.map(p=>p[0])),my=mean(pts.map(p=>p[1]));let a=0,b=0;pts.forEach(p=>{a+=(p[0]-mx)*(p[1]-my);b+=(p[0]-mx)*(p[0]-mx)});
   return b?a/b*DAMP:null;
 }
+/* level and pace of the scale, one step a day (a Kalman filter: a weigh-in is off by about .4 kg, the level drifts by .05, the pace by a hair) */
+function follow(ks,w){
+  const o={},r=.16;let x=w[ks[0]],v=0,a=1,b=0,c=.01,prev=ks[0];
+  ks.forEach(k=>{
+    for(let i=E.daysBetween(prev,k);i>0;i--){x+=v;a+=2*b+c+.0025;b+=c;c+=2e-6}
+    const s=a+r,p=a/s,q=b/s,e=w[k]-x;x+=p*e;v+=q*e;c-=q*b;b-=p*b;a-=p*a;prev=k;o[k]={x:x,v:v};
+  });
+  return o;
+}
 const wKey=()=>{const w=S().weights;let h=0,n=0;for(const k in w){n++;h=(h*31+Math.round(w[k]*100)+E.dayNum(k)*7)%1e9}return dkey()+'|'+n+'|'+h+'|'+S().startW+'|'+(S().camp?JSON.stringify(S().camp):'')+'|'+E.cfg().camp};
 E.weightAhead=function(){
   return keepBy('wa',wKey(),()=>{
     const s=S(),w=s.weights,ks=Object.keys(w).filter(k=>k<=dkey()).sort(),lv=E.trend();
     if(ks.length<8)return null;
-    const sl=slopeAt(ks,w,dkey());if(sl==null)return null;
+    /* Since 0.16 three methods are averaged: the line through eight weeks, and a filter that follows level and pace day by day (as it is, and slowed a little).
+       Replayed on the owner's own 76 days the average was closer than the line alone at 7, 14 and 28 days (.57, .58, .55 kg against .62, .60, .66), and
+       closer than switching to whichever had been winning, which was worse than doing nothing (.66 at 7 days). */
+    const F=follow(ks,w),b0=slopeAt(ks,w,dkey());if(b0==null)return null;
+    const lastK=ks[ks.length-1],f0=F[lastK],sl=(b0+1.85*f0.v)/3,lift=clamp(2*(f0.x+f0.v*E.daysBetween(lastK,dkey())-lv)/3,-.6,.6);
     /* how far off this same rule was on your own past weeks: the width of the band ahead */
     const tr={};let t=s.startW;ks.forEach(k=>{t+=.25*(w[k]-t);tr[k]=t});
     const off={7:[],14:[],28:[]};
-    ks.forEach((k,i)=>{if(i<8)return;const b=slopeAt(ks.slice(0,i+1),w,k);if(b==null)return;[7,14,28].forEach(h=>{const q=ks.find(z=>E.daysBetween(k,z)>=h);if(q)off[h].push(Math.abs(tr[k]+b*E.daysBetween(k,q)-tr[q]))})});
+    ks.forEach((k,i)=>{if(i<8)return;const l=slopeAt(ks.slice(0,i+1),w,k);if(l==null)return;const b=(l+1.85*F[k].v)/3,up=clamp(2*(F[k].x-tr[k])/3,-.6,.6);[7,14,28].forEach(h=>{const q=ks.find(z=>E.daysBetween(k,z)>=h);if(q)off[h].push(Math.abs(tr[k]+up+b*E.daysBetween(k,q)-tr[q]))})});
     const def={7:.7,14:.9,28:1.4},wd={};[7,14,28].forEach(h=>{wd[h]=off[h].length>=12?clamp(quant(off[h],.8),def[h]*.6,def[h]*1.6):def[h]});
     wd[14]=Math.max(wd[14],wd[7]);wd[28]=Math.max(wd[28],wd[14]);
     const band=h=>h<=7?wd[7]*Math.sqrt(h/7):h<=14?wd[7]+(wd[14]-wd[7])*(h-7)/7:h<=28?wd[14]+(wd[28]-wd[14])*(h-14)/14:wd[28]*Math.sqrt(h/28);
     const camp=E.campInfo&&E.campInfo(),hold=camp?camp.left:0;
-    return{level:lv,perDay:sl,perWeek:Math.round(sl*7*100)/100,band:band,hold:hold,losing:sl<=-.012,at:h=>lv+sl*Math.max(0,h-hold)};
+    return{level:lv,perDay:sl,perWeek:Math.round(sl*7*100)/100,band:band,hold:hold,losing:sl<=-.012,at:h=>lv+lift*Math.min(1,Math.max(0,h)/7)+sl*Math.max(0,h-hold)};
   });
 };
 /* the day a weight is reached, or null when the scale is holding. A boss on the way adds its camp week. */
 E.reach=function(kg){
   const a=E.weightAhead();if(!a||!a.losing||a.level<=kg)return null;
   const bosses=E.bossKgs().filter(b=>b>kg&&b<a.level).length*(E.cfg().camp!==false?7:0);
-  const days=Math.max(1,Math.ceil((a.level-kg)/-a.perDay)+a.hold+bosses);
-  return days>730?null:{days:days,k:addDays(dkey(),days)};
+  let n=1;while(n<=730&&a.at(n)>kg)n++;const days=n+bosses;
+  return days>730?null:{days:days,k:addDays(dkey(),days),pm:days>4?clamp(Math.round(.5*a.band(days)/-a.perDay),1,6):0};
 };
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 /* the further away, the rounder the date: a day for the next three weeks, a part of the month for three months, then the month */
 E.sayDate=function(r){
   if(!r)return'';
   const p=r.k.split('-').map(Number);
-  if(r.days<=21)return p[2]+' '+MON[p[1]-1].slice(0,3);
+  if(r.days<=21){
+    if(!r.pm)return p[2]+' '+MON[p[1]-1].slice(0,3);
+    const lo=addDays(r.k,-r.pm),nx=addDays(dkey(),1),x=(lo<nx?nx:lo).split('-').map(Number),y=addDays(r.k,r.pm).split('-').map(Number),m=q=>' '+MON[q[1]-1].slice(0,3);
+    return x[2]+(x[1]===y[1]?'':m(x))+' to '+y[2]+m(y);
+  }
   if(r.days<=90)return(p[2]<=10?'early ':p[2]<=20?'mid ':'late ')+MON[p[1]-1];
   return MON[p[1]-1]+(p[0]!==+dkey().slice(0,4)&&r.days>300?' '+p[0]:'');
 };
 E.gateAhead=function(){
   return keep('gate',()=>{
     const a=E.weightAhead();if(!a)return null;
-    const ng=E.nextGates(),goal=E.cfg().goalW,f=kg=>{const r=E.reach(kg);return r?Object.assign({kg:kg,say:E.sayDate(r)},r):null};
+    const ng=E.nextGates(),goal=E.cfg().goalW,f=kg=>{const r=E.trusts&&!E.trusts('weight')?null:E.reach(kg);return r?Object.assign({kg:kg,say:E.sayDate(r)},r):null};
     return{losing:a.losing,perWeek:a.perWeek,next:ng.next?f(ng.next.kg):null,boss:ng.boss?f(ng.boss.kg):null,goal:f(goal),nextKg:ng.next?ng.next.kg:null,hold:a.hold};
   });
 };
@@ -338,7 +356,7 @@ E.works=function(){
 };
 
 /* ======================== one number over time ======================== */
-const logged=d=>!!d&&E.totals(d).k>=900;
+const logged=d=>!!d&&E.totals(d).k>=900&&!E.halfDay(d);
 E.METRICS={
   recovery:{t:'Recovery',u:'%',f:k=>E.recoveryOf(k).v,up:1,d:0},
   strain:{t:'Strain',u:'',f:k=>{const a=actOf(k);return a==null?null:strainFrom(a)},up:0,d:1},
@@ -378,7 +396,7 @@ E.aheadLine=function(){
     if(m<t.bed+30)return{id:'bed',t:'In bed by '+clock(t.bed)+' for '+x.plan.v+'% tomorrow.',tone:'info'};
     return{id:'bed',t:'Every half hour of sleep counts now.',tone:'info'};
   }
-  if(e.sureP&&!d.pAward&&e.short>=10&&m>=780)return{id:'protein',t:'On course for '+e.protein+' g protein. '+(e.fix||''),tone:'info'};
+  if(e.sureP&&!d.pAward&&e.short>=10&&m>=780&&(!E.trusts||E.trusts('protein')))return{id:'protein',t:'On course for '+e.protein+' g protein. '+(e.fix||''),tone:'info'};
   const slip=E.slipDay(0);
   if(slip&&!d.spark&&m<1080)return{id:'slip',t:slip.name+'s slip: '+slip.lit+' of '+slip.n+' lit. Win this one early.',tone:'info'};
   if(rec.v==null)return{id:'sleep',t:W.line,tone:'info'};

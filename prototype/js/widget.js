@@ -67,7 +67,7 @@ W.push=async function(force){
     const list=(sz&&sz.widgets)||[];W.steps=(sz&&sz.steps)||'';
     if(W.steps==='ask'&&list.some(w=>w.kind==='steps')&&HS.ui&&HS.ui.stepsOffer)HS.ui.stepsOffer();
     if(!list.length)return true;
-    const data=W.data(),pl=W.plan(),key=JSON.stringify([data,list,pl]);
+    const data=W.data(),pl=W.plan(),key=JSON.stringify([data,list,pl,E.S().wmove]);
     if(!force&&key===last)return true;
     if(!fontsReady){try{await document.fonts.load('600 20px "Exo 2"');await document.fonts.load('700 20px "Rajdhani"');await document.fonts.ready;if(HS.brand&&HS.brand.ready)await HS.brand.ready;if(HS.knight)await HS.knight.ready}catch(e){}fontsReady=true}
     const dpr=Math.min(3,Math.max(1.5,sz.density||2)),cfg=E.cfg(),ver='v'+hash(String(HS.VERSION))+'_',have=new Set(sz.have||[]),r2=x=>Math.round(x*100)/100;
@@ -82,7 +82,7 @@ W.push=async function(force){
         scenes.push({id:w.id,mood:m,json:JSON.stringify({w:w.w,h:w.h,s:s,base:bn,live:sc.live?sc.live.at:undefined,layers:sc.layers.map(l=>({m:l.m,b:l.b?1:undefined,p:ver+l.id,x:r2(l.x),y:r2(l.y),w:r2(l.w),h:r2(l.h)}))})});
       }
     }
-    await P().update({images:chunk,commit:true,day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
+    await P().update({images:chunk,commit:true,motion:E.S().wmove||'full',day:E.dkey(),dayStart:cfg.dayStart==null?3:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
     last=key;return true;
   }catch(e){return false}
   finally{busy=false;if(again){again=false;W.schedule()}}

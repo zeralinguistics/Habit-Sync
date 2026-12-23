@@ -1,0 +1,34 @@
+/* ui-next.js: the screens of engine-next.js, as small as they can be: one question about a meal nobody logged, and the short rehab. Also the rest of the app: when nobody
+   has touched it for a while everything that drifts holds still until the next touch, and the phone may slow its screen down. Loads after ui-plate.js. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,F=HS.fx,U=HS.ui,A=U.act;
+
+/* ---------------- yesterday's missing meal: two answers ---------------- */
+A.askMeal=function(){
+  const q=E.askMeal();if(!q)return U.render();
+  F.play('nav');U.sh={type:'ask',q:q};
+  U.openSheet('Yesterday’s '+q.meal,`<div class="aq"><p>It is not in your log. One tap keeps your week right.</p></div>`,
+    '<button class="btn" data-a="askAns:ate">I ate, the usual</button><button class="btn ghost" data-a="askAns:skip">I skipped it</button>',{col:true});
+};
+A.askAns=function(a){
+  const q=U.sh&&U.sh.q;if(!q)return;
+  E.answerMeal(q.k,q.meal,a);F.play('pick');F.vib(8);U.closeSheet();U.render();
+  U.undoToast(a==='ate'?'Counted as your usual '+q.meal:'Counted as skipped',()=>{E.answerMeal(q.k,q.meal,null);U.render()});
+};
+/* the line about rehab opens the version it speaks of */
+A.rehabGo=function(){A.cooldown(E.rehabPlan().mode)};
+
+/* ---------------- rest ---------------- */
+/* Ten seconds without a touch and the clouds, the wind and the turning hunter hold still where they are (one class, animation-play-state), so the screen has nothing
+   to draw. The next touch, key or scroll wakes them. MainActivity.java lets the display leave its fastest mode by itself. */
+const REST=U.REST_MS=10000;let t=null,resting=false;
+const rest=()=>{if(resting||U.scene)return arm();resting=true;document.body.classList.add('holdstill')};
+const arm=()=>{clearTimeout(t);t=setTimeout(rest,REST)};
+const wake=U.wake=function(){if(resting){resting=false;document.body.classList.remove('holdstill')}arm()};
+['pointerdown','keydown','wheel','touchmove'].forEach(n=>document.addEventListener(n,wake,{passive:true,capture:true}));
+document.addEventListener('scroll',wake,{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(t);else wake()});
+arm();
+})();

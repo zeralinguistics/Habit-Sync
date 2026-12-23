@@ -117,6 +117,8 @@ public class HabitWidgetPlugin extends Plugin {
                 SharedPreferences.Editor e = WidgetData.sp(ctx).edit();
                 e.putString("day", call.getString("day", ""));
                 e.putInt("dayStart", call.getInt("dayStart", 3));
+                String mv = call.getString("motion", "full");
+                e.putString("motion", mv == null ? "full" : mv);
                 e.remove("frames");
                 String steps = call.getString("steps");
                 if (steps != null) StepsLive.fromApp(ctx, steps);

@@ -203,6 +203,29 @@ public class WidgetSceneTest {
         save(w, "stale-today", 0);
     }
 
+    /** Light motion keeps the hunter alive and leaves out the weather; still, and battery saver, keep him in full light without anything that moves. */
+    @Test
+    public void motionCanBeTurnedDown() throws Exception {
+        for (int i = 0; i < KINDS.length; i++) {
+            List<ViewFlipper> all = new ArrayList<>(), some = new ArrayList<>(), none = new ArrayList<>(), saver = new ArrayList<>();
+            WidgetData.sp(ctx).edit().putString("motion", "full").commit();
+            find(show(i), all);
+            WidgetData.sp(ctx).edit().putString("motion", "light").commit();
+            find(show(i), some);
+            assertTrue(KINDS[i] + ": light moves less, but moves " + some.size() + " of " + all.size(), some.size() >= 2 && some.size() < all.size());
+            WidgetData.sp(ctx).edit().putString("motion", "still").commit();
+            View w = show(i);
+            find(w, none);
+            assertEquals(KINDS[i] + ": still means still", 0, none.size());
+            assertTrue(KINDS[i] + ": the figure stays", ((ViewGroup) w.findViewById(R.id.w_layers)).getChildCount() >= 2);
+            WidgetData.sp(ctx).edit().putString("motion", "full").commit();
+            org.robolectric.Shadows.shadowOf((android.os.PowerManager) ctx.getSystemService(android.content.Context.POWER_SERVICE)).setIsPowerSaveMode(true);
+            find(show(i), saver);
+            org.robolectric.Shadows.shadowOf((android.os.PowerManager) ctx.getSystemService(android.content.Context.POWER_SERVICE)).setIsPowerSaveMode(false);
+            assertEquals(KINDS[i] + ": battery saver holds everything", 0, saver.size());
+        }
+    }
+
     /** The steps go up while the app is closed: the larger number wins, the ring and the bar follow, and a new day needs no visit to the app. */
     @Test
     public void stepsCountOnWithoutTheApp() throws Exception {

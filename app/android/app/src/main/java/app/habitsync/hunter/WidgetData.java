@@ -65,6 +65,8 @@ final class WidgetData {
 
     static final String[] MOODS = {"calm", "lit", "hungry", "lift", "thirsty", "risk", "cold", "sleep"};
     private static final Pattern PIC_NAME = Pattern.compile("^[a-z0-9_.]{1,80}$");
+    /** What still moves when the owner asks for light motion: the figure, his light, his flame and the ring. The weather around him is left out. */
+    private static final Pattern LIGHT = Pattern.compile("^(body|walk|eyes|glow|aura[12]|flame|beat|run[0-9]{0,2}|tick)$");
     private static final Pattern MOTION = Pattern.compile("^[a-z]{2,8}[0-9]{0,2}$");
     private static final Pattern SCENE_FILE = Pattern.compile("^scene_(\\d+)_([a-z]+)\\.json$");
     private static final Pattern OLD_FILE = Pattern.compile("^widget_\\d+(_[a-z]+_\\d+)?\\.(png|img)(\\.tmp)?$");
@@ -410,8 +412,21 @@ final class WidgetData {
         return v;
     }
 
+    /** full, light or still: the owner's choice, and always still while the phone saves battery. */
+    static String motion(Context ctx) {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            if (pm != null && pm.isPowerSaveMode()) return "still";
+        } catch (Throwable t) {
+            // the owner's choice counts
+        }
+        return sp(ctx).getString("motion", "full");
+    }
+
     /** Lays the small pictures over the still one, each in a view that carries its own motion. Asking for child 0 starts the motion at once. */
-    private static void layers(Context ctx, RemoteViews v, Scene sc, boolean play, int run) {
+    private static void layers(Context ctx, RemoteViews v, Scene sc, boolean fresh, int run) {
+        String motion = motion(ctx);
+        boolean play = fresh && !"still".equals(motion), light = "light".equals(motion);
         JSONArray a = sc.o.optJSONArray("layers");
         if (a == null) return;
         float dp = ctx.getResources().getDisplayMetrics().density;
@@ -427,7 +442,8 @@ final class WidgetData {
                 }
                 boolean figure = "body".equals(m) || "walk".equals(m), eyes = "eyes".equals(m);
                 // a widget that holds still shows the figure only
-                if (!play && !figure && !eyes) continue;
+                if (!play && !figure && !eyes && !(fresh && "glow".equals(m))) continue;
+                if (light && !LIGHT.matcher(m).matches()) continue;
                 if (play && eyes) continue;
                 int layout = play ? ctx.getResources().getIdentifier("ws_" + m, "layout", ctx.getPackageName()) : R.layout.ws_still;
                 Bitmap b = picture(ctx, o.getString("p"), o.getDouble("w"));
@@ -436,7 +452,7 @@ final class WidgetData {
                 lv.setViewPadding(R.id.ws_flip, Math.max(0, (int) Math.round(o.getDouble("x") * dp)), Math.max(0, (int) Math.round(o.getDouble("y") * dp)), 0, 0);
                 lv.setImageViewBitmap(R.id.ws_img, b);
                 if (!play) {
-                    lv.setInt(R.id.ws_img, "setImageAlpha", 120);
+                    lv.setInt(R.id.ws_img, "setImageAlpha", fresh ? 255 : 120);
                 } else {
                     if (figure && i + 1 < a.length() && "eyes".equals(a.getJSONObject(i + 1).optString("m"))) {
                         // the eyes ride inside the body's view, so they move with it and add their own look and blink

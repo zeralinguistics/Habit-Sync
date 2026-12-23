@@ -99,6 +99,7 @@ const SECS={
     setTimeout(()=>document.querySelectorAll('canvas[data-wg]').forEach(el=>{try{const A=HS.widgetArt,k=el.dataset.wg,d=W.data();d.preview=true;A.play(el,A.scene(k,k==='streak'?158:320,k==='week'||k==='steps'?78:158,2,d,d.mood))}catch(e){}}),30);
     return `<div class="wshow">${['streak','today','ahead','steps','week'].map(k=>`<canvas class="wshow-${k}" data-wg="${k}" aria-label="${{streak:'Streak',today:'Today',ahead:'Look ahead',steps:'Steps',week:'Streak week'}[k]} widget"></canvas>`).join('')}</div>
       ${nat?`<div class="sec">How to add one</div><ol class="steps"><li>Touch and hold an empty spot on your home screen.</li><li>Tap <b>Widgets</b>, then find <b>Habit Sync</b>.</li><li>Drag the one you like onto the screen.</li></ol>
+        <label class="fr"><span>Motion</span>${seg('wmove',[['full','Full'],['light','Light'],['still','Still']],E.S().wmove||'full')}</label>
         ${W.steps?`<label class="fr"><span>Live steps</span>${seg('stepsLive',[[1,'On'],[0,'Off']],W.steps==='on'?1:0)}</label>`:''}
         <div class="stack2"><button class="btn" data-a="widgetPush">Refresh the widgets now</button></div>`:'<div class="small">Widgets work in the Android app.</div>'}`}},
   menu:{t:'Mess menu',html:()=>{const di=E.di(),d=U.sh.day==null?di:U.sh.day,mm=HS.menuDay(d);
@@ -125,6 +126,8 @@ A.stepsLive=async function(v){
   if($('.wshow'))refreshSet();
   U.sys(r==='on'?'Your steps are live.':on?'Not allowed yet. Steps update when you open the app.':'Live steps are off.',r==='on'?'good':'');
 };
+/* how much the widgets move: battery saver always holds them still */
+A.wmove=function(v){E.S().wmove=v;E.save();F.play('pick');refreshSet();HS.widget.push(true)};
 /* asked once, on the first visit after the widget was put on the home screen */
 U.stepsOffer=function(){
   const S=E.S();if(S.stepsAsked||U.sh||U.scene)return;

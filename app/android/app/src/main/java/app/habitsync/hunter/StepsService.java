@@ -21,15 +21,16 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 
 /** Live steps: listens to the phone's own step counter, app open or closed. The counting itself is done by the sensor chip. While the screen is on every
- *  step reaches the widget within two seconds; while it is off the chip collects them and hands them over in one go, so the phone can sleep.
+ *  step reaches the widget within five seconds (the first one after a second); while it is off the chip collects them and hands them over in one go, so the phone can sleep.
  *  Android shows a silent notification for as long as an app does this. */
 public class StepsService extends Service implements SensorEventListener {
     private static final String CHANNEL = "steps-live";
-    private static final int NOTE = 7301, DRAW_MS = 2000, HEALTH_MS = 60000, BATCH_US = 300000000;
+    private static final int NOTE = 7301, FIRST_MS = 1000, DRAW_MS = 5000, HEALTH_MS = 300000, BATCH_US = 300000000;
     private final Handler main = new Handler(Looper.getMainLooper());
     private SensorManager sensors;
     private boolean awake, drawing;
     private int shown = -1;
+    private long drawnAt;
 
     /** Starts it when the owner turned it on and Android allows it now. */
     static void start(Context c) {
@@ -51,7 +52,8 @@ public class StepsService extends Service implements SensorEventListener {
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
-            listen(Intent.ACTION_SCREEN_ON.equals(i.getAction()));
+            if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(i.getAction())) WidgetData.updateAll(getApplicationContext());
+            else listen(Intent.ACTION_SCREEN_ON.equals(i.getAction()));
         }
     };
 
@@ -85,6 +87,7 @@ public class StepsService extends Service implements SensorEventListener {
         sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         registerReceiver(screen, f);
         PowerManager p = (PowerManager) getSystemService(POWER_SERVICE);
         listen(p == null || p.isInteractive());
@@ -112,7 +115,7 @@ public class StepsService extends Service implements SensorEventListener {
         long wall = System.currentTimeMillis() - Math.max(0, SystemClock.elapsedRealtimeNanos() - e.timestamp) / 1000000L;
         if (StepsLive.count(this, (long) e.values[0], wall, System.currentTimeMillis() - SystemClock.elapsedRealtime()) && awake && !drawing) {
             drawing = true;
-            main.postDelayed(draw, DRAW_MS);
+            main.postDelayed(draw, SystemClock.elapsedRealtime() - drawnAt >= DRAW_MS ? FIRST_MS : DRAW_MS);
         }
     }
 
@@ -123,6 +126,7 @@ public class StepsService extends Service implements SensorEventListener {
         int n = StepsLive.steps(this, 0);
         if (n == shown) return;
         shown = n;
+        drawnAt = SystemClock.elapsedRealtime();
         StepsLive.redraw(getApplicationContext());
         HabitWidgetPlugin.moved();
         try {

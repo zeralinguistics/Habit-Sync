@@ -36,6 +36,9 @@ U.plateSheet=function(meal){
 };
 U.plateRedraw=function(){if(!on())return;drawList();drawFoot()};
 
+/* from the line on Today: the plate it speaks of, with what closes the protein on top. The amount stays what it was when the sheet opened, so no row changes under the finger */
+A.rescue=function(){const r=E.rescue();F.play('nav');if(!r)return U.plateSheet('snack');U.plateSheet(r.meal);U.sh.gap=r.short;drawList()};
+
 /* ---------------- one row ---------------- */
 const act=(n,g)=>esc(n)+'|'+g;
 const numOf=(f,g)=>{const q=E.qtyNum(f,g);return '<b>'+q.n+'</b>'+(q.u?'<i>'+q.u+'</i>':'')};
@@ -75,11 +78,12 @@ function drawList(){
     if(mp.length)whole+=mealRow('qmess','Mess plate',mp);
   }
   E.savedMeals().filter(m=>!m.meal||m.meal===meal).forEach(m=>{const l=m.items.filter(x=>E.food(x.name));if(l.length&&!l.every(x=>seen.has(x.name)))whole+=mealRow('qsaved:'+m.id,m.name,l,`<button class="fo-x" data-a="qsavedel:${m.id}" aria-label="Remove ${esc(m.name)}">×</button>`)});
+  if(sh.gap>0&&!E.day().pAward)h+=part('Closes your protein',E.rescueOf(sh.gap,meal).map(w=>put(w.name,w.g)).join(''));
   h+=whole;
   h+=part('You usually have',E.usualFoods(meal,8).map(u=>put(u.name,u.g)).join(''));
   if(meal==='snack')h+=part('Snacks and fruit',SNACKS.map(n=>put(n)).join(''));
   else h+=part('At the mess today',HS.menuFor(meal,E.di()).map(n=>put(n)).join(''));
-  const bk=E.backupFood();if(!E.day().pAward)h+=part('More protein',(bk?[bk.name]:[]).concat(E.picks(meal),['Boiled egg','Curd','Chicken breast, cooked','Paneer']).map(n=>put(n)).join(''));
+  const bk=E.backupFood();if(!E.day().pAward)h+=part('More protein',(bk?[bk.name]:[]).concat(E.picks(meal),['Boiled egg','Curd','Chicken breast, cooked','Paneer, plain']).map(n=>put(n)).join(''));
   h+=part('Your own foods',Object.values(E.S().custom).filter(f=>f&&f.name&&f.tier!=='W').slice(-8).reverse().map(f=>put(f.name)).join(''));
   el.innerHTML=h+tail();
 }

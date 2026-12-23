@@ -1489,6 +1489,28 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
         const bad = document.getAnimations().filter(a => a.playState === 'running').filter(a => { const el = a.effect.target; return el.ownerSVGElement || a.effect.getKeyframes().some(k => Object.keys(k).some(p => !/^(offset|computedOffset|easing|composite|transform|opacity)$/.test(p))); }).map(a => a.animationName || 'js'); return { n, bad: [...new Set(bad)] }; }, t);
       ok(idle.n <= 2 && !idle.bad.length, 'at rest the ' + t + ' screen costs nothing ' + JSON.stringify(idle));
     }
+    /* ten seconds without a touch: every endless animation holds still, on every tab, and the next touch wakes them */
+    for (const t of ['home', 'armory', 'path', 'stats', 'health', 'forge']) {
+      const R = await hm.evaluate(async t => { HS.ui.tab = t; HS.ui.render(true); HS.ui.wake(); await new Promise(r => setTimeout(r, 1500));
+        const on = () => [...new Set(document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).map(a => a.animationName))];
+        const looks = () => [...document.querySelectorAll('#app, #app *, #screen, #screen *, .dock *')].map(e => { const c = getComputedStyle(e), r = [e.offsetWidth, e.offsetHeight, e.offsetLeft, e.offsetTop]; return r + c.color + c.fontSize + c.letterSpacing + c.textTransform + c.backgroundColor + c.borderRadius + c.display; }).join('|');
+        const b = on().length, l0 = looks(); document.body.classList.add('holdstill'); await new Promise(r => setTimeout(r, 60)); const still = on(), same = l0.length > 2000 && l0 === looks(); document.body.classList.remove('holdstill'); await new Promise(r => setTimeout(r, 60)); return { b, still, same, back: on().length }; }, t);
+      ok(R.b > 0 && R.same && !R.still.length && R.back === R.b, 'at rest nothing on the ' + t + ' screen moves, nothing looks different, and it wakes again ' + JSON.stringify(R));
+    }
+    ok(await hm.evaluate(async () => { HS.ui.tab = 'home'; HS.ui.render(true); HS.ui.wake(); await new Promise(r => setTimeout(r, HS.ui.REST_MS + 600)); const a = document.body.classList.contains('holdstill'); HS.ui.sys('Hello', 'good'); await new Promise(r => setTimeout(r, 700)); const m = +getComputedStyle(document.querySelector('#sys')).opacity; document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return a && m > .9 && !document.body.classList.contains('holdstill'); }), 'it rests by itself after ten seconds, a message still comes in, one touch wakes it');
+    /* 0.16: the question about yesterday, the protein answer on the dinner plate, the short rehab */
+    const N16 = await hm.evaluate(async () => {
+      const E = HS.E, U = HS.ui, w = ms => new Promise(r => setTimeout(r, ms)), o = {}, keep = JSON.stringify(E.S()), S = E.S(), T = E.dkey(), M = { breakfast: 'Boiled egg', lunch: 'Chicken breast, cooked', dinner: 'Chapati' };
+      S.start = E.addDays(T, -30); for (let i = 30; i >= 1; i--) { const k = E.addDays(T, -i), d = E.migrate({ v: 5, days: { [k]: {} } }).days[k]; Object.keys(M).forEach(m => { if (i === 1 && m === 'dinner') return; d.items.push({ name: M[m], g: m === 'breakfast' ? 300 : 350, meal: m }); d.done[m] = true; }); S.days[k] = d; }
+      E.save(); U.render(true); const line = document.querySelector('.td-say'); o.ask = line.textContent; line.click(); await w(450);
+      const sh = document.querySelector('#sheet'); o.btn = [...sh.querySelectorAll('.btn')].map(b => b.textContent); o.fit = sh.getBoundingClientRect().top >= 0 && document.documentElement.scrollWidth <= innerWidth;
+      sh.querySelector('[data-a="askAns:ate"]').click(); await w(450); o.gone = !E.askMeal() && !sh.classList.contains('on') && document.querySelector('.td-say').textContent !== o.ask; U.act.undoDo(); await w(60); o.undo = !!E.askMeal();
+      E.day().items = [{ name: 'Chapati', g: 100, meal: 'lunch' }]; E.day().done = { breakfast: true, lunch: true }; E.save(); U.act.rescue(); await w(500);
+      o.h = (document.querySelector('#rows h3') || {}).textContent; const r = document.querySelector('#rows h3 + .fo'), nm = r && r.dataset.n; o.meal = U.sh.meal; r && r.querySelector('.fo-t').click(); await w(400); o.added = E.day().items.some(i => i.meal === 'dinner' && i.name === nm); o.stays = document.querySelector('#rows h3').textContent === o.h; U.act.close(); await w(400);
+      U.act.rehabGo(); await w(400); o.quick = U.sh && U.sh.onlyBlock === (E.rehabPlan().mode === 'quick'); U.act.close(); await w(400);
+      E._set(E.migrate(JSON.parse(keep))); E.save(); U.closeSheet(); U.render(true); return o; });
+    ok(/^Did you have dinner yesterday\?/.test(N16.ask) && N16.btn.length === 2 && N16.fit && N16.gone && N16.undo, 'a missing meal is one question with two answers, and Undo ' + JSON.stringify(N16));
+    ok(N16.h === 'Closes your protein' && N16.meal === 'dinner' && N16.added && N16.stays, 'the protein line opens the dinner plate with what closes it on top, one tap adds it'); ok(N16.quick, 'the rehab line opens the version it speaks of');
     await hm.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await hm.waitForTimeout(400);
     /* the 3D hunter: eleven views that only fade, so he turns; always one that is solid, so he never turns glassy */
     await hm.waitForFunction(() => document.querySelectorAll('.td-hero .kn.go .kv canvas').length === 11, null, { timeout: 25000 }).catch(() => {});
