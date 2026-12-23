@@ -399,6 +399,7 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
   const W0 = await lp2.evaluate(() => { const E = HS.E; E.S().welcomed = true; HS.ui.closeSheet(); E.day().water = 750; E.away = 0; E.save(); HS.ui.render(); const none = E.todayLine().id; E.away = 200; HS.ui.render(); return { k: E.dkey(), none, line: document.querySelector('#bubble').textContent, a: document.querySelector('#bubble').dataset.a }; });
   ok(W0.k === '2026-10-05' && W0.none !== 'wake', 'at 03:10 it is still yesterday, and nothing is asked while the app is in use');
   ok(W0.a === 'startDay' && /Start Tuesday now/.test(W0.line), 'after three hours away it offers to start the new day (' + W0.line + ')');
+  await lp2.waitForTimeout(400);   /* taps in the first quarter second after a sheet closed are ignored on purpose */
   await lp2.click('#bubble'); await lp2.waitForTimeout(500);
   const W1 = await lp2.evaluate(() => ({ k: HS.E.dkey(), m: HS.E.nowMin(), w: HS.E.day().water || 0, y: HS.E.S().days['2026-10-05'].water, mood: HS.E.mood().key }));
   ok(W1.k === '2026-10-06' && W1.m === 190 && W1.w === 0 && W1.y === 750 && W1.mood !== 'sleep', 'one tap and the new day has begun, awake ' + JSON.stringify(W1));
