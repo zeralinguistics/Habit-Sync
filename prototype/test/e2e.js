@@ -626,6 +626,7 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
   const rs = await mk();
   await rs.goto(url); await rs.waitForTimeout(800);
   await rs.evaluate(`(${seedSrc})(31)`);
+  await rs.waitForTimeout(600);   /* the seeded streak earns titles; their card comes 400 ms later and is cleared below */
   await rs.evaluate(() => { HS.ui.closeSheet(); HS.ui.clearCele(); HS.ui.tab = 'forge'; HS.ui.render(true); HS.ui.act.set_('backup'); }); await rs.waitForTimeout(600);
   const days0 = await rs.evaluate(() => Object.keys(HS.E.S().days).length);
   await rs.evaluate(() => { document.querySelector('.sv-more').open = true; });
