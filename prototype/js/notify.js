@@ -37,8 +37,8 @@ N.ahead=function(){
       out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+t.need+' hours.'});
       const b=wake.min+1440-460;out.push({slot:'bed',day:1,min:b-30,body:'Asleep by '+E.clock(b)+' gives you 7.5 hours.'});
     }
-    const pr=E.S().proph&&E.S().proph.last,lvl=E.S().cfg.roast==='off'?'nice':E.S().cfg.roast,ml=HS.LINES&&HS.LINES.morning&&(HS.LINES.morning[lvl]||HS.LINES.morning.nice);
-    if(pr&&!pr.judged&&ml&&ml.length){const d=E.daysBetween(E.dkey(),pr.k);if(d===0||d===1)out.push({slot:'morning',day:d,min:wake.min+10,body:ml[hash(pr.k)%ml.length].replace('{n}',E.S().cfg.name||'Hunter')})}
+    const pr=E.S().proph&&E.S().proph.last,lvl=E.S().cfg.roast==='off'?'nice':E.S().cfg.roast,ml=pr?(MORNING[lvl]||MORNING.nice).map(x=>x.replace('{w}',pr.w.toFixed(1))):null;
+    if(pr&&!pr.judged&&ml&&ml.length&&(!E.prophecyTrusted||E.prophecyTrusted())){const d=E.daysBetween(E.dkey(),pr.k);if(d===0||d===1)out.push({slot:'morning',day:d,min:wake.min+10,body:ml[hash(pr.k)%ml.length].replace('{n}',E.S().cfg.name||'Hunter')})}
     for(let i=0;i<7;i++){const w=E.slipDay(i+1);if(w)out.push({slot:'weak',day:i,min:1230,body:w.name+'s are your hardest day: '+w.lit+' of '+w.n+' lit. Pick one thing to do before noon.'})}
   }catch(e){}
   return out;
@@ -77,6 +77,11 @@ const MSG={
     savage:['Half the morning gone and your bottle is still full.','The water target will not drink itself.','Drink a glass. Then tap. That is the whole quest.']}
 };
 N.MSG=MSG;
+/* 0.18: the morning after a prophecy. {w} is what it foretold. */
+const MORNING={nice:['Last night the System foretold {w} kg. Step on the scale and see.','The prophecy said {w}. The scale decides. Weigh in before breakfast.','{w} kg was the call. One weigh in and you will know.'],
+  playful:['The prophecy says {w}. The scale says nothing until you stand on it.','{w} kg foretold. Go prove the System right, or gloriously wrong.','A prophecy of {w} is waiting to be judged. You are the judge. Scale, please.'],
+  savage:['{w} kg was foretold. A prophecy nobody checks is just a guess.','The System bet on {w}. Weigh in and settle it.','The scale has the answer to {w}. Ten seconds. Go.']};
+N.MORNING=MORNING;
 /* 0.18: the words come from the big bank in lines.js when it is there (eleven a tone). The learner still chooses one of three wordings: wording w is every third
    line starting at w, and the day moves along within it, so the same reminder reads differently all week. Tomorrow's streak lines cannot know the count. */
 N.line=function(slot,lvl,day,k,pk){
@@ -98,7 +103,7 @@ N.actions=async function(){
 N.act=function(id,x){
   const k=x&&x.k,slot=x&&x.slot;if(k&&k!==E.dkey())return null;
   if(id==='w250'&&(slot==='water'||slot==='midwater')){E.addWater(250);return '+250 ml \u00B7 '+((E.day().water||0)/1000).toFixed(2)+' L today'}
-  if(id==='skip'&&['breakfast','lunch','dinner'].indexOf(slot)>=0){const d=E.day();if(d.done&&d.done[slot])return null;d.skip[slot]=true;E.save();return slot[0].toUpperCase()+slot.slice(1)+' skipped'}
+  if(id==='skip'&&['breakfast','lunch','dinner'].indexOf(slot)>=0){const d=E.day();if((d.done&&d.done[slot])||(d.items||[]).some(i=>i.meal===slot))return null;d.skip[slot]=true;E.save();return slot[0].toUpperCase()+slot.slice(1)+' skipped'}
   return null;
 };
 const SPARK_GEN={nice:['Your streak is waiting for tonight. A couple of pillars and today is lit.','Light today before it ends: a meal logged, water, a weigh-in.'],playful:['Your flame is flickering. Light it before the day ends.','The streak is looking at the clock. So should you.'],savage:['Streaks end quietly, at night, when nobody is watching. Be watching.','Light the day. The flame does not care about your excuses.']};
@@ -163,7 +168,9 @@ N.schedule=async function(){
     const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
+    if(E.prophesy)E.prophesy();
     const ahead=N.ahead();await N.actions();
+    const plan2={};
     for(let day=0;day<14;day++){
       const k=E.addDays(today,day),cand=[];
       SLOTS.forEach((slot,si)=>{
@@ -178,12 +185,19 @@ N.schedule=async function(){
       ahead.filter(x=>x.day===day).forEach(x=>{
         const at=new Date(k+'T00:00:00');at.setMinutes(x.min);
         if(at.getTime()<=now+30000)return;
-        cand.push({slot:x.slot,own:false,keep:null,n:{id:2000+x.day*10+AHEAD.indexOf(x.slot),title:TITLE[x.slot],body:x.body,extra:{slot:x.slot,k:k},smallIcon:ICON[x.slot],largeIcon:'mood_'+AMOOD[x.slot],iconColor:'#35E0FF',channelId:N.channelOf(x.slot),sound:N.soundOf(x.slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
+        cand.push({slot:x.slot,own:x.slot==='bed'||x.slot==='morning',extra:true,keep:null,n:{id:2000+x.day*10+AHEAD.indexOf(x.slot),title:TITLE[x.slot],body:x.body,extra:{slot:x.slot,k:k},smallIcon:ICON[x.slot],largeIcon:'mood_'+AMOOD[x.slot],iconColor:'#35E0FF',channelId:N.channelOf(x.slot),sound:N.soundOf(x.slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
       });
-      /* 0.18: four a day at most, the ones set by hand always among them (E.nudgeChoose) */
-      const pickd=E.nudgeChoose?E.nudgeChoose(cand):cand;
+      /* 0.18: four a day at most, the ones set by hand always among them (E.nudgeChoose). The bedtime and the prophecy's morning line ride outside the four.
+         A day's four are chosen the first time that day is planned and kept (S.capPlan): a later plan only drops what is done, it never adds, so the four hold across the day. */
+      const extra=cand.filter(c=>c.extra&&c.own),rest=cand.filter(c=>!(c.extra&&c.own));
+      const was=S.capPlan&&S.capPlan[k];let pickd;
+      if(was&&E.nudgeChoose)pickd=rest.filter(c=>c.own||was.indexOf(c.slot)>=0);
+      else{pickd=E.nudgeChoose?E.nudgeChoose(rest):rest;if(S.capPlan&&E.nudgeChoose)plan2[k]=pickd.map(c=>c.slot)}
+      if(was)plan2[k]=was;
+      pickd=pickd.concat(extra);
       pickd.forEach(c=>{list.push(c.n);if(c.keep)kept.push(c.keep)});
     }
+    if(S.capPlan){S.capPlan=plan2;E.persist&&E.persist()}
     if(learn)E.nudgeKeep(kept);
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
     if(list.length)await p.schedule({notifications:list});

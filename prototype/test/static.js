@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..')
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
 const js = fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js')), html = rd('index.html'), src = {}; js.forEach(f => { src[f] = rd('js/' + f); });
 /* taking over an action on purpose: the newer screen replaces the older one */
-const TAKEN = { move: 1, poke: 1, water: 1, chest: 1 }, def = {};
+const TAKEN = { move: 1, poke: 1, water: 1, chest: 1, startDay: 1 }, def = {};
 js.forEach(f => { const re = /(?:\bA|\bact|\bU\.act)\.(\w+)\s*=(?!=)/g; let m; while ((m = re.exec(src[f]))) (def[m[1]] = def[m[1]] || new Set()).add(f); });
 /* object form: Object.assign(A,{name(){…}}) or U.act={name(){…}} */
 js.forEach(f => { const m = src[f].match(/^\s{0,4}(\w+)\s*(?::\s*(?:function|\w+\s*=>|\()|\([^)]*\)\s*\{)/gm) || []; m.forEach(x => { const k = x.trim().match(/^\w+/)[0]; if (!def[k]) def[k] = new Set([f]); }); });

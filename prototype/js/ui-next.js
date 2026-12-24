@@ -32,7 +32,8 @@ A.rehabGo=function(){A.cooldown(E.rehabPlan().mode)};
 /* Ten seconds without a touch and the clouds, the wind and the turning hunter hold still where they are (one class, animation-play-state), so the screen has nothing
    to draw. The next touch, key or scroll wakes them. MainActivity.java lets the display leave its fastest mode by itself. */
 const REST=U.REST_MS=10000;let t=null,resting=false;
-const rest=()=>{if(resting||U.scene)return arm();resting=true;document.body.classList.add('holdstill')};
+const rest=()=>{if(resting||U.scene||(U.sh&&U.sh.type==='wind'))return arm();   /* 0.18: someone breathing with the wind-down circle does not touch the screen */
+  resting=true;document.body.classList.add('holdstill')};
 const arm=()=>{clearTimeout(t);t=setTimeout(rest,REST)};
 const wake=U.wake=function(){if(resting){resting=false;document.body.classList.remove('holdstill')}arm()};
 ['pointerdown','keydown','wheel','touchmove'].forEach(n=>document.addEventListener(n,wake,{passive:true,capture:true}));

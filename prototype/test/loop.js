@@ -65,6 +65,8 @@ E.revealSeen(); ok(E.todayLine().id !== 'reveal', 'once seen it goes');
 at(21, T1); p = E.prophesy(); at(7.5, E.addDays(T, 2)); s.weights[E.addDays(T, 2)] = p.w + 1.2; r = E.reveal();
 ok(r && !r.hit && r.n === 2 && r.right === 1 && /beat the prophecy/.test(E.todayLine().t), 'off by more than half a kilo it was wrong: ' + E.todayLine().t);
 
+s.proph.n = 20; s.proph.hit = 8; s.proph.pn = 12; s.proph.last.told = false; ok(!E.prophecyTrusted() && E.todayLine().id !== 'reveal', 'right less often than "the scale says what it said" after 14 mornings: kept, not shown');
+s.proph.hit = 13; ok(E.prophecyTrusted(), 'as good or better: shown');
 /* ---- the chest's story ---- */
 s = life(10); at(18);
 ok(HS.STORY.length === 60 && HS.STORY.every(x => x.title && x.text.length >= 100 && x.text.length <= 300 && !/[\u2014\u2013]/.test(x.text)), 'sixty pages, none too long, no dashes');
@@ -101,11 +103,21 @@ HS.native = { native: () => true, plugin: () => ({ checkPermissions: async () =>
   s.proph.last = { k: T1, w: 78, lo: 77.5, hi: 78.5, rec: null, told: false, judged: false, hit: false }; const mo = N.ahead().filter(x => x.slot === 'morning');
   ok(mo.length === 1 && mo[0].day === 1 && mo[0].body && !/\{n\}/.test(mo[0].body), 'the morning after a prophecy has its own reminder: ' + (mo[0] && mo[0].body));
   s.proph.last.judged = true; ok(!N.ahead().some(x => x.slot === 'morning'), 'not once it is judged'); s.proph.last = null;
+  ok(mo[0] && /78\.0/.test(mo[0].body) && /scale|weigh/i.test(mo[0].body), 'it names the foretold weight and the scale: ' + (mo[0] && mo[0].body));
+  /* the four hold across the day: a later plan never adds to a day already planned (review round, 0.18) */
+  s.proph.last = null; s.capPlan = {}; sent.length = 0; at(6, T); await N.schedule(); const first = sent.filter(n => n.extra.k === T1).map(n => n.extra.slot).sort();
+  sent.length = 0; at(13.5, T); s.days[T].reh = { done: true }; await N.schedule(); const later = sent.filter(n => n.extra.k === T1).map(n => n.extra.slot).sort();
+  ok(first.length <= 4 && later.every(x => first.includes(x)), 'tomorrow keeps the reminders it was given: ' + first + ' then ' + later);
+  const today0 = Object.keys(s.capPlan).includes(T1) && s.capPlan[T1].length <= 4; ok(today0, 'the plan of each day is kept ' + JSON.stringify(s.capPlan[T1]));
+  s.proph.last = { k: T1, w: 78, lo: 77.5, hi: 78.5, rec: null, told: false, judged: false, hit: false }; sent.length = 0; s.capPlan = {}; await N.schedule();
+  const t1 = sent.filter(n => n.extra.k === T1); ok(t1.some(n => n.extra.slot === 'morning') && t1.filter(n => n.extra.slot !== 'morning' && n.extra.slot !== 'bed').length <= 4, 'the prophecy\u2019s morning line rides outside the four ' + t1.map(n => n.extra.slot));
+  s.proph.last = null;
   /* the buttons */
   at(16, T); const w0 = E.day().water || 0; ok(/\+250 ml/.test(N.act('w250', { slot: 'water', k: T })) && E.day().water === w0 + 250, '+250 ml from the reminder adds water');
   ok(N.act('w250', { slot: 'water', k: Y }) === null && E.day().water === w0 + 250, 'yesterday\u2019s reminder adds nothing today');
   ok(/skipped/.test(N.act('skip', { slot: 'dinner', k: T })) && E.day().skip.dinner === true, 'Skipped it marks the meal skipped');
   E.day().done.lunch = true; ok(N.act('skip', { slot: 'lunch', k: T }) === null && !E.day().skip.lunch, 'a meal already logged is not skipped');
+  E.day().items.push({ name: 'Chapati', g: 60, meal: 'breakfast' }); ok(N.act('skip', { slot: 'breakfast', k: T }) === null && !E.day().skip.breakfast, 'nor one with food on its plate');
   /* the line bank */
   const LN = HS.LINES, slots = ['weigh', 'breakfast', 'lunch', 'dinner', 'rehab', 'gym', 'spark', 'clear', 'water', 'midwater', 'bed', 'morning'];
   ok(slots.every(x => LN[x] && ['nice', 'playful', 'savage'].every(t => LN[x][t] && LN[x][t].length >= 10)), 'every reminder has at least ten lines in each tone');

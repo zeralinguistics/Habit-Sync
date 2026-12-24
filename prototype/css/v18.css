@@ -22,7 +22,7 @@
 .lp-w>p{margin:0;font:500 13.5px/1.4 var(--body);color:#a99bd6}
 .lp-w .lp-wr{width:100%}
 .lp-b{position:relative;width:132px;height:132px;display:grid;place-items:center}
-.lp-b i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(180,140,255,.45),rgba(180,140,255,.08) 70%);border:1px solid rgba(180,140,255,.4);animation:lpBreathe 10s ease-in-out infinite;will-change:transform}
+.lp-b i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(180,140,255,.45),rgba(180,140,255,.08) 70%);border:1px solid rgba(180,140,255,.4);animation:lpBreathe 10s ease-in-out 10 forwards;will-change:transform}
 .lp-b span{position:relative;font:600 14px var(--body);color:#fff}
 @keyframes lpBreathe{0%{transform:scale(.62)}40%{transform:scale(1)}100%{transform:scale(.62)}}
 body.holdstill .lp-b i{animation-play-state:paused!important}

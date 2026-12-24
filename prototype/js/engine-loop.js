@@ -93,16 +93,19 @@ E.prophesy=function(){
   if(p.last&&p.last.k===tk)return p.last;
   const a=E.weightAhead&&E.weightAhead();if(!a)return null;
   const w=Math.round(a.at(1)*10)/10,r=E.tomorrow?E.tomorrow().plan.v:null;
-  p.last={k:tk,w:w,lo:Math.round((w-E.PROPH_BAND)*10)/10,hi:Math.round((w+E.PROPH_BAND)*10)/10,rec:r!=null?r:null,told:false,judged:false,hit:false};
+  const ks=Object.keys(s.weights).filter(q=>q<=k).sort(),pl=ks.length?s.weights[ks[ks.length-1]]:w;
+  p.last={k:tk,w:w,lo:Math.round((w-E.PROPH_BAND)*10)/10,hi:Math.round((w+E.PROPH_BAND)*10)/10,pl:Math.round(pl*10)/10,rec:r!=null?r:null,told:false,judged:false,hit:false};
   E.persist();return p.last;
 };
 /* after today's weigh-in: what was foretold, what came, and the running count. Judged once. */
 E.reveal=function(){
   const s=S(),k=dkey(),p=s.proph,l=p.last;if(!l||l.k!==k)return null;
   const w=s.weights[k];if(w==null)return null;
-  if(!l.judged){l.judged=true;l.hit=w>=l.lo-1e-9&&w<=l.hi+1e-9;p.n++;if(l.hit)p.hit++;E.persist()}
+  if(!l.judged){l.judged=true;l.hit=w>=l.lo-1e-9&&w<=l.hi+1e-9;p.n++;if(l.hit)p.hit++;if(l.pl!=null&&Math.abs(w-l.pl)<=E.PROPH_BAND+1e-9)p.pn++;E.persist()}
   return{w:l.w,real:w,hit:l.hit,off:Math.round((w-l.w)*10)/10,n:p.n,right:p.hit,rec:l.rec,told:l.told};
 };
+/* the plainest guess is that the scale says what it said last. From 14 judged mornings on, a prophecy that is right less often than that is kept but not shown. */
+E.prophecyTrusted=function(){const p=S().proph;return p.n<14||p.hit>=p.pn};
 E.revealSeen=function(){const l=S().proph.last;if(l&&l.k===dkey()){l.told=true;E.persist()}};
 
 /* ======================== the chest's story ======================== */
@@ -127,7 +130,7 @@ E.todayLine=function(o){
   const g=E.sleepGuess();
   if(g&&m<780)return{id:'night',t:'Slept '+E.clock(g.bed)+' to '+E.clock(g.wake)+'? '+hm(g.h)+'.',tone:'info',go:'sleepGuess'};
   const r=E.reveal();
-  if(r&&!r.told)return{id:'reveal',t:r.hit?'Called it: the prophecy said '+r.w.toFixed(1)+', the scale says '+r.real.toFixed(1)+'.':'The scale beat the prophecy: '+r.w.toFixed(1)+' foretold, '+r.real.toFixed(1)+' came.',tone:r.hit?'good':'info',go:'reveal'};
+  if(r&&!r.told&&E.prophecyTrusted())return{id:'reveal',t:r.hit?'Called it: the prophecy said '+r.w.toFixed(1)+', the scale says '+r.real.toFixed(1)+'.':'The scale beat the prophecy: '+r.w.toFixed(1)+' foretold, '+r.real.toFixed(1)+' came.',tone:r.hit?'good':'info',go:'reveal'};
   const pg=E.storyToday();
   if(pg&&S().story.read!==dkey()&&a.id!=='bed')return{id:'story',t:'Page '+(pg.i+1)+' of the story is in: '+pg.title+'.',tone:'good',go:'story'};
   if(a.id==='bed'){E.prophesy();return Object.assign({},a,{go:'windDown'})}

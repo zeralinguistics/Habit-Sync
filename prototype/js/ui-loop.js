@@ -13,9 +13,11 @@ const esc=U.esc,$=U.$;
 const fmtH=h=>U.fmtH?U.fmtH(h):h+' h';
 
 /* ---------------- the phone noticed a night ---------------- */
-const back=()=>{try{const g=E.noteReturn(E.S().seen,Date.now());if(g&&U.tab==='home'&&!U.sh&&!U.scene)U.render()}catch(e){}};
+const back=()=>{try{E.prophesy();const g=E.noteReturn(E.S().seen,Date.now());if(g&&U.tab==='home'&&!U.sh&&!U.scene)U.render()}catch(e){}};
 back();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)back()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)back();else try{E.prophesy()}catch(e){}});
+/* up early between 3 and 5 am: once the new day has begun, last night can be guessed */
+const startBase=A.startDay;A.startDay=function(){const r=startBase.apply(this,arguments);back();return r};
 
 A.sleepGuess=function(){
   const g=E.sleepGuess();if(!g)return U.render();
@@ -27,7 +29,7 @@ A.guessAns=function(a){
   const g=U.sh&&U.sh.g;if(!g)return;
   if(a==='fix'){U.hideSheet();E.answerGuess('no');A.sleepSheet();if(U.sh)U.sh.h=Math.round(g.h*2)/2;const e=$('#slpH');if(e)e.textContent=fmtH(U.sh.h);return}
   E.answerGuess('yes');F.play('quest');F.vib([10,20]);U.closeSheet();
-  U.sys('Sleep saved: '+fmtH(Math.round(g.h*2)/2)+'.','good',true);
+  U.sys('Sleep saved: '+fmtH(g.h)+'.','good',true);
 };
 
 /* ---------------- the Sleep page ---------------- */
@@ -62,16 +64,18 @@ A.sleepPage=function(){
 
 /* ---------------- the wind-down ---------------- */
 A.windDown=function(){
-  const t=E.tonight(),p=E.prophesy();F.play('nav');U.sh={type:'wind'};
+  const t=E.tonight(),p0=E.prophesy(),p=p0&&E.prophecyTrusted()?p0:null;F.play('nav');U.sh={type:'wind'};
   U.openSheet('Wind down',`<div class="lp-w"><div class="lp-b" aria-hidden="true"><i></i><span>Breathe in</span></div>
     <p>Four counts in, six out, until the circle has gone round ten times.</p>
     <div class="lp-wr"><div><small>IN BED BY</small><b>${esc(E.clock(t.bed))}</b></div>${p?`<div><small>THE PROPHECY</small><b>${p.w.toFixed(1)} kg</b></div>`:''}</div>
     ${p?'<p class="lp-ps">Tomorrow morning the scale will be judged against it.</p>':''}</div>`,
     '<button class="btn" data-a="windClose">Good night</button>',{col:true});
-  let n=0;const sp=document.querySelector('.lp-b span');
-  clearInterval(A.windT);A.windT=setInterval(()=>{if(!U.sh||U.sh.type!=='wind'||!sp||!sp.isConnected){clearInterval(A.windT);return}n++;sp.textContent=n%2?'Breathe out':'Breathe in';if(n>=20){clearInterval(A.windT);sp.textContent='Sleep well'}},5000);
+  /* the words follow the circle: four seconds in, six out, ten breaths (the circle's animation runs ten times) */
+  let n=0;const sp=document.querySelector('.lp-b span');clearTimeout(A.windT);
+  const step=()=>{if(!U.sh||U.sh.type!=='wind'||!sp||!sp.isConnected)return;n++;if(n>=20){sp.textContent='Sleep well';return}sp.textContent=n%2?'Breathe out':'Breathe in';A.windT=setTimeout(step,n%2?6000:4000)};
+  A.windT=setTimeout(step,4000);
 };
-A.windClose=function(){clearInterval(A.windT);F.play('pick');U.closeSheet()};
+A.windClose=function(){clearTimeout(A.windT);F.play('pick');U.closeSheet()};
 
 /* ---------------- the reveal ---------------- */
 A.reveal=function(){
