@@ -465,7 +465,7 @@ U.boot=function(){
     rollDay();
     if(!U.sh)U.render();
   });
-  let idle=0;setInterval(()=>{if(document.hidden)return;if(document.body.classList.contains('holdstill')){if(++idle%5)return}else idle=0;   /* 0.18: a resting screen refreshes every five minutes, not every minute */
+  let restTicks=0;setInterval(()=>{if(document.hidden)return;if(document.body.classList.contains("holdstill")){if(++restTicks%5)return}else restTicks=0;   /* 0.18: a resting screen refreshes every five minutes, not every minute */
     const rolled=rollDay();if(!U.sh&&U.tab==='home'&&!showing)U.render(rolled)},60000);   /* a quiet refresh: times and windows move on, the cards do not replay their entrance */
 };
 })();

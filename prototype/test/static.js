@@ -9,6 +9,8 @@ const TAKEN = { move: 1, poke: 1, water: 1, chest: 1, startDay: 1 }, def = {};
 js.forEach(f => { const re = /(?:\bA|\bact|\bU\.act)\.(\w+)\s*=(?!=)/g; let m; while ((m = re.exec(src[f]))) (def[m[1]] = def[m[1]] || new Set()).add(f); });
 /* object form: Object.assign(A,{name(){…}}) or U.act={name(){…}} */
 js.forEach(f => { const m = src[f].match(/^\s{0,4}(\w+)\s*(?::\s*(?:function|\w+\s*=>|\()|\([^)]*\)\s*\{)/gm) || []; m.forEach(x => { const k = x.trim().match(/^\w+/)[0]; if (!def[k]) def[k] = new Set([f]); }); });
+/* 0.18: every file parses on its own (a name declared twice in one file stopped the whole app) */
+{ const bad = js.filter(f => { try { new Function(src[f]); return false; } catch (e) { return true; } }); ok(!bad.length, 'every script parses: ' + bad.join(', ')); }
 const twice = Object.keys(def).filter(k => def[k].size > 1 && !TAKEN[k] && ![...def[k]].every(f => !/^ui-|^motion/.test(f)));
 ok(!twice.length, 'no action is defined in two files: ' + twice.map(k => k + ' (' + [...def[k]].join(', ') + ')').join('; '));
 const used = {}; [['index.html', html]].concat(js.map(f => [f, src[f]])).forEach(([f, s]) => { const re = /data-a="(\w+)(?=[:"$])/g; let m; while ((m = re.exec(s))) used[m[1]] = f; });
