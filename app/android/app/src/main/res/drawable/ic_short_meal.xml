@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.18: the app shortcut "meal" (long-press the launcher icon). The glyph of the ic_stat_meal reminder icon on a dark round plate. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FF1A1430" android:pathData="M24,0 A24,24 0 1,1 23.99,0 Z" />
+    <group android:translateX="12" android:translateY="12" android:scaleX="1" android:scaleY="1">
+        <path
+        android:fillColor="#FFE8DEFC"
+        android:pathData="M11,9 L9,9 L9,2 L7,2 L7,9 L5,9 L5,2 L3,2 L3,9 C3,11.12 4.66,12.84 6.75,12.97 L6.75,22 L9.25,22 L9.25,12.97 C11.34,12.84 13,11.12 13,9 L13,2 L11,2 Z M16,6 L16,14 L18.5,14 L18.5,22 L21,22 L21,2 C18.24,2 16,4.24 16,6 Z" />
+    </group>
+</vector>

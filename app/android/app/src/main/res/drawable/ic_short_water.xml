@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.18: the app shortcut "water" (long-press the launcher icon). The glyph of the ic_stat_water reminder icon on a dark round plate. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FF1A1430" android:pathData="M24,0 A24,24 0 1,1 23.99,0 Z" />
+    <group android:translateX="12" android:translateY="12" android:scaleX="1" android:scaleY="1">
+        <path
+        android:fillColor="#FFE8DEFC"
+        android:pathData="M12,2 C6.67,6.55 4,10.48 4,13.8 C4,18.78 7.8,22 12,22 C16.2,22 20,18.78 20,13.8 C20,10.48 17.33,6.55 12,2 Z" />
+    </group>
+</vector>

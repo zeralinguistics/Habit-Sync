@@ -210,6 +210,7 @@ public class HabitWidgetPlugin extends Plugin {
             }
             JSObject r = new JSObject();
             r.put("water", ml);
+            r.put("go", WidgetData.takeGo(getContext()));
             call.resolve(r);
         } catch (Throwable t) {
             call.reject(String.valueOf(t));

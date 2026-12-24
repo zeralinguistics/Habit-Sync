@@ -9,4 +9,10 @@
     <string name="widget_steps_desc">Today\'s steps, active minutes and kcal, live</string>
     <string name="widget_today_desc">Calories left, protein, water and your next move</string>
     <string name="widget_ahead_desc">Recovery, strain and sleep, and what comes next</string>
+    <string name="short_water">+250 ml water</string>
+    <string name="short_water_long">Add 250 ml of water</string>
+    <string name="short_meal">Log a meal</string>
+    <string name="short_meal_long">Log the meal you are having</string>
+    <string name="short_weigh">Weigh in</string>
+    <string name="short_weigh_long">Log this morning\'s weight</string>
 </resources>

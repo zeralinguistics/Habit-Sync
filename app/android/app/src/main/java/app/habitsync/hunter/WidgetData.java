@@ -59,6 +59,23 @@ final class WidgetData {
         }
     }
 
+    /** 0.18: the screen a launcher shortcut asked for, kept until the web app takes it. */
+    static void putGo(Context c, String go) {
+        synchronized (LOCK) {
+            sp(c).edit().putString("pendingGo", go).apply();
+        }
+    }
+
+    /** Returns the screen asked for once and clears it ("" when none). */
+    static String takeGo(Context c) {
+        synchronized (LOCK) {
+            SharedPreferences p = sp(c);
+            String go = p.getString("pendingGo", "");
+            if (go != null && !go.isEmpty()) p.edit().remove("pendingGo").apply();
+            return go == null ? "" : go;
+        }
+    }
+
     static SharedPreferences sp(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }

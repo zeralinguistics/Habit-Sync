@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.18: long-press the launcher icon. Water adds 250 ml the way the widget button does (kept until the app opens, then counted once);
+     the other two open the app on the meal or the weigh-in. MainActivity reads the extra "go". -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="water" android:enabled="true" android:icon="@drawable/ic_short_water"
+        android:shortcutShortLabel="@string/short_water" android:shortcutLongLabel="@string/short_water_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.habitsync.hunter" android:targetClass="app.habitsync.hunter.MainActivity">
+            <extra android:name="go" android:value="water" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="meal" android:enabled="true" android:icon="@drawable/ic_short_meal"
+        android:shortcutShortLabel="@string/short_meal" android:shortcutLongLabel="@string/short_meal_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.habitsync.hunter" android:targetClass="app.habitsync.hunter.MainActivity">
+            <extra android:name="go" android:value="meal" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="weigh" android:enabled="true" android:icon="@drawable/ic_short_weigh"
+        android:shortcutShortLabel="@string/short_weigh" android:shortcutLongLabel="@string/short_weigh_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.habitsync.hunter" android:targetClass="app.habitsync.hunter.MainActivity">
+            <extra android:name="go" android:value="weigh" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -93,9 +93,16 @@ W.consume=async function(){
   if(!W.available())return 0;
   try{
     const r=await P().consume(),ml=r&&r.water>0?r.water:0;
-    if(ml){E.addWater(ml);if(HS.ui&&HS.ui.sys)HS.ui.sys('Added '+ml+' ml of water from your widget.','good',true)}
+    if(ml){E.addWater(ml);if(HS.ui&&HS.ui.sys)HS.ui.sys('Added '+ml+' ml of water.','good',true)}
+    /* 0.18: a launcher shortcut asked for a screen */
+    const go=r&&r.go;if(go&&HS.ui)setTimeout(()=>W.go(go),400);
     return ml;
   }catch(e){return 0}
+};
+W.go=function(go){
+  const U=HS.ui;if(!U)return;
+  try{if(U.sh&&U.closeSheetQuiet)U.closeSheetQuiet();if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
+    if(go==='meal')U.plateSheet(U.mealOpen?U.mealOpen():(U.mealNow&&U.mealNow()!=='snack'?U.mealNow():'lunch'));else if(go==='weigh')U.weighSheet()}catch(e){}
 };
 W.start=async function(){
   if(!W.available())return;
