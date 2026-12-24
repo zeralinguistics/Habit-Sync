@@ -91,7 +91,8 @@ U.views.home=function(){
   const undoHtml=E.canReopen()?`<span>${esc(line.t)}: ${esc(line.s.toLowerCase())}.</span> <button class="td-undo" data-a="reopen">Take it back</button>`:'';
   const chestHtml=E.chestReady()?`<button class="td-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/></svg><span>${E.chestScore()>=5?'Epic chest ready':'Chest ready'}</span><i>OPEN</i></button>`:'';
   const say=undoHtml+chestHtml,q=E.quoteToday(),one=say?null:E.todayLine({quick:true}),fresh_=litWas!=null&&met>litWas?met-1:-1;litWas=met;
-  U.paint(`<div class="td${fat?' fat':''}">
+  const tm=E.nowMin(),tod=tm<300?'night':tm<600?'dawn':tm<1020?'day':tm<1260?'eve':'night';   /* 0.18: the light of the hour behind Today */
+  U.paint(`<div class="td${fat?' fat':''} tod-${tod}">
     <header class="td-top rise" style="--i:0"><button class="td-id" data-a="tab:forge" aria-label="${esc(cfg.name||'Player')}, level ${L.L}. Open settings${wait?'. Something is waiting there':''}"><b>${esc(cfg.name||'PLAYER')}${wait?'<i class="td-dot"></i>':''}</b><small>Level ${L.L}${L.locked||fat?' · locked until you train':''}</small></button>${streakChip()}</header>
     ${dialsHtml(W)}
     <button class="td-hero rise" style="--i:2" data-a="hunter" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')+(S.newItems.length?1:0)+q.id}" aria-label="${S.newItems.length?'New gear. Open your hunter':'Open your hunter'}. ${esc(q.t)} ${esc(q.by)}">${S.newItems.length?'<em class="td-new">New gear</em>':''}${HS.knight.html()}<span class="hn-q" data-a="quote"><q>${esc(q.t)}</q><small>${esc(q.by)}</small></span></button>

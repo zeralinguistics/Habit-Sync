@@ -31,3 +31,10 @@ body.holdstill .lp-b i{animation-play-state:paused!important}
 .lp-s p{margin:0;font:500 16px/1.55 var(--body);color:#f1ebff}
 .lp-s em{font:500 12.5px var(--body);color:#8b83ad;font-style:normal}
 @media (max-height:620px){.lp{gap:7px}.lp-top b{font-size:15px}.lp-b{width:104px;height:104px}.lp-s p{font-size:15px}.lp-r b{font-size:30px}}
+/* the hour on Today (0.18): Today looked the same at 7:40 am and 11:10 pm. A still wash of light at the top, nothing moves, nothing to draw at rest. */
+.td{isolation:isolate}
+.td::before{content:'';position:absolute;left:-16px;right:-16px;top:calc(-10px - var(--sat));height:52%;pointer-events:none;z-index:-1;opacity:.9}
+.td.tod-dawn::before{background:radial-gradient(120% 70% at 85% 0%,rgba(255,190,120,.16),transparent 70%)}
+.td.tod-day::before{background:radial-gradient(120% 70% at 50% 0%,rgba(120,210,255,.10),transparent 70%)}
+.td.tod-eve::before{background:radial-gradient(120% 70% at 15% 0%,rgba(255,120,150,.13),transparent 70%)}
+.td.tod-night::before{background:radial-gradient(120% 70% at 50% 0%,rgba(90,80,200,.14),transparent 70%)}
