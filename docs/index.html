@@ -2966,6 +2966,51 @@ body.holdstill .td-dw::before{animation-play-state:paused!important}
 .aq p{margin:0;padding:0 20px 10px;font-size:16px;line-height:1.45;color:var(--mute)}
 
 </style>
+<style>
+/* v18.css: version 0.18, the daily loop: last night guessed, the Sleep page, the wind-down, the reveal, the story page. */
+.lp-g{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 4px;text-align:center}
+.lp-g b{font:700 clamp(38px,7vh,52px)/1 var(--display);color:#d9c8ff;font-variant-numeric:tabular-nums}
+.lp-g span{font:600 15px var(--body);color:#e8defc}
+.lp-g p,.lp-ps{margin:4px 0 0;font:500 13px/1.4 var(--body);color:#8b83ad}
+.lp{display:flex;flex-direction:column;gap:10px}
+.lp-top,.lp-r,.lp-wr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lp-r,.lp-wr{grid-template-columns:repeat(2,1fr)}.lp-wr.one{grid-template-columns:1fr;max-width:180px}
+.lp-top>div,.lp-r>div,.lp-wr>div{padding:8px 10px;border-radius:14px;background:rgba(180,140,255,.08);border:1px solid rgba(180,140,255,.16)}
+.lp-top small,.lp-r small,.lp-wr small,.lp-ch small,.lp-s small{display:block;font:700 9.5px var(--display);letter-spacing:.24em;color:#a99bd6}
+.lp-top b,.lp-wr b{display:block;margin-top:3px;font:700 17px/1.1 var(--display);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lp-r b{display:block;margin-top:4px;font:700 36px/1 var(--display);color:#fff;font-variant-numeric:tabular-nums}.lp-r b.hit{color:#7be0a8}
+.lp-bars,.lp-curve{width:100%;height:auto;display:block}
+.lp-bars rect.ok{fill:#b48cff}.lp-bars rect.mid{fill:rgba(180,140,255,.55)}.lp-bars rect.lo{fill:#ff7a8d}.lp-bars rect.no{fill:rgba(180,140,255,.2)}
+.lp-bars .nd{stroke:rgba(255,255,255,.25);stroke-dasharray:3 4;stroke-width:1}
+.lp-bars text,.lp-curve text{font:600 9px var(--body);fill:#8b83ad}
+.lp-curve .ln{fill:none;stroke:#ffd58a;stroke-width:2;stroke-linejoin:round}.lp-curve .fill{fill:rgba(255,213,138,.1)}
+.lp-curve .pk{fill:#ffd58a}.lp-curve .dip{fill:#8b83ad}
+.lp-line{margin:0;font:600 14px/1.4 var(--body);color:#e8defc}
+.lp-ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lp-ch span{font:600 12px var(--body);color:#ffd58a;text-align:right}
+.lp-w{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.lp-w>p{margin:0;font:500 13.5px/1.4 var(--body);color:#a99bd6}
+.lp-w .lp-wr{width:100%}
+.lp-b{position:relative;width:132px;height:132px;display:grid;place-items:center}
+.lp-b i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(180,140,255,.45),rgba(180,140,255,.08) 70%);border:1px solid rgba(180,140,255,.4);animation:lpBreathe 10s ease-in-out 10 forwards;will-change:transform}
+.lp-b span{position:relative;font:600 14px var(--body);color:#fff}
+@keyframes lpBreathe{0%{transform:scale(.62)}40%{transform:scale(1)}100%{transform:scale(.62)}}
+body.holdstill .lp-b i{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.lp-b i{animation:none;transform:scale(.85)}}
+.lp-s{display:flex;flex-direction:column;gap:10px}
+.lp-s p{margin:0;font:500 16px/1.55 var(--body);color:#f1ebff}
+.lp-s em{font:500 12.5px var(--body);color:#8b83ad;font-style:normal}
+@media (max-height:620px){.lp{gap:7px}.lp-top b{font-size:15px}.lp-b{width:104px;height:104px}.lp-s p{font-size:15px}.lp-r b{font-size:30px}}
+/* the hour on Today (0.18): Today looked the same at 7:40 am and 11:10 pm. A still wash of light at the top, nothing moves, nothing to draw at rest. */
+.td{isolation:isolate}
+.td::before{content:'';position:absolute;left:-16px;right:-16px;top:0;height:52%;pointer-events:none;z-index:-1;opacity:.9}
+.td.tod-dawn::before{background:radial-gradient(120% 70% at 85% 0%,rgba(255,190,120,.16),transparent 70%)}
+.td.tod-day::before{background:radial-gradient(120% 70% at 50% 0%,rgba(120,210,255,.10),transparent 70%)}
+.td.tod-eve::before{background:radial-gradient(120% 70% at 15% 0%,rgba(255,120,150,.13),transparent 70%)}
+.td.tod-night::before{background:radial-gradient(120% 70% at 50% 0%,rgba(90,80,200,.14),transparent 70%)}
+/* the hunter breathes (0.18): one breath, in and out, in five and a half seconds instead of the thirteen-second turn */
+body.kn-breath .kn .kv canvas,body.kn-breath .kn.go .kx,body.kn-breath .kn.go .ky{animation-duration:5.5s}
+
+</style>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -3393,7 +3438,7 @@ HS.CAP_KG=40;
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
-HS.VERSION='0.17';
+HS.VERSION='0.18';
 HS.BUILD=0;   /* set by build.py --native --build N (the CI run number); 0 means a development or web build */
 HS.REPO='zeralinguistics/Habit-Sync';
 
@@ -4428,7 +4473,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',guess:null,proph:{n:0,hit:0,pn:0,e:0,pe:0,errs:[],last:null},story:{p:0,day:'',read:''},capPlan:{},autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
 /* bring any saved state up to the current schema without losing anything */
 const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null,fd:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -4494,6 +4539,12 @@ function migrate(p){
    const f=st.fc,L=a=>(Array.isArray(a)?a:[]).filter(x=>Array.isArray(x)&&x.length===3&&D.test(x[0])&&N(x[1])&&N(x[2])).slice(-90);st.fc={p:L(f.p),w:L(f.w)};
    if(['full','light','still'].indexOf(st.wmove)<0)st.wmove='full';
    Object.keys(st.days).forEach(k=>{const x=st.days[k].fd;if(x==null)return;if(typeof x!=='object'||Array.isArray(x)){st.days[k].fd=null;return}Object.keys(x).forEach(m=>{if(['breakfast','lunch','dinner'].indexOf(m)<0||['ate','skip'].indexOf(x[m])<0)delete x[m]})})}
+  /* 0.18: last night's sleep guessed from the phone, the evening prophecy and how often it came true, the chest's story */
+  {const D=/^\d{4}-\d\d-\d\d$/,N=x=>typeof x==='number'&&isFinite(x),g=st.guess;st.guess=g&&typeof g==='object'&&D.test(g.k)&&N(g.bed)&&N(g.wake)&&N(g.h)&&g.h>=3&&g.h<=14?{k:g.k,bed:g.bed,wake:g.wake,h:g.h,no:g.no===true}:null;
+   const q=st.proph&&typeof st.proph==='object'&&!Array.isArray(st.proph)?st.proph:{},l=q.last;st.proph={n:N(q.n)&&q.n>=0?Math.floor(q.n):0,hit:N(q.hit)&&q.hit>=0?Math.floor(q.hit):0,pn:N(q.pn)&&q.pn>=0?Math.floor(q.pn):0,e:N(q.e)&&q.e>=0?q.e:0,pe:N(q.pe)&&q.pe>=0?q.pe:0,errs:Array.isArray(q.errs)?q.errs.filter(x=>N(x)&&x>=0&&x<20).slice(-30):[],last:l&&typeof l==='object'&&D.test(l.k)&&N(l.w)&&N(l.lo)&&N(l.hi)?{k:l.k,w:l.w,lo:l.lo,hi:l.hi,pl:N(l.pl)?l.pl:null,rec:N(l.rec)?l.rec:null,told:l.told===true,judged:l.judged===true,hit:l.hit===true}:null};
+   if(st.proph.hit>st.proph.n)st.proph.hit=st.proph.n;if(st.proph.pn>st.proph.n)st.proph.pn=st.proph.n;
+   {const c=st.capPlan;st.capPlan={};if(c&&typeof c==='object'&&!Array.isArray(c))Object.keys(c).filter(k=>D.test(k)).sort().slice(-16).forEach(k=>{if(Array.isArray(c[k]))st.capPlan[k]=c[k].filter(x=>typeof x==='string'&&/^[a-z]+$/.test(x)).slice(0,12)})}
+   const y=st.story&&typeof st.story==='object'&&!Array.isArray(st.story)?st.story:{};st.story={p:N(y.p)&&y.p>=0?Math.floor(y.p):0,day:typeof y.day==='string'&&D.test(y.day)?y.day:'',read:typeof y.read==='string'&&D.test(y.read)?y.read:''}}
   st.autoSave=Object.assign({},d.autoSave,st.autoSave&&typeof st.autoSave==='object'&&!Array.isArray(st.autoSave)?st.autoSave:{});   /* the daily copy on the phone (0.15) */
   {const a=st.autoSave;a.on=a.on!==false;a.at=a.at>0&&isFinite(a.at)?Math.min(+a.at,Date.now()):0;a.files=Array.isArray(a.files)?a.files.filter(x=>typeof x==='string'&&/^habit-sync-[\w-]+\.json$/.test(x)).slice(-7):[]}
   ['used','checked'].forEach(k=>{if(!st.shield[k]||typeof st.shield[k]!=='object')st.shield[k]={}});
@@ -6121,6 +6172,7 @@ function habit(){
   const mid=a=>{a=a.slice().sort((x,y)=>x-y);return a.length>=5?a[a.length>>1]:null};
   hab={eats:m=>all<8||n[m]/all>=.4,k:{breakfast:mid(by.breakfast),lunch:mid(by.lunch),dinner:mid(by.dinner)}};habS=s;habK=k;return hab;
 }
+E.eats=m=>habit().eats(m);   /* 0.18: whether the owner eats this meal at all (the reminders ask) */
 /* the main meals nobody has explained yet */
 E.openMeals=d=>MAIN.filter(m=>!hasMeal(d,m)&&!(d.skip&&d.skip[m])&&!(d.fd&&d.fd[m]==='skip')&&habit().eats(m));
 E.halfDay=d=>most(d)&&E.openMeals(d).length>0;
@@ -8222,7 +8274,8 @@ const draw=(sc,u)=>{const e=sc.map(x=>Math.exp(x/.12)),t=e.reduce((a,b)=>a+b,0);
 E.nudgePick=function(slot,k,fixed,words){
   const n=S().nud,log=n.log.filter(x=>x[1]===slot),W=words||3,last={};
   log.slice(-3).forEach((x,i,a)=>{last[x[3]]=a.length-i});
-  Object.keys(n.plan).forEach(q=>{const x=n.plan[q][slot],g=E.daysBetween(q,k);if(x&&g>0&&g<3)last[x[2]]=Math.min(last[x[2]]||9,g)});
+  /* 0.18: only days that have begun count, so planning again gives the same words and nothing is sent twice for nothing (Bolt) */
+  const td=dkey();Object.keys(n.plan).forEach(q=>{if(q>td)return;const x=n.plan[q][slot],g=E.daysBetween(q,k);if(x&&g>0&&g<3)last[x[2]]=Math.min(last[x[2]]||9,g)});
   const arm=fixed||log.length<4?0:draw(E.NUDGE_SHIFT.map((_,i)=>share(log,2,i)),hash('t'+k+slot));
   const v=draw(Array.from({length:W},(_,i)=>share(log,3,i)-(last[i]===1?.5:last[i]===2?.2:0)),hash('w'+k+slot));
   const six=log.slice(-6),deaf=!fixed&&six.length===6&&six.every(x=>!x[4]);
@@ -8234,6 +8287,253 @@ E.nudgeKeep=function(list){
   Object.keys(n.plan).forEach(k=>Object.keys(n.plan[k]).forEach(s=>{if(k<today||(k===today&&n.plan[k][s][0]<=now))(p[k]=p[k]||{})[s]=n.plan[k][s]}));
   list.forEach(x=>{(p[x.k]=p[x.k]||{})[x.s]=[x.min,x.arm,x.word]});
   n.plan=p;E.persist();
+};
+})();
+
+</script>
+<script>
+/* story.js: the serial story the daily chest reveals, one page per chest (written for 0.18). */
+(function(){'use strict';const HS=window.HS=window.HS||{};HS.STORY=[
+{ch:1,title:'The First Lamp',text:'At the edge of a sleeping city stood a tower with no door and no windows. The hunter lit one small lamp at its foot and waited. Nothing moved. Then, very softly, a single stone slid into place above the first.'},
+{ch:1,title:'The First Lamp',text:'By morning the tower had grown by one floor. An old woman sat on a bench nearby. "It counts days," she said. "Not hours. Not sweat. Days." She walked away before the hunter could ask what she meant.'},
+{ch:1,title:'The First Lamp',text:'The second evening, the hunter came back and lit the lamp again. The stone rose. Somewhere inside the tower, a sound like a breath drew in and held. The hunter wondered who, or what, was breathing.'},
+{ch:1,title:'The First Lamp',text:'The old woman returned on the third day. She called herself Maren and said she had kept the tower once. "Light the lamp. Go home. Sleep," she said. "Most people forget the last part." She did not explain.'},
+{ch:1,title:'The First Lamp',text:'On the fourth night the hunter was tired and almost stayed home. Instead the lamp was lit early and quickly, and the hunter slept well after. The tower rose anyway. Small was enough. Maren nodded from her bench.'},
+{ch:1,title:'The First Lamp',text:'A carving appeared on the new floor: a sword resting point down, a hood folded beside it. Under it, five marks, one for each lit day. The hunter traced them and felt a faint warmth, as if the stone remembered.'},
+{ch:1,title:'The First Lamp',text:'Maren tapped the carving with her cane. "The sword is not for swinging every day. It is for knowing when." She looked up at the tower. "Tomorrow, look at the top floor. Someone has moved in."'},
+{ch:1,title:'The First Lamp',text:'At the very top, on a ledge no ladder could reach, sat a raven with feathers like spilled ink. It watched the lamp, then the hunter, then the lamp again. When the hunter waved, it turned its back with great dignity.'},
+{ch:1,title:'The First Lamp',text:'The raven did not come down on the eighth day, or the ninth. But each night, when the lamp was lit, it dropped one small thing from the ledge. A button. A pebble. A key with no lock anywhere in sight.'},
+{ch:1,title:'The First Lamp',text:'On the tenth night the tower stood ten floors high, and the hunter laid the three gifts in a row at its base. The key began to glow. Far above, the raven spoke one word in a voice like wind in a chimney: "Finally."'},
+{ch:2,title:'The Raven',text:'The raven\'s name was Quill, and it had opinions. It said the lamp was crooked. It said the hunter walked too loudly. It said nothing at all about the tower, which Quill seemed to treat as a private matter.'},
+{ch:2,title:'The Raven',text:'"The key," said Quill, "opens the first floor. Only the first. Do not get ideas." The hunter turned it in a crack in the stone. A door that had not been there a moment ago swung open on a dark, quiet room.'},
+{ch:2,title:'The Raven',text:'Inside was a single chair, a single cup, and a window onto a sky with too many stars. Quill landed on the chair. "This is where you rest," it said. "You will need it more than you think. Sit."'},
+{ch:2,title:'The Raven',text:'The hunter sat. The cup filled with something warm. Outside, the stars wheeled slowly, and for a while nothing needed doing. When the hunter woke, it was morning, and the tower was one floor taller.'},
+{ch:2,title:'The Raven',text:'"I slept and it still grew," said the hunter. Quill preened a wing. "Of course. Rest is a lit day too, if you choose it on purpose." Below, Maren laughed for the first time. It sounded like a gate opening.'},
+{ch:2,title:'The Raven',text:'Each floor, Quill explained, held one room. Some had training dummies. Some had books. Some had only a bed and a window. "The tower knows what you need," it said. "Usually before you do. It is very annoying."'},
+{ch:2,title:'The Raven',text:'The second room opened. Inside stood a wooden figure holding a wooden sword, perfectly still. When the hunter drew, it bowed. When the hunter stepped forward, it stepped back. Just one step, every time.'},
+{ch:2,title:'The Raven',text:'"It is teaching you distance," said Maren from the doorway. "One step. Not ten." The hunter practiced until the figure lowered its sword and sat down. Then the hunter did the same, and the room grew warm and pleased.'},
+{ch:2,title:'The Raven',text:'That night Quill was missing from its ledge. The hunter lit the lamp anyway and waited. Near midnight the raven returned, feathers ruffled, carrying a scrap of red cloth stitched with an unknown symbol.'},
+{ch:2,title:'The Raven',text:'"There is another tower," Quill said quietly. "Across the river. It has no door either, but it never stops growing, day or night." The raven tucked the cloth under its wing. "Its keeper never sleeps. That worries me."'},
+{ch:3,title:'The Rival',text:'The hunter crossed the river at dawn. The other tower was enormous, crooked, and loud with hammering. At its base stood a figure in a red cloak, working by torchlight though the sun was already up.'},
+{ch:3,title:'The Rival',text:'"I am Varo," said the figure, still hammering. "I do not wait for lamps. I build every hour." Their tower leaned a little more with each stone. "Yours is very small," Varo added, not unkindly, and kept going.'},
+{ch:3,title:'The Rival',text:'Back home, the hunter looked at the little tower and felt something sour. Quill landed nearby. "Taller is not the point," the raven said. "Ask Varo when they last sat in a chair." It did not wait for an answer.'},
+{ch:3,title:'The Rival',text:'The next day the hunter lit the lamp, trained one step with the wooden figure, and slept. Across the river, the hammering went on all night. By morning the little tower had one new floor. Varo had three, and a new crack.'},
+{ch:3,title:'The Rival',text:'Maren came to watch the crooked tower from the riverbank. "I knew someone like that once," she said. "They built very fast." She was quiet a long time. "Then one day they could not climb their own stairs."'},
+{ch:3,title:'The Rival',text:'The hunter began crossing the river every few days, just to talk. Varo answered while working. They spoke of stone, of weather, of how sleep felt like losing. The hunter left a small lamp on their step. It was not lit.'},
+{ch:3,title:'The Rival',text:'Weeks passed. The little tower rose steadily, floor after quiet floor, some for training and some for rest. Varo climbed past the clouds. Their hammering grew slower, though, and sometimes stopped for a long breath.'},
+{ch:3,title:'The Rival',text:'One evening there was no hammering at all. The hunter ran across the bridge. Varo sat on the bottom step, hammer in their lap, staring at their hands. "I cannot lift it," they said. "I have not slept in so long."'},
+{ch:3,title:'The Rival',text:'The hunter did not lecture, only sat down on the step too. After a while Varo leaned against the wall and closed their eyes. Quill landed on the hammer, as if to keep it from being lifted again. Varo slept until noon.'},
+{ch:3,title:'The Rival',text:'When Varo woke, the crooked tower had not fallen. It had not grown either. "It waited for me," Varo whispered, amazed. On the step, the small lamp the hunter had left was glowing, though no one had lit it.'},
+{ch:4,title:'The Long Rain',text:'Then the rains came. For days the river rose and the sky hung low and grey. The lamp sputtered in the wind, but the hunter lit it each evening, even for a moment. Quill complained about wet feathers constantly.'},
+{ch:4,title:'The Long Rain',text:'Some days the hunter could do no more than light the lamp and go back to bed. Maren said that was right. "In a storm, the small thing is the whole thing," she said. "The tower knows the weather. It keeps no list."'},
+{ch:4,title:'The Long Rain',text:'A new room opened during the rain: a library with one book on a stand. Every page was blank except the first, which read, "You came back." The hunter turned the page. New words appeared, faint and patient: "Keep coming."'},
+{ch:4,title:'The Long Rain',text:'Varo started visiting the little tower. They built nothing. They sat in the rest room with the cup and the starry window, and slowly the tremor in their hands went still. "It is so quiet here," Varo said.'},
+{ch:4,title:'The Long Rain',text:'One grey morning brought fever, deep sleep, no strength at all, and the lamp went unlit. The next evening the hunter came down slowly, expecting a smaller tower. It was not. There was simply no new floor, and no anger anywhere.'},
+{ch:4,title:'The Long Rain',text:'"Did it break?" asked the hunter. Maren shook her head. "A tower is not a glass. One quiet night does not shatter it." She pointed upward. "Look. It saved your place." On the top floor, a lamp was already waiting.'},
+{ch:4,title:'The Long Rain',text:'The hunter rested two more days, lighting the lamp each evening from a chair by the door. Quill sat close and read aloud from the blank book, which had begun to fill with small, true sentences about patience.'},
+{ch:4,title:'The Long Rain',text:'When the fever left, the hunter felt clearer and steadier than before. The wooden figure bowed deeply. "Rest is where the sword gets its edge," Maren said. "Most people learn that too late. You learned it early."'},
+{ch:4,title:'The Long Rain',text:'The rain thinned. On the last wet evening, Varo carried their own lamp across the bridge and lit it beside the hunter\'s. Two small flames in the wind. Across the river, a single quiet stone settled into place.'},
+{ch:4,title:'The Long Rain',text:'The sun came out at last. Varo\'s crooked tower had started to straighten, slowly, one floor at a time. And on the far horizon, where no tower had stood before, the hunter saw a faint glow, red as the heart of a forge.'},
+{ch:5,title:'The Ember Gate',text:'Quill flew out to look and came back with singed tail feathers. "A gate," it reported, "alone in a field of ash. Very hot and very rude." The raven shook out a wing. "It asked for you. I said you were busy."'},
+{ch:5,title:'The Ember Gate',text:'The gate was carved from dark stone with a burning seam down the middle. When the hunter came near, words rose in the heat: "Only the steady may pass." The hunter waited for more. There was nothing more.'},
+{ch:5,title:'The Ember Gate',text:'Varo laughed softly. "I tried this gate once. I ran at it a hundred times in one night." They showed old scorch marks on their cloak. "It never opened. I thought I was not strong enough." Maren listened and said nothing.'},
+{ch:5,title:'The Ember Gate',text:'The hunter did not run at the gate. The hunter came each day, lit a small lamp at its foot, and went home to rest. On the first day the burning seam flickered. On the second, it dimmed by a single thread of light.'},
+{ch:5,title:'The Ember Gate',text:'Varo watched in disbelief. "It opens for that? For showing up?" Maren finally spoke. "It opens for the one who will still be showing up next month," she said. "The gate can tell the difference."'},
+{ch:5,title:'The Ember Gate',text:'On the fifth day a guardian stepped out of the heat, a figure of embers holding a blade of coal. It did not attack. It raised the blade and waited, the way the wooden figure had, the way Maren always did.'},
+{ch:5,title:'The Ember Gate',text:'The hunter drew and took one step. The guardian stepped back. One step forward, one step back, all evening, until the light was gone. Then the guardian sat down in the ash, and the hunter went home to sleep.'},
+{ch:5,title:'The Ember Gate',text:'Each day the dance grew longer and calmer. The hunter never pushed past tired. Some nights the hunter only bowed and left. The guardian bowed back each time, and its embers glowed a little cooler, a little kinder.'},
+{ch:5,title:'The Ember Gate',text:'On the ninth day Varo came and lit a lamp beside the hunter\'s, without a word. The guardian turned toward them. Varo trembled, then bowed. The guardian bowed back. Varo cried quietly, and did not hide it.'},
+{ch:5,title:'The Ember Gate',text:'On the tenth evening the seam went dark, and the gate swung open on cool green grass. The guardian handed over its coal blade, now cold and smooth as river stone. Beyond the gate, a stair climbed into the sky.'},
+{ch:6,title:'The Summit Bell',text:'The stair led back, impossibly, to the hunter\'s own tower, joining it at the top. From up here the city looked small and peaceful. Quill perched on the railing. "So," it said. "Now you see what you have built."'},
+{ch:6,title:'The Summit Bell',text:'Every floor glowed below: rooms for training, rooms for rest, the library, the chair with the warm cup. "They are all the same size," said the hunter. "Yes," said Maren. "That is the secret."'},
+{ch:6,title:'The Summit Bell',text:'At the very top hung a bell with no rope. Maren said it rang once in a keeper\'s life, on the day they understood the tower. "I heard mine long ago," she said. "I have been waiting a while to hear yours."'},
+{ch:6,title:'The Summit Bell',text:'The hunter reached for the bell, but it did not ring. Quill clicked its beak. "Not yet. Understanding is not a grab. It is a habit." The hunter laughed and went down to light the lamp, as on any ordinary evening.'},
+{ch:6,title:'The Summit Bell',text:'The days went on. Lamp, one step, rest, sleep. Varo kept a lamp of their own now, and their tower grew straight and quiet. Some evenings the two raced across the bridge, then sat on the steps together, laughing.'},
+{ch:6,title:'The Summit Bell',text:'One morning a newcomer appeared at the edge of the city, young and unsure, staring at a tower with no door. Maren nudged the hunter. "Your turn," she said. "Short lines. Do not explain too much. Let them find the chair."'},
+{ch:6,title:'The Summit Bell',text:'The hunter walked over and held out a small lamp. "Light it. Go home. Sleep," the hunter said. "Come back tomorrow." The newcomer frowned, puzzled. Above them, very softly, a single stone slid into place.'},
+{ch:6,title:'The Summit Bell',text:'That night Quill sat on the hunter\'s shoulder for the first time ever. "Do not get used to this," it said, and stayed until morning. Maren dozed on her bench. Across the river, Varo\'s lamp burned small and steady.'},
+{ch:6,title:'The Summit Bell',text:'Sixty floors now. The hunter climbed to the bell on an ordinary evening, not reaching for it, only standing near it, breathing. The wind went still. Somewhere inside the tower, the old held breath let out at last.'},
+{ch:6,title:'The Summit Bell',text:'The bell rang once, low and warm, across the whole sleeping city. Maren smiled. Varo looked up. Quill pretended not to care. And the hunter lit the lamp, went home, and slept, because tomorrow there would be another floor.'}
+];})();
+
+</script>
+<script>
+/* engine-loop.js: the daily loop of version 0.18. No DOM. Loads after engine-next.js.
+   - Sleep that fills itself in: the phone put down late in the evening and picked up in the morning is a night. Without a sleep log from Samsung the app
+     offers it as one question ("Slept 11:50 pm to 7:05 am?"); a yes logs it like the weigh-in sheet would. Nothing is written without that yes.
+   - The Sleep page: the last fourteen nights, the debt of the last seven, how steady the hours are, tonight's bedtime and the day's energy curve
+     (a two-process model: sleep pressure that builds while awake against the body clock that peaks in the early evening).
+   - The evening prophecy: after 8 pm the app writes down tomorrow morning's scale reading (the trend plus where the weight forecast is heading) and the
+     recovery a full night would give. After the morning weigh-in it is revealed beside the real number, and the app keeps count of how often it was right.
+   - The chest tells a story: every opened chest is the next page of a serial (js/story.js), one page a day.
+   - Reminders choose: at most four a day, by how likely each habit is to slip, with the ones the owner set by hand always kept. */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,S=()=>E.S(),dkey=E.dkey,addDays=E.addDays;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const day=k=>S().days[k];
+const minOf=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes()};
+const calKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const q15=m=>Math.round(m/15)*15;
+
+/* ======================== last night, from the phone ======================== */
+/* called when the app comes back: `away` is when it was last left (S().seen). A night is an evening leave (7 pm to 4:30 am), three to fourteen hours away,
+   and a morning return (3 am to 1 pm) on the day it belongs to. Falling asleep takes about a quarter of an hour, so bed is the leave plus fifteen minutes.
+   Council round (Luna, Vale): leaving the app is not putting the phone down, so the leave must be 9 pm or later, a night is 11 h at most, and a guess more than
+   two hours above the owner's usual night is not offered (the sleep sheet is the place for that). */
+E.SLEEP_LAG=15;
+E.noteReturn=function(away,now){
+  now=now||Date.now();if(!(away>0)||now<=away)return null;
+  const gone=(now-away)/6e4,a=minOf(away),b=minOf(now),k=dkey();
+  if(gone<180||gone>840)return null;
+  if(!(a>=1260||a<270))return null;
+  if(b<180||b>780||calKey(now)!==k)return null;
+  if(E.sleepOf(k).h!=null)return null;
+  const s=S();if(s.guess&&s.guess.k===k)return s.guess;
+  const bed=q15(a+E.SLEEP_LAG)%1440,wake=q15(b),h=Math.round(((wake-bed+1440)%1440)/60*4)/4;
+  if(h<3||h>11)return null;
+  const us=E.usualSleep();if(us!=null&&h>us+2)return null;
+  s.guess={k:k,bed:bed,wake:wake,h:h,no:false};E.persist();return s.guess;
+};
+/* the owner's usual night: the median of the last fourteen known nights (five at least) */
+E.usualSleep=function(){const k=dkey(),a=[];for(let i=1;i<=14;i++){const h=E.sleepOf(addDays(k,-i)).h;if(h!=null)a.push(h)}if(a.length<5)return null;a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+/* the guess still worth asking about: today's, not answered, and no sleep known yet */
+E.sleepGuess=function(){
+  const g=S().guess;if(!g||g.k!==dkey()||g.no||E.sleepOf(g.k).h!=null)return null;
+  return g;
+};
+/* yes logs it (with bed and wake for the Sleep page, unless Samsung already gave them); no puts the question away for the day; a number in hours corrects it */
+E.answerGuess=function(a){
+  const s=S(),g=s.guess;if(!g||g.k!==dkey())return false;
+  if(a==='no'){g.no=true;E.persist();return true}
+  const h=typeof a==='number'&&isFinite(a)?clamp(Math.round(a*2)/2,0,14):g.h,d=E.day();
+  if(d.bed==null)d.bed=g.bed;if(d.wake==null&&g.wake>=180&&g.wake<=780)d.wake=g.wake;
+  s.guess=null;E.logSleep(h);return true;
+};
+
+/* ======================== the Sleep page ======================== */
+/* the energy across a waking day, 0 to 100, from wake to bed. Process S rises toward 1 while awake (time constant 18 h); process C is the body clock,
+   lowest about 4 am and highest about 6 pm, with the small dip after lunch. Energy is C minus S, scaled; a short night starts S higher. */
+E.energyCurve=function(wake,bed,lastH,shift){
+  wake=wake!=null?wake:E.wakeTime().min;bed=bed!=null?bed:wake+16*60;if(bed<=wake)bed+=1440;
+  const debt=clamp((E.SLEEP_NEED-(lastH!=null?lastH:E.SLEEP_NEED))/E.SLEEP_NEED,0,.6),s0=.15+.5*debt,pts=[],sh=clamp(shift||0,-180,240)/60;   /* a late sleeper's body clock runs later (Luna) */
+  for(let m=wake;m<=bed;m+=30){
+    const t=(m-wake)/60,Sp=1-(1-s0)*Math.exp(-t/18),c=((m%1440)/60)-sh,C=.5+.38*Math.cos((c-18)/24*2*Math.PI)-.08*Math.exp(-Math.pow((c-14.5)/1.3,2));
+    pts.push({m:m%1440,v:Math.round(clamp((C-.55*Sp+.25)/.95,0,1)*100)});
+  }
+  let best=pts[0],low=null;pts.forEach(p=>{if(p.v>best.v)best=p});
+  /* a dip is named only where the curve really turns down and up again (Vale: the edge of a window is not a low) */
+  for(let i=2;i<pts.length-2;i++){const p=pts[i];if(p.v<pts[i-2].v-1&&p.v<pts[i+2].v-1&&p.v<=pts[i-1].v&&p.v<=pts[i+1].v&&(!low||p.v<low.v))low=p}
+  return{pts:pts,peak:best,dip:low};
+};
+const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)*(x-m))))};
+/* bedtimes after midnight count on from 24:00, so 11:30 pm and 0:30 am lie an hour apart */
+const bedN=m=>m<720?m+1440:m;
+E.sleepPage=function(){
+  const k=dkey(),nights=[];
+  for(let i=13;i>=0;i--){const q=addDays(k,-i),d=day(q),sl=E.sleepOf(q);nights.push({k:q,h:sl.h,bed:d&&d.bed!=null?d.bed:null,wake:d&&d.wake!=null?d.wake:null})}
+  const last7=nights.slice(-7).filter(n=>n.h!=null),known=nights.filter(n=>n.h!=null);
+  /* one number, one value: the week is Stats' own (the last seven finished days, E.trendOf), and so is the debt (Ida) */
+  const tr=E.trendOf?E.trendOf('sleep',28):null,wk=tr?tr.pts.slice(-7).filter(p=>p.v!=null):last7.map(n=>({v:n.h}));
+  const avg=tr&&tr.avg!=null?Math.round(tr.avg*10)/10:wk.length?Math.round(mean(wk.map(p=>p.v))*10)/10:null,debt=Math.round(wk.reduce((a,p)=>a+Math.max(0,E.SLEEP_NEED-p.v),0)*10)/10;
+  const beds=known.filter(n=>n.bed!=null).map(n=>bedN(n.bed)),wakes=known.filter(n=>n.wake!=null).map(n=>n.wake);
+  const spread=beds.length>=4||wakes.length>=4?Math.round(Math.max(beds.length>=4?sd(beds):0,wakes.length>=4?sd(wakes):0)):null;
+  const steady=spread==null?null:spread<=30?'Steady':spread<=60?'Loose':'Varied';
+  const mids=known.filter(n=>n.bed!=null&&n.wake!=null).map(n=>{const b=bedN(n.bed),w=n.wake+1440;return(b+w)/2-1440}),mid=mids.length>=4?mids.sort((a,b)=>a-b)[Math.floor(mids.length/2)]:null;
+  const t=E.tonight(),last=E.sleepOf(k).h,curve=E.energyCurve(t.wake,null,last,mid!=null?mid-240:0);
+  let line;
+  if(!known.length)line='No nights yet. Log one at the weigh-in, or let the phone guess it.';
+  else if(debt>=3)line='You are '+hm(debt)+' behind this week. Thirty minutes earlier every night closes it.';
+  else if(steady==='Varied')line='Same bedtime every night does more than one long sleep.';
+  else if(avg!=null&&avg>=E.SLEEP_NEED-.25)line='Your sleep is where it should be. Keep the hours.';
+  else line='In bed by '+E.clock(t.bed)+' tonight puts you back on track.';
+  return{nights:nights,avg:avg,debt:debt,spread:spread,steady:steady,tonight:t,curve:curve,line:line,need:E.SLEEP_NEED};
+};
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'')};
+E.hm=hm;
+
+/* ======================== the evening prophecy and the morning reveal ======================== */
+/* tomorrow morning's scale: the trend plus one day of the forecast's slope, with a band of half a kilo either side (a day's water swings that much). */
+E.PROPH_BAND=.5;
+E.prophesy=function(){
+  const s=S(),k=dkey(),m=E.nowMin(),tk=addDays(k,1),p=s.proph;
+  if(m<1200)return p.last&&p.last.k===tk?p.last:null;
+  if(p.last&&p.last.k===tk)return p.last;
+  const a=E.weightAhead&&E.weightAhead();if(!a)return null;
+  const w=Math.round(a.at(1)*10)/10,r=E.tomorrow?E.tomorrow().plan.v:null,bd=E.prophBand();
+  const ks=Object.keys(s.weights).filter(q=>q<=k).sort(),pl=ks.length?s.weights[ks[ks.length-1]]:w;
+  p.last={k:tk,w:w,lo:Math.round((w-bd)*10)/10,hi:Math.round((w+bd)*10)/10,pl:Math.round(pl*10)/10,rec:r!=null?r:null,told:false,judged:false,hit:false};
+  E.persist();return p.last;
+};
+/* after today's weigh-in: what was foretold, what came, and the running count. Judged once. */
+E.reveal=function(){
+  const s=S(),k=dkey(),p=s.proph,l=p.last;if(!l||l.k!==k)return null;
+  const w=s.weights[k];if(w==null)return null;
+  if(!l.judged){l.judged=true;l.hit=w>=l.lo-1e-9&&w<=l.hi+1e-9;p.n++;if(l.hit)p.hit++;const ow=Math.abs(w-l.w),pw=l.pl!=null?Math.abs(w-l.pl):ow;if(pw<=(l.hi-l.lo)/2+1e-9)p.pn++;p.e=Math.round((p.e+ow)*100)/100;p.pe=Math.round((p.pe+pw)*100)/100;p.errs=p.errs.concat([Math.round(ow*100)/100]).slice(-30);E.persist()}
+  return{w:l.w,real:w,hit:l.hit,off:Math.round((w-l.w)*10)/10,n:p.n,right:p.hit,rec:l.rec,told:l.told};
+};
+/* the plainest guess is that the scale says what it said last. From 14 judged mornings on, a prophecy whose total error is larger than that guess's is kept
+   but not shown (judged on paired error, as the weight self-check is: a wide band alone would make any guess look right; Vale) */
+E.prophecyTrusted=function(){const p=S().proph;return p.errs.length<14||p.e<=p.pe};   /* counted from when errors were first kept, not from older saves' tallies */
+/* the band is the owner's own: the 60th percentile of the last one-day misses (seven at least), a fifth to half a kilo; half a kilo until then */
+E.prophBand=function(){const a=S().proph.errs.slice().sort((x,y)=>x-y);if(a.length<7)return E.PROPH_BAND;return clamp(Math.round(a[Math.floor(a.length*.6)]*20)/20,.2,.5)};
+E.revealSeen=function(){const l=S().proph.last;if(l&&l.k===dkey()){l.told=true;E.persist()}};
+
+/* ======================== the chest's story ======================== */
+/* one page a day, the next one each time a chest is opened. After the last page the story starts again from the top. */
+/* after the last page the book is finished: no page is told twice (Sable) */
+E.storyPage=function(i){const st=HS.STORY||[];if(!st.length||i<0||i>=st.length)return null;return Object.assign({i:i,of:st.length},st[i])};
+E.storyTurn=function(){
+  const s=S(),y=s.story,k=dkey();
+  if(y.day===k)return E.storyPage(y.p-1);
+  const pg=E.storyPage(y.p);if(!pg)return null;
+  y.p++;y.day=k;E.persist();return pg;
+};
+E.on&&E.on('chest',()=>{try{E.storyTurn()}catch(e){}});
+E.storyToday=function(){const y=S().story;return y.day===dkey()?E.storyPage(y.p-1):null};
+E.storyRead=function(){const y=S().story;if(y.day===dkey()&&y.read!==y.day){y.read=y.day;E.persist()}};
+
+/* ======================== the sentence on Today ======================== */
+/* the night is guessed and offered before anything else of the morning; the reveal follows the weigh-in; the evening's bedtime line opens the wind-down */
+const base=E.todayLine;
+E.todayLine=function(o){
+  const a=base(o),m=E.nowMin();
+  if(a.id==='body'||a.id==='going'||a.id==='wake')return a;
+  const g=E.sleepGuess();
+  if(g&&m<780)return{id:'night',t:'Slept '+E.clock(g.bed)+' to '+E.clock(g.wake)+'? '+hm(g.h)+'.',tone:'info',go:'sleepGuess'};
+  const r=E.reveal();
+  /* only a hit opens the morning; a miss is counted quietly, so the scale never starts the day as an opponent (Sable, Adeyemi) */
+  if(r&&!r.told&&r.hit&&E.prophecyTrusted())return{id:'reveal',t:'Called it: the prophecy said '+r.w.toFixed(1)+', the scale says '+r.real.toFixed(1)+'.',tone:'good',go:'reveal'};
+  const pg=E.storyToday();
+  if(pg&&S().story.read!==dkey()&&a.id!=='bed')return{id:'story',t:'Page '+(pg.i+1)+' of the story is in: '+pg.title+'.',tone:'good',go:'story'};
+  if(a.id==='bed'){E.prophesy();return Object.assign({},a,{go:'windDown'})}
+  return a;
+};
+
+/* ======================== how many reminders, and which ======================== */
+/* A day gets four at most. The ones set by hand ring whatever happens. The others are chosen by need: how often the habit was missed on the last 28
+   days the app was used, times how much it matters (training and the streak most, the second water check least). With under a week of history the
+   weights alone decide. */
+E.NUDGE_CAP=4;
+const WEIGHT={spark:.9,gym:1.2,rehab:1.1,weigh:1,lunch:.9,dinner:.95,breakfast:.8,water:.7,bed:.75,weak:.85,clear:.45,midwater:.5};
+const MISSED={weigh:d=>!d.weighed,breakfast:d=>!(d.done&&d.done.breakfast)&&!(d.skip&&d.skip.breakfast),lunch:d=>!(d.done&&d.done.lunch)&&!(d.skip&&d.skip.lunch),
+  dinner:d=>!(d.done&&d.done.dinner)&&!(d.skip&&d.skip.dinner),rehab:d=>!(d.reh&&d.reh.done)&&d.workout!=='pain',water:d=>!d.waterHit,midwater:d=>!d.waterHit,spark:d=>!d.spark,clear:d=>!d.closed&&!d.chest,
+  gym:d=>d.workout!=='done'&&d.workout!=='pain'&&d.workout!=='pass'};
+E.nudgeNeed=function(slot){
+  const w=WEIGHT[slot]!=null?WEIGHT[slot]:.6,f=MISSED[slot];if(!f)return w*.5;
+  if((slot==='breakfast'||slot==='lunch'||slot==='dinner')&&E.eats&&!E.eats(slot))return 0;   /* a meal the owner does not eat needs no reminder (Vale) */
+  const k=dkey();let n=0,miss=0;
+  for(let i=1;i<=28;i++){const q=addDays(k,-i),d=day(q);if(!d||q<S().start)continue;if(!(d.items&&d.items.length)&&!d.weighed&&!(d.water>0)&&!d.workout)continue;
+    if(slot==='gym'&&E.planFor(q)==='Rest')continue;n++;if(f(d))miss++}
+  if(n<7)return w*.5;
+  return w*(.15+.85*miss/n);
+};
+/* one day's candidates [{slot, own}] to the ones that ring */
+E.nudgeChoose=function(list,cap){
+  cap=cap==null?E.NUDGE_CAP:cap;const own=list.filter(x=>x.own),rest=list.filter(x=>!x.own).map(x=>Object.assign({need:E.nudgeNeed(x.slot)},x)).sort((a,b)=>b.need-a.need);
+  const keep=own.slice(),room=Math.max(0,cap-own.length);rest.slice(0,room).forEach(x=>keep.push(x));
+  const set=new Set(keep.map(x=>x.slot));return list.filter(x=>set.has(x.slot));
 };
 })();
 
@@ -8796,6 +9096,60 @@ C.play=function(pack,cat){
 
 </script>
 <script>
+/* lines.js: the reminder line bank (written for 0.18). Placeholders: {n} name, {s} streak days, {t} tomorrow's streak day. */
+(function(){'use strict';const HS=window.HS=window.HS||{};HS.LINES={
+weigh:{
+nice:["Morning, {n}. Scale first, then breakfast. Ten seconds, logged.","A quick weigh in before chai keeps the trend line honest.","Same scale, same time, same routine. Step on and tap.","One number, no judgement. The System just wants the data point.","Good morning. The scale is free before the bathroom queue builds.","Weigh in, log it, carry on. That is the whole quest.","Your trend line gets clearer with every morning you log.","Today's data point is waiting. Step on whenever you are up.","A calm start: scale, log, then the rest of the morning.","Single numbers wobble. The weekly average tells the story. Log today.","Before the mess opens, one small quest: the morning weigh in."],
+playful:["The scale has been standing in the corner all night. Visit it.","Weigh in o'clock. No cardio, no syllabus, just one tap.","Plot twist: the scale only wants a ten second meeting.","Your trend line called. It wants today's number for its collection.","Step on, step off, tap. Easier than finding a free washing machine.","Daily quest unlocked: stand still for three seconds. Reward: data.","The scale is the only thing in this hostel that asks for nothing.","Roll call: morning weigh in. Proxy attendance not accepted.","The graph has a gap where today should be. Fill it.","Fun fact: scales work best when someone actually stands on them.","Even the warden takes attendance. The scale just wants yours."],
+savage:["The System cannot read a number you never logged. Step on.","Skipping the scale does not change the number. It just hides it from you.","No weigh in, no data. No data, no plan. Your move.","The scale is right there. The excuse is longer than the walk.","Ten seconds. You have spent longer choosing which reel to watch.","Guessing is not tracking. Step on and tap.","The trend line is waiting. So is the gap you are leaving in it.","Your graph is starting to look like a missing assignment. Weigh in.","You track placements, CGPA and the mess menu. Track this too.","Morning weigh in. The excuses can wait in the corridor.","Carrying yesterday's number forward is not a weigh in. Step on."]},
+breakfast:{
+nice:["Breakfast time. Protein first, then everything else.","Morning plate ready? Log it while you remember what was on it.","Eggs, curd, sprouts or peanuts. Pick your protein and log it.","Mess breakfast counts. Idli, poha or upma, log it as it is.","Ten seconds to log breakfast, and the first meal of the day is done.","Morning, {n}. What is on the plate today?","Fuel up before the first lecture. Then one tap to log it.","Breakfast logged early is breakfast logged right.","Start the day fed, then let the System keep count.","The mess counter is open. Plate first, log second.","A warm breakfast and a quick log. Good start."],
+playful:["Breakfast will not log itself. Tap, tap, plate.","Your protein bar woke up empty. Breakfast can fix that.","Breakfast happened, or it did not. Either way, tell the log.","Poha, paratha or the mystery dish of the day? Log it either way.","Breakfast: the only meeting worth attending this early.","Even NPCs eat breakfast. Main characters log it too.","Bread omelette spotted near the canteen. Investigate, then log.","First meal, first XP. The scoreboard opens now.","Your plate is a side quest that pays in protein. Collect it.","Chai alone is a drink, not a breakfast. Add a plate and log it.","Daily login bonus: breakfast. Claim it at the mess counter."],
+savage:["Breakfast is open. Your protein target will not fill on vibes.","Chai is not a meal. Get a plate, then log it.","The first meal sets the tone. Do not hand it to the snooze button.","You remember every case deadline. Remember to log breakfast.","An unlogged breakfast is a mystery the System refuses to solve.","The mess closes before your excuses do. Go eat, then log.","Running on chai and ambition? Add eggs. Log them.","The counter is open. Your plate is not going to walk to your room.","A blank breakfast log looks like a quest you forgot to accept.","Ten seconds to log. You spent longer reading the mess menu.","Protein first, scrolling second. Go."]},
+lunch:{
+nice:["Lunch time. Dal, sabzi, curd. Log the plate.","Log lunch while it is fresh. Takes ten seconds.","Halfway through the day. A proper lunch and one quick tap.","Protein on the plate? Paneer, rajma, egg or chicken all count.","Lunch break, {n}. Eat well, log it, back to the grind.","Between classes and calls, lunch still deserves a minute. Log it.","Rice, roti, whatever is on the counter. Log it as it is.","A logged lunch makes the evening plan easier to read.","Take a seat, take your time, then take ten seconds to log.","Midday check in: lunch done? The log is open.","Good lunch, honest log. That is the whole quest."],
+playful:["Lunch will not log itself. It has no thumbs.","Your protein target is hungry. Feed it.","The mess queue is a dungeon. Survive it and claim your lunch XP.","Rajma day? Log it before someone asks what is on your plate.","Lunch is the mid boss of the day. Beat it with a full plate.","Your plate has a story. The log wants the short version.","Breaking news: lunch happened. The log has not been informed.","Group lunch counts too. Log yours, not your friend's.","Plot armour only works on fully logged characters.","Lunch quest available. Difficulty: E rank. Reward: protein.","The curd bowl is the unsung hero of the mess. Recruit it."],
+savage:["Lunch is open. Your protein target will not fill on vibes.","The mess has food. You have a phone. Connect the two.","You can build a DCF model but not log a plate? Interesting.","Lunch eaten, log empty. The System is not a mind reader.","An unlogged lunch is just a rumour.","Every hunter eats. The good ones keep receipts.","Back to back classes? Lunch still gets a slot. Go eat.","Your plate is gone and so is the memory. Log it now.","The log has been waiting longer than the mess queue did.","Chips at your desk are a snack. Lunch has a plate. Go get one.","Ten seconds. That is shorter than the walk back from the mess."]},
+dinner:{
+nice:["Dinner time. Log it, then let the day wind down.","Last meal of the day. Protein on the plate and one tap.","Egg curry, paneer or dal. Pick a protein and log dinner.","Dinner logged now means tonight's summary is complete.","Evening, {n}. Dinner first, assignments after.","A warm dinner and a quick log. The day is nearly lit.","The mess is serving. Fill the plate, then fill the log.","Close the protein gap tonight with whatever the mess has.","Dinner done? Ten seconds and it is on the record.","Good food, good company, one honest log.","Take dinner slow. Log it before the late night study starts."],
+playful:["Dinner time. Plates do not log themselves.","Final meal of the day. The scoreboard closes soon.","The protein bar is a little short. Dinner can fix that.","Dinner first, night canteen gossip later. Log the plate.","Last boss of the meal quest: dinner. Loot: protein.","Paneer spotted on the menu. This is not a drill.","Dinner o'clock. The log is setting the table.","Dinner quest: walk to the mess, eat, tap. Three steps.","Your plate is the final chapter of today's food story.","The mess bell rang. The System heard it. Did you?","Plot twist: dinner can be logged before the reels start."],
+savage:["Dinner is the last chance to hit protein today. Use it.","Another plate you will pretend to remember tomorrow. Log it now.","Eat, then log. In that order. Both.","The day ends in a few hours. The dinner log is still blank.","You logged lunch like a pro. Dinner, apparently, is a secret.","The mess closes at a fixed time. Your excuses do not. Go eat.","No dinner log means tonight's summary has a hole in it.","A hunter who forgets dinner is a hunter who forgets loot.","Dinner is open. The protein gap will not close by itself.","Ten seconds to log. Less time than picking the next reel.","Your plate is cleaner than your log. Fix the log."]},
+rehab:{
+nice:["Rehab time. Gentle and steady, one move at a time.","Your guided session is ready. Go at your own pace.","Ten calm minutes of rehab. Stop any move that hurts and note it.","Rehab is open. Slow reps, easy breathing.","Find a quiet corner of the room. Your rehab moves are waiting.","Evening, {n}. Time for the daily rehab routine.","No rush, no pushing. Just the moves on the list, done gently.","Rehab check in: a few careful moves and today is done.","If something feels off today, log it and ease back. That still counts.","Mat, water, guided session. Settle in.","Consistency over intensity. Rehab is open."],
+playful:["Rehab: the quiet side quest. Start the guided session.","Your rehab list sent a polite calendar invite. Accept it.","Rehab is like attendance. Showing up is the point.","Low drama, high consistency. Rehab is ready when you are.","Side quest unlocked: slow, careful moves. No boss fight today.","The yoga mat in the corner has been patient. Reward it.","Rehab is the tutorial level you replay on purpose.","Your rehab list is short. Your playlist can be long.","Gentle mode activated. Rehab is waiting.","Roommate asleep? Rehab is quiet enough. Begin.","Rehab quest: no timer, no leaderboard, just the moves."],
+savage:["The boring work is still the work. Open the guided session.","Rehab not done is rehab still pending. Ten calm minutes.","The guided session has been waiting all evening. Start it.","Rehab is not optional homework. It is today's quest.","Gentle does not mean never. Start the moves.","You found time for three episodes. Rehab needs ten minutes.","The list is short. The excuse is longer. Pick the list.","Slow and careful counts. Not starting does not.","Rehab is open. Ease in, stop if it hurts, but do start.","Easy moves, zero excuses. Open the session.","Rehab does not need motivation. It needs you on the mat."]},
+gym:{
+nice:["Session time. The warm up is half the work.","Today's session is open. Start it and the rest follows.","Your session is waiting. One set to begin.","Shoes on, bottle filled. The gym is ready for you.","Afternoon, {n}. Today's plan is loaded. Let's go.","Start with the warm up and let the session build from there.","Start the session. The first lift is the hardest tap.","The plan is set. All you need to do is show up.","Gym slot is open. Take it at your own pace.","Today's lifts are lined up. Start with the first one.","Water bottle, playlist, plan. Session ready."],
+playful:["The bar misses you. Show up.","Session open. The gym is only far until you start walking.","Quest board says: lift. Tap to begin.","The squat rack has a free slot. Rarer than a working printer.","Gate opened. Dungeon type: campus gym. Enter, hunter.","Your gym bag has been packed so long it has opinions.","Plot twist: the gym is open and nobody is hogging the bench.","Level up needs XP. XP needs sets. Sets need you.","Your playlist is ready. Your sets are ready. Are you?","Daily dungeon available. Expected loot: a logged session.","Arise. The session will not start itself."],
+savage:["The session is open and so is the excuse. Pick one.","Skipped sessions cost XP. Start one.","You walked further to the canteen yesterday. Walk to the gym.","The plan is written. The only missing piece is you.","Motivation is optional. Showing up is not.","Your shoes are by the door. They are not going on their own.","The weights have not moved since your last visit. Neither has your log.","Hunters raid dungeons. You are negotiating with a bench.","The gym closes at a fixed time. Your plans keep moving. Go.","No session logged, no XP earned. Simple maths.","One set. Start one set. Then argue with yourself."]},
+spark:{
+nice:["Your {s} day streak is waiting for tonight. A couple of pillars and it is lit.","Light today before it ends: a meal logged, water, a weigh in.","{s} days so far. Tonight can make it {t}.","Streak check: today is not lit yet. A few minutes will do it.","Evening, {n}. Your {s} day flame would love one more log.","A small log tonight keeps {s} days of work glowing.","Day {t} is one or two quick taps away.","Your flame is steady at {s}. One more pillar keeps it that way.","Before you sleep, light today. Your streak will be here tomorrow.","{s} days of showing up. Let tonight be another one.","Gentle reminder: today still needs a pillar for the streak."],
+playful:["Your flame is flickering. {s} days of work. Give it a pillar.","The streak is looking at the clock. So should you.","{s} days in a row, and tonight decides day {t}. No pressure. A little pressure.","Breaking news: the {s} day streak requests one more log.","Your streak counter is at {s} and very much wants to say {t}.","The flame needs fuel. Logs are fuel. Get it?","Day {t} unlocks after one pillar. Speedrun it.","{s} days. Longer than most new year resolutions last.","Streak status: alive but dramatic. Light today.","Combo meter at {s}. Do not drop the combo.","The flame is doing its best candle in a breeze impression. Help it."],
+savage:["{s} days of building. One pillar tonight keeps the fire honest.","The flame does not care about your excuses. Light it.","Streaks end quietly, at night, when nobody is watching. Be watching.","{s} days. Tonight can make it {t}. Your move.","Your streak is on its last flicker and you are scrolling. Bold.","{s} days of effort and the clock is winning. Light a pillar.","Nobody brags about a streak that ended on a random Tuesday. Light it.","One log. That is the entire price of day {t}.","The flame likes fuel more than promises. Light today.","You guard your attendance like treasure. Guard this {s} day streak too.","The flame kept {s} days alive. It cannot do tonight alone."]},
+clear:{
+nice:["Three pillars lit opens today's chest. Loot inside.","Almost done. Log what is left, honestly.","Wrap up the day. Sleep is the last quest.","Quick end of day review: anything left to log?","Night, {n}. Light one more pillar and see what the chest holds.","Tick off what you did and note what you did not. Both count.","Your day summary is ready for one last look.","A clean finish: log the stragglers before bed.","The day is nearly done. Give it a proper ending.","Whatever today looked like, closing it honestly counts.","Two minutes to tidy the log, then rest."],
+playful:["Your chest is waiting. So is your quest list.","The day ends soon. Light a pillar and claim the loot.","Plot twist: quests do not finish themselves.","End of episode. Roll the credits by closing the day.","The chest is locked and you hold the key. It is called logging.","Today's save point is right here. Do not quit without saving.","Dungeon cleared? Collect the drop before the gate closes.","The quest log has a few loose ends. Tie them up.","Final boss of the day: the last meal log. Easy fight.","Last call at the quest counter. Tonight's page waits in the chest.","Your loot chest is doing a little shake. Open it."],
+savage:["The day is almost over. The quest list is not. Fix one.","Tonight's page is locked in the chest. Three pillars open it.","Open quests, closed chest. Your call.","A day half logged is a day half told. Log the rest.","The chest does not unlock on good intentions.","Logging tomorrow morning is just guessing with extra steps.","Unclosed days pile up like unread mails. Close this one.","Every quest you leave open rolls into tomorrow's list.","The loot is right there. All you have to do is light three pillars.","Ending the day unclosed is a cliffhanger nobody asked for.","Two taps stand between you and the chest. Tap."]},
+water:{
+nice:["Water check: a glass now, a tap after.","Halfway through the day. How is the water going?","Two glasses before dinner and the water pillar is close.","Refill at the cooler on your way back from class.","Afternoon, {n}. One glass, one tap.","Keep the bottle on the desk where you can see it.","Quick sip break between slides. Log it.","The water pillar is warming up. A glass or two will do.","Fill the bottle, drink a little, log a little.","Steady sips through the afternoon. Tap each glass.","Water break. A short walk to the cooler counts as a break too."],
+playful:["Your bottle called. It misses you.","Water pillar, still waiting. One tap per glass.","Hydration quest: drink, tap, done.","The water cooler is the hostel's best networking spot. Visit.","Your steel bottle has been decorative for three hours. Use it.","Potion of hydration available. Cooldown: none.","Your bottle is still heavy. The pillar has questions.","Sip, tap, repeat. The easiest combo in the game.","The water pillar is giving you side eye. Drink up.","Mana low. Refill at the cooler.","Chai counts as a drink. The water pillar counts water. Sorry."],
+savage:["The water target will not drink itself.","Your bottle is full and your log is empty. Fix one of them.","Drink a glass. Then tap. That is the whole quest.","Three cups of chai and zero glasses of water logged. Bold.","The cooler is twenty steps away. You have walked further for Wi Fi.","A full bottle on your desk is just decoration.","You refilled your coffee twice. The bottle is still waiting.","Glass, sip, tap. Even a quiz has more steps.","The water pillar is the easiest one. And it is still dark.","If the bottle could talk, it would ask why it came to class.","No glasses logged since lunch. The pillar noticed."]},
+midwater:{
+nice:["Midday water check: one glass, one tap.","Two glasses by lunch keeps the water pillar close.","Quick sip break. Log it.","Morning class done? Refill before the next one.","Late morning, {n}. How many glasses so far?","Bottle on the desk, sip between slides.","A glass before lunch is an easy one to log.","Start the water pillar early and the evening stays relaxed.","Quick refill at the cooler. Then a tap.","Gentle nudge: the morning water count is waiting.","One glass now, one with lunch. Easy pace."],
+playful:["Your bottle sent a read receipt. No reply yet.","Hydration quest, part one: drink, tap, done.","Water pillar says hi. Say hi back with a glass.","Morning potion check. Inventory shows a full bottle.","The cooler queue is short right now. Seize the moment.","Sip break. The lecture slides will still be confusing after.","Your bottle has full attendance and zero participation.","Midday checkpoint: drink before the boss fight called lunch.","Plot twist: water tastes better when logged.","Bottle cap stuck? Unlikely. Bottle ignored? Very likely.","Mana bar refill. Glass of water, one tap."],
+savage:["Half the morning gone and your bottle is still full.","Your water log is emptier than the 8 AM lecture hall.","Glass in hand, tap on screen. Two moves. Go.","You found time for two chais. Find time for one glass of water.","Your bottle has the same water it had at breakfast.","The cooler is closer than the canteen. Act like it.","Zero glasses logged before lunch is a choice. Make another one.","The water pillar should not be the hardest quest. Yet here we are.","Carrying a full bottle around is cardio, not hydration.","One glass. You have sent longer WhatsApp replies.","Morning almost over. Water log almost empty. Fix the second part."]},
+bed:{
+nice:["Wind down time. Screens dimmer, lights lower, day closing.","Tomorrow starts tonight. Begin getting ready for bed.","Night, {n}. Wrap up, plug in the phone, rest.","Set the alarm, fill the bottle, lights out soon.","A calm half hour before sleep. Put the laptop away when you can.","Time to wind down. The assignments will still be there tomorrow.","Ease into the night. Log your sleep when you wake.","Bed soon. Tomorrow's plan is already in the System.","Slow the evening down. The day has done enough.","Lights low, phone down, mind slowing. Good night soon.","Wind down quest: phone on charge across the room."],
+playful:["Wind down quest unlocked. Reward: tomorrow's prophecy.","The group chat will survive without you. Probably.","Your pillow has filed a missing person report.","Respawn point: your bed. Head there soon.","Night mode activated. You next.","The shadows are resting. Hunters rest too.","One more episode? The System has heard that one before.","Your laptop fan is tired. So is the day.","Save the game. The next level loads in the morning.","The hostel corridor is getting quiet. Join the trend.","Bedtime ping. Not a drill, just a pillow."],
+savage:["The reels will still be there tomorrow. Bed.","One more video is how the night turns into 2 AM.","Your alarm is set for the morning. Your phone thinks it is noon.","Late night scrolling is not a quest. Wind down.","The System logs your sleep. It cannot log good intentions.","Your 8:30 class does not care how good the series was. Bed.","Netflix asks if you are still watching. So does the System.","Night owl is a vibe, not a schedule. Wind down.","Put the phone down. Yes, you. Yes, now.","The corridor went quiet an hour ago. Your screen did not.","Sleep is the last quest of the day. Do not leave it open."]},
+morning:{
+nice:["Good morning, {n}. Your prophecy is ready.","The day has opened. Today's prophecy is waiting for you.","A new day, a fresh plan. Read today's prophecy.","Morning. The System has drawn up today's quests.","Your prophecy is ready. Take a look over chai.","Rise gently. Today's plan is written and waiting.","Today's prophecy is in. Pick one quest to start with.","The day is open. Your quests are lined up in order.","Morning check in: your prophecy and quests are ready.","Fresh day, clean slate. The prophecy has today's plan.","Good morning. One quick look at the prophecy, then off you go."],
+playful:["The oracle has spoken. Well, typed. Your prophecy is ready.","Today's prophecy has arrived. No crystal ball, just your logs.","Gate opened at dawn. Read the quest briefing, hunter.","Your daily prophecy is fresh out of the oven. Still warm.","Morning scroll unlocked. The good kind. Read your prophecy.","The System stayed up writing today's quests. Have a look.","Prophecy delivered. Tracking number: today.","Today's episode plot is ready. Spoilers inside.","Daily login reward: one fresh prophecy. Claim it.","New day loaded. Quest briefing at your fingertips.","The prophecy is here and it brought a quest list. Take a peek."],
+savage:["Your prophecy is ready. It will not read itself.","The day opened without asking. Read the plan before it runs off.","Today's quests are written. Your excuses are not. Open it.","The prophecy took effort to write. Reading it takes ten seconds.","Snooze all you want. The prophecy will still be waiting.","A hunter who skips the briefing walks into the wrong dungeon.","The plan is ready before you are. Catch up.","Today's prophecy is up. Ignoring it is not a strategy.","You read the mess menu every morning. Read this too.","Morning. The quests are lined up. The only thing missing is you.","The day starts with or without a plan. Pick with."]}
+};})();
+
+</script>
+<script>
 /* notify.js: friendly reminders from the System, scheduled on the phone itself (Android app only, no internet needed).
    Each day gets a different line, so the nudges never go stale. Teasing follows your roast setting and never touches the body. */
 (function(){
@@ -8810,8 +9164,8 @@ const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water','breakfast
 const TITLE={weigh:'Morning weigh-in',lunch:'Log your lunch',dinner:'Log your dinner',rehab:'Rehab time',spark:'Keep your streak',clear:'Finish your day',water:'Drink some water',breakfast:'Log your breakfast',gym:'Gym time',midwater:'Water check'};
 const ICON={weigh:'ic_stat_weigh',lunch:'ic_stat_meal',dinner:'ic_stat_meal',rehab:'ic_stat_rehab',spark:'ic_stat_flame',clear:'ic_stat_day',water:'ic_stat_water',breakfast:'ic_stat_meal',gym:'ic_stat_gym',midwater:'ic_stat_water'};
 /* looking ahead: a bedtime that fits tomorrow, and the evening before the weekday that usually slips. Their ids start at 2000 (one row of ten is full). */
-Object.assign(TITLE,{bed:'Wind down',weak:'Tomorrow needs a plan'});Object.assign(ICON,{bed:'ic_stat_hunter',weak:'ic_stat_flame'});
-const AHEAD=['bed','weak'],AMOOD={bed:'sleep',weak:'risk'};
+Object.assign(TITLE,{bed:'Wind down',weak:'Tomorrow needs a plan',morning:'The prophecy'});Object.assign(ICON,{bed:'ic_stat_hunter',weak:'ic_stat_flame',morning:'ic_stat_weigh'});
+const AHEAD=['bed','weak','morning'],AMOOD={bed:'sleep',weak:'risk',morning:'calm'};   /* 0.18: the morning after a prophecy, a line to step on the scale and see it judged */
 /* when a habit's reminder rings: the time the owner set by hand; else, once the app knows the owner's own hours, shortly after they usually do it
    (so it only speaks up on a late day) or, for the session, just before they usually start; else the standard time. */
 const FOLLOW={weigh:['weigh',20,300,690],breakfast:['breakfast',25,360,690],lunch:['lunch',25,690,990],dinner:['dinner',25,1110,1410],rehab:['rehab',15,300,1380],gym:['start',-10,300,1320]};
@@ -8835,6 +9189,8 @@ N.ahead=function(){
       out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+t.need+' hours.'});
       const b=wake.min+1440-460;out.push({slot:'bed',day:1,min:b-30,body:'Asleep by '+E.clock(b)+' gives you 7.5 hours.'});
     }
+    const pr=E.S().proph&&E.S().proph.last,lvl=E.S().cfg.roast==='off'?'nice':E.S().cfg.roast,ml=pr?(MORNING[lvl]||MORNING.nice).map(x=>x.replace('{w}',pr.w.toFixed(1))):null;
+    if(pr&&!pr.judged&&ml&&ml.length&&(!E.prophecyTrusted||E.prophecyTrusted())){const d=E.daysBetween(E.dkey(),pr.k);if(d===0||d===1)out.push({slot:'morning',day:d,min:wake.min+10,body:ml[hash(pr.k)%ml.length].replace('{n}',E.S().cfg.name||'Hunter')})}
     for(let i=0;i<7;i++){const w=E.slipDay(i+1);if(w)out.push({slot:'weak',day:i,min:1230,body:w.name+'s are your hardest day: '+w.lit+' of '+w.n+' lit. Pick one thing to do before noon.'})}
   }catch(e){}
   return out;
@@ -8873,6 +9229,36 @@ const MSG={
     savage:['Half the morning gone and your bottle is still full.','The water target will not drink itself.','Drink a glass. Then tap. That is the whole quest.']}
 };
 N.MSG=MSG;
+/* 0.18: the morning after a prophecy. {w} is what it foretold. */
+/* no number in it: a weight set the night before must not become a target to chase by morning (Adeyemi) */
+const MORNING={nice:['Last night the System made a prophecy. One weigh in and you will know.','The prophecy waits on the scale. Weigh in before breakfast.','A prophecy was written last night. Step on and see.'],
+  playful:['The System made a call last night. Weigh in and see if it was right.','A prophecy is waiting to be judged. You are the judge. Scale, please.','Prophecy pending. The scale has the answer.'],
+  savage:['A prophecy nobody checks is just a guess. Weigh in.','The System bet on last night. Settle it on the scale.','The scale has the answer. Ten seconds. Go.']};
+N.MORNING=MORNING;
+/* 0.18: the words come from the big bank in lines.js when it is there (eleven a tone). The learner still chooses one of three wordings: wording w is every third
+   line starting at w, and the day moves along within it, so the same reminder reads differently all week. Tomorrow's streak lines cannot know the count. */
+N.line=function(slot,lvl,day,k,pk){
+  if(slot==='spark'&&day>0)return pick(SPARK_GEN[lvl]||SPARK_GEN.nice,hash(k+slot));
+  const L=HS.LINES&&HS.LINES[slot],bank=L&&L[lvl]&&L[lvl].length>=3?L[lvl]:(MSG[slot]&&(MSG[slot][lvl]||MSG[slot].nice))||[''];
+  if(!pk)return pick(bank,hash(k+slot));
+  const w=pk.word%3,sub=bank.filter((_,i)=>i%3===w),dn=E.dayNum?E.dayNum(k):0;
+  return sub.length?sub[((dn%sub.length)+sub.length)%sub.length]:bank[w%bank.length];
+};
+/* 0.18: buttons on the reminder itself. Water adds 250 ml without opening a sheet; a meal can be marked skipped. Both act on the day the reminder was for. */
+const ACT={water:'hs-water',midwater:'hs-water',breakfast:'hs-meal',lunch:'hs-meal',dinner:'hs-meal'};
+N.ACT=ACT;
+let acts=false;
+N.actions=async function(){
+  const p=LN();if(acts||!p||typeof p.registerActionTypes!=='function')return;
+  try{await p.registerActionTypes({types:[{id:'hs-water',actions:[{id:'w250',title:'+250 ml'}]},{id:'hs-meal',actions:[{id:'skip',title:'Skipped it'},{id:'log',title:'Log it'}]}]});acts=true}catch(e){}
+};
+/* what a button does; returns a short line for the screen, or null when it should open the app as a tap would */
+N.act=function(id,x){
+  const k=x&&x.k,slot=x&&x.slot;if(k&&k!==E.dkey())return null;
+  if(id==='w250'&&(slot==='water'||slot==='midwater')){E.addWater(250);return '+250 ml \u00B7 '+((E.day().water||0)/1000).toFixed(2)+' L today'}
+  if(id==='skip'&&['breakfast','lunch','dinner'].indexOf(slot)>=0){const d=E.day();if((d.done&&d.done[slot])||(d.items||[]).some(i=>i.meal===slot))return null;d.skip[slot]=true;E.save();return slot[0].toUpperCase()+slot.slice(1)+' skipped'}
+  return null;
+};
 const SPARK_GEN={nice:['Your streak is waiting for tonight. A couple of pillars and today is lit.','Light today before it ends: a meal logged, water, a weigh-in.'],playful:['Your flame is flickering. Light it before the day ends.','The streak is looking at the clock. So should you.'],savage:['Streaks end quietly, at night, when nobody is watching. Be watching.','Light the day. The flame does not care about your excuses.']};
 const pick=(arr,seed)=>arr[seed%arr.length];
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
@@ -8886,7 +9272,7 @@ N.channelOf=slot=>{const c=N.kindOf(slot);return CH().channel(N.packOf(c),c)};
 N.soundOf=slot=>{const c=N.kindOf(slot);return CH().file(N.packOf(c),c)};
 /* one word for the Settings row */
 N.soundName=()=>{const C=CH();if(!C)return'';const l=C.CATS.map(c=>N.packOf(c.id));return l.every(k=>k===l[0])?C.PACKS[l[0]].name:'My mix'};
-let chans='';
+let chans='',lastSig='',lastAt=0,tidied='';
 const chosen=()=>CH().CATS.map(c=>N.packOf(c.id)).join();
 N.channels=async function(force){
   const p=LN(),C=CH();if(!p||!C)return;
@@ -8916,7 +9302,7 @@ N.enable=async function(){
   }catch(e){return{ok:false,msg:'Could not turn on reminders: '+((e&&e.message)||e)}}
 };
 N.disable=async function(){
-  const p=LN();if(!p)return;
+  const p=LN();lastSig='';if(!p)return;   /* turned on again later, everything is scheduled afresh */
   try{const pend=await p.getPending();if(pend.notifications&&pend.notifications.length)await p.cancel({notifications:pend.notifications})}catch(e){}
 };
 /* rebuild the next 14 days. Called on open, when the app is left, and when times change. Today's slot is skipped if it is already done. */
@@ -8929,38 +9315,57 @@ N.schedule=async function(){
     const mc=E.moodCtx?E.moodCtx():null,wT=E.cfg().water||0;
     const done={water:!!d.waterHit,weigh:!!d.weighed,lunch:ms('lunch'),dinner:ms('dinner'),rehab:!!(d.reh&&d.reh.done),spark:!!d.spark||!(E.sparkInfo().n>=2),clear:!!d.closed,
       breakfast:ms('breakfast'),midwater:!!d.waterHit||(d.water||0)>=wT*.4,gym:mc?!mc.liftOpen:false};
-    /* a session reminder only makes sense for the next few days, and never on a rest day */
-    const skipDay=(slot,k,day)=>slot==='gym'&&(day>2||E.planFor(k)==='Rest');
+    /* a session reminder only makes sense for the next few days, and never on a rest day; on a pain day or after a red or sharp check there is no session reminder
+       today, and rehab speaks only in the gentlest words (Adeyemi). While a free day is left in the week the streak is not on the line, so no streak reminder. */
+    const hurt=d.workout==='pain'||(E.light&&E.checkedIn&&E.checkedIn(d.reh)&&E.light(d.reh)==='red');
+    const freeLeft=E.sparkInfo&&E.sparkInfo().freeLeft>0;
+    const skipDay=(slot,k,day)=>(slot==='gym'&&(day>2||E.planFor(k)==='Rest'||(day===0&&hurt)))||(slot==='spark'&&day===0&&freeLeft);
     await N.channels();
     const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
+    if(E.prophesy)E.prophesy();
+    const ahead=N.ahead();await N.actions();
+    const plan2={};
     for(let day=0;day<14;day++){
-      const k=E.addDays(today,day);
+      const k=E.addDays(today,day);let cand=[];
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
         if(skipDay(slot,k,day))return;
         const own=N.timeOf(slot),t=own.t.split(':'),pk=learn&&E.nudgeLearns(slot)?E.nudgePick(slot,k,own.src==='own',3):null,min=+t[0]*60+ +t[1]+(pk?pk.shift:0),at=new Date(k+'T00:00:00');at.setHours(0,min,0,0);
         if(at.getTime()<=now+30000)return;
         if(pk&&pk.quiet)return;
-        if(pk){kept.push({k:k,s:slot,min:min,arm:pk.arm,word:pk.word});}
-        const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
-        const body=(pk?bank[pk.word%bank.length]:pick(bank,hash(k+slot))).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
-        list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
+        const body=N.line(slot,slot==='rehab'&&day===0&&hurt?'nice':lvl,day,k,pk).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
+        cand.push({slot:slot,own:own.src==='own',keep:pk?{k:k,s:slot,min:min,arm:pk.arm,word:pk.word}:null,n:{id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot,k:k},actionTypeId:ACT[slot]||undefined,smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
       });
+      ahead.filter(x=>x.day===day).forEach(x=>{
+        const at=new Date(k+'T00:00:00');at.setMinutes(x.min);
+        if(at.getTime()<=now+30000)return;
+        cand.push({slot:x.slot,own:x.slot==='bed'||x.slot==='morning',extra:true,keep:null,n:{id:2000+x.day*10+AHEAD.indexOf(x.slot),title:TITLE[x.slot],body:x.body,extra:{slot:x.slot,k:k},smallIcon:ICON[x.slot],largeIcon:'mood_'+AMOOD[x.slot],iconColor:'#35E0FF',channelId:N.channelOf(x.slot),sound:N.soundOf(x.slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
+      });
+      /* 0.18: four a day at most, the ones set by hand always among them (E.nudgeChoose). The bedtime and the prophecy's morning line ride outside the four.
+         A day's four are chosen the first time that day is planned and kept (S.capPlan): a later plan only drops what is done, it never adds, so the four hold across the day. */
+      if(cand.some(c=>c.slot==='morning'))cand=cand.filter(c=>c.slot!=='weigh'||c.own);   /* the prophecy's morning line already asks for the scale (Milo) */
+      const extra=cand.filter(c=>c.extra&&c.own),rest=cand.filter(c=>!(c.extra&&c.own));
+      const was=day<=2&&S.capPlan&&S.capPlan[k];let pickd;   /* a plan an older build kept for a later day is not trusted */
+      if(was&&E.nudgeChoose)pickd=rest.filter(c=>c.own||was.indexOf(c.slot)>=0);
+      else{pickd=E.nudgeChoose?E.nudgeChoose(rest):rest;if(S.capPlan&&E.nudgeChoose&&day<=2)plan2[k]=pickd.map(c=>c.slot)}   /* only the next three days are kept: further days are chosen afresh, so the session reminder (three days ahead at most) is never locked out (Milo) */
+      if(was)plan2[k]=was;
+      pickd=pickd.concat(extra);
+      pickd.forEach(c=>{list.push(c.n);if(c.keep)kept.push(c.keep)});
     }
+    if(S.capPlan){S.capPlan=plan2;E.persist&&E.persist()}
     if(learn)E.nudgeKeep(kept);
-    N.ahead().forEach(x=>{
-      const at=new Date(E.addDays(today,x.day)+'T00:00:00');at.setMinutes(x.min);
-      if(at.getTime()<=now+30000)return;
-      list.push({id:2000+x.day*10+AHEAD.indexOf(x.slot),title:TITLE[x.slot],body:x.body,extra:{slot:x.slot},smallIcon:ICON[x.slot],largeIcon:'mood_'+AMOOD[x.slot],iconColor:'#35E0FF',channelId:N.channelOf(x.slot),sound:N.soundOf(x.slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
-    });
+    /* nothing changed since the last plan: the phone already holds exactly these (Bolt: each leave scheduled 56 reminders again) */
+    const sig=list.map(x=>x.id+'|'+(+x.schedule.at)+'|'+x.body+'|'+x.channelId).join('~');
+    if(sig===lastSig&&Date.now()-lastAt<6*36e5)return;
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
     if(list.length)await p.schedule({notifications:list});
     const keep=new Set(list.map(x=>x.id)),pend=await p.getPending();
     const stale=(pend.notifications||[]).filter(n=>!keep.has(n.id));
     if(stale.length)await p.cancel({notifications:stale});
-    await N.tidyChannels();
+    lastSig=sig;lastAt=Date.now();
+    if(tidied!==chosen()){await N.tidyChannels();tidied=chosen()}
   }catch(e){}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)N.schedule()});
@@ -8975,6 +9380,7 @@ N.open=function(slot){
     else if(slot==='gym')U.gymSheet();
     else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown(E.rehabPlan?E.rehabPlan().mode:'full');
     else if(slot==='bed'||slot==='weak')U.act.ahead&&U.act.ahead();
+    else if(slot==='morning')(E.reveal&&E.reveal()&&U.act.reveal)?U.act.reveal():U.weighSheet();
     else if(slot==='spark')U.act.streaks&&U.act.streaks();
     else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();
     else if((slot==='water'||slot==='midwater'))U.act.plus('water');
@@ -8983,7 +9389,7 @@ N.open=function(slot){
 let tapOn=false;
 function listenTaps(){
   const p=LN();if(tapOn||!p||typeof p.addListener!=='function')return;tapOn=true;
-  try{const r=p.addListener('localNotificationActionPerformed',ev=>{const s=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.slot;if(s)setTimeout(()=>N.open(s),300)});if(r&&r.catch)r.catch(()=>{})}catch(e){}
+  try{const r=p.addListener('localNotificationActionPerformed',ev=>{const x=ev&&ev.notification&&ev.notification.extra,s=x&&x.slot;if(!s)return;const a=ev.actionId&&ev.actionId!=='tap'?N.act(ev.actionId,x):null;if(a){setTimeout(()=>{const U=HS.ui;if(U&&U.render){U.render();U.undoToast&&U.undoToast(a,null,'OK')}},300);return}setTimeout(()=>N.open(s),300)});if(r&&r.catch)r.catch(()=>{})}catch(e){}
 }
 setTimeout(listenTaps,0);
 const schedBase=N.schedule;N.schedule=function(){listenTaps();return schedBase.apply(this,arguments)};
@@ -9642,7 +10048,7 @@ W.ahead=function(){
   else if(g&&g.next)n.push({k:g.next.kg+' kg gate',v:g.next.say});
   return{rec:w.recovery.v,light:L(w.recovery.zone),strain:w.strain.v,sleep:w.sleep.h,sleepT:E.SLEEP_NEED,next:n};
 };
-let last='',t=null,fontsReady=false,busy=false,again=false;
+let last='',lastAt=0,t=null,fontsReady=false,busy=false,again=false;
 /* Each widget is a scene (widget-art.js): one sharp still picture plus a few small layers that the phone itself moves. Every mood still to come today
    gets its scene, and the native side swaps them at the times in the timeline, even while the app is closed. A picture is named after what is on it,
    and only pictures the phone does not have yet are sent: a glass of water sends one small still per widget and mood, never the figure again. */
@@ -9683,7 +10089,7 @@ W.push=async function(force){
       }
     }
     await P().update({images:chunk,commit:true,motion:E.S().wmove||'full',day:E.dkey(),dayStart:cfg.dayStart==null?5:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
-    last=key;return true;
+    last=key;lastAt=Date.now();return true;
   }catch(e){return false}
   finally{busy=false;if(again){again=false;W.schedule()}}
 };
@@ -9693,15 +10099,27 @@ W.consume=async function(){
   if(!W.available())return 0;
   try{
     const r=await P().consume(),ml=r&&r.water>0?r.water:0;
-    if(ml){E.addWater(ml);if(HS.ui&&HS.ui.sys)HS.ui.sys('Added '+ml+' ml of water from your widget.','good',true)}
+    if(ml){E.addWater(ml);if(HS.ui&&HS.ui.sys)HS.ui.sys('Added '+ml+' ml of water.','good',true)}
+    /* 0.18: a launcher shortcut asked for a screen */
+    const go=r&&r.go;if(go&&HS.ui)setTimeout(()=>W.go(go),400);
     return ml;
   }catch(e){return 0}
+};
+W.go=function(go){
+  const U=HS.ui;if(!U)return;
+  try{if(U.sh||U.scene)return;   /* a sheet already open (the welcome, a plate) is never closed under the owner's hands */
+    if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
+    if(go==='meal')U.plateSheet(U.mealOpen?U.mealOpen():(U.mealNow&&U.mealNow()!=='snack'?U.mealNow():'lunch'));else if(go==='weigh')U.weighSheet()}catch(e){}
 };
 W.start=async function(){
   if(!W.available())return;
   await W.consume();W.push();
   const prev=E.afterSave;E.afterSave=function(){if(prev)prev();W.schedule()};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)W.push(true);else W.consume().then(()=>W.push())});
+  /* 0.18: leaving the app redraws every widget scene only when something on them changed, or half an hour after the last full drawing; before, each leave drew
+     and encoded every scene of every mood again although the phone already had them */
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)W.push(Date.now()-lastAt>18e5);else W.consume().then(()=>W.push())});
+  /* the quick-settings tile is tapped with the app still open behind the shade: no visibilitychange, but the window gets its focus back (0.18) */
+  window.addEventListener('focus',()=>{W.consume().then(ml=>{if(ml)W.push()})});
 };
 })();
 
@@ -10112,16 +10530,18 @@ A.mount=function(){
 
 </script>
 <script>
-/* knight.js: the 3D hunter who stands on Today (since version 0.15). He is the figure of the quote scene. Eleven of his views, ten degrees to each side, lie on
-   each other as finished pictures and only fade: so he turns slowly in real 3D, his cloak and scarf move, and the app itself has nothing to do (no frame loop; the
-   e2e check of a resting screen holds here too). The light in his eyes and the light that runs down the blade follow him sideways. The front view is in
+/* knight.js: the 3D hunter who stands on Today (since version 0.15). He is the figure of the quote scene. Since 0.18 he breathes instead of turning: eleven
+   front views from breathed out to breathed in (knight-idle.js, tools/brand/build-idle.js) lie on each other as finished pictures and only fade, so his chest
+   fills, his shoulders rise and his coat stirs, and the app itself has nothing to do (no frame loop; the e2e check of a resting screen holds here too). The turn,
+   which ghosted the sword when views ten degrees apart crossfaded, stays in the quote scene (council round, Kaito). Without knight-idle.js the turning views of
+   hero3d.js are used as before. The light in his eyes and the light that runs down the blade follow him sideways. The front view is in
    knight-data.js and stands there at once; the other views come from hero3d.js when the phone has a quiet moment. His gear is on the Hunter page (avatar.js);
    what shows here of it is the colour of the eyes and the strength of the flames. */
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
 const K=HS.knight={};
-const D0=HS.knightData,N=5,MS=13000,SMP=78;   /* views to each side, one slow turn there and back, samples of the turn */
+const D0=HS.knightData,N=5,SMP=78;   /* views to each side of the middle one, samples of one breath (or turn) there and back; its length is in v15.css and v18.css */
 const kf=(name,fn)=>{let s='@keyframes '+name+'{';for(let i=0;i<=SMP;i++)s+=(i/SMP*100).toFixed(2)+'%{'+fn(N+N*Math.sin(i/SMP*Math.PI*2))+'}';return s+'}'};
 /* how much of view j shows when he stands at p (0 to 2N): it fades in over the one before, stays while the next fades in over it, then goes. Something solid always lies below, so he never turns glassy */
 K.weight=(j,p)=>p<=j-1&&j>0?0:p<j?p-(j-1):p<=j+1?1:Math.max(0,1-(p-j-1)*2);
@@ -10137,6 +10557,15 @@ K.data=function(){
   });
 };
 const img=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
+/* the breathing views (0.18), loaded the same way when the phone has a quiet moment */
+let idle=null;
+K.idle=function(){
+  if(HS.knightIdle)return Promise.resolve(HS.knightIdle);if(idle)return idle;
+  return idle=new Promise(res=>{
+    const s=document.createElement('script');s.src=document.querySelector('script[src^="js/"]')?'js/knight-idle.js':'knight-idle.js';s.async=true;
+    s.onload=()=>res(HS.knightIdle||null);s.onerror=()=>{s.remove();idle=null;res(null)};document.head.appendChild(s);
+  });
+};
 /* one view: the shaded figure, the rim light in the realm's colour, the eyes */
 function view(b,r,e,W,H,c,eye,asleep){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),t=document.createElement('canvas');t.width=W;t.height=H;const z=t.getContext('2d');
@@ -10177,10 +10606,11 @@ K.html=function(){
     +'<span class="kf"></span><span class="kf f2"></span><span class="avb"><span class="kb"><span class="kv"></span>'+(still?'':'<span class="kx"><i class="kg" style="--ey:'+tone().eye+'"></i></span><span class="ky"><i class="kl"><u></u></i></span>')+'</span></span></span>';
 };
 function style(D){
-  let s=document.getElementById('knCss');if(s)return;s=document.createElement('style');s.id='knCss';
+  const src=D===HS.knightIdle?'idle':'turn';let s=document.getElementById('knCss');if(s&&s.dataset.src===src)return;if(s)s.remove();s=document.createElement('style');s.id='knCss';s.dataset.src=src;
   const m=(D.body.length-1)/2,at=(f,p)=>{const i=Math.floor(p),j=Math.min(2*N,i+1),a=p-i;return f(m-N+i)*(1-a)+f(m-N+j)*a},ex=i=>(D.eyes[i][0][0]+D.eyes[i][1][0])/2,bx=i=>(D.blade[i][0][0]+D.blade[i][1][0])/2;
   let t='';for(let j=0;j<=2*N;j++)t+=kf('kv'+j,p=>'opacity:'+K.weight(j,p).toFixed(3))+'.kn .kv .v'+j+'{animation-name:kv'+j+'}';
-  t+=kf('kvx',p=>'transform:translateX('+((at(ex,p)-ex(m))*100).toFixed(2)+'%)')+kf('kvy',p=>'transform:translateX('+((at(bx,p)-bx(m))*100).toFixed(2)+'%)')+'.kn.go .kx{animation-name:kvx}.kn.go .ky{animation-name:kvy}';
+  const ey=i=>(D.eyes[i][0][1]+D.eyes[i][1][1])/2;
+  t+=kf('kvx',p=>'transform:translate('+((at(ex,p)-ex(m))*100).toFixed(2)+'%,'+((at(ey,p)-ey(m))*100).toFixed(2)+'%)')+kf('kvy',p=>'transform:translateX('+((at(bx,p)-bx(m))*100).toFixed(2)+'%)')+'.kn.go .kx{animation-name:kvx}.kn.go .ky{animation-name:kvy}';
   s.textContent=t;document.head.appendChild(s);
 }
 function put(el,T){
@@ -10194,7 +10624,7 @@ function put(el,T){
 const rest=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:900}):setTimeout(r,60));
 /* the other views, one at a time between other work, never while a sheet is open or the finger is busy */
 async function build(T){
-  const me=++job,D=await K.data();if(!D||me!==job)return;const m=(D.body.length-1)/2,l=[];
+  const me=++job,D=(await K.idle())||(await K.data());if(!D||me!==job)return;if(D===HS.knightIdle)document.body.classList.add('kn-breath');const m=(D.body.length-1)/2,l=[];
   for(let j=0;j<=2*N;j++){
     await rest();if(me!==job)return;const i=m-N+j,p=await Promise.all([img(D.body[i]),img(D.rim[i])]);if(me!==job||!p[0]||!p[1])return;
     const c=view(p[0],p[1],D.eyes[i],D.w,D.h,T.c,T.eye,T.asleep);c.className='v'+j+(j===N?' m':'');l.push(c);
@@ -10679,7 +11109,8 @@ U.boot=function(){
     rollDay();
     if(!U.sh)U.render();
   });
-  setInterval(()=>{if(document.hidden)return;const rolled=rollDay();if(!U.sh&&U.tab==='home'&&!showing)U.render(rolled)},60000);   /* a quiet refresh: times and windows move on, the cards do not replay their entrance */
+  let restTicks=0;setInterval(()=>{if(document.hidden)return;if(document.body.classList.contains("holdstill")){if(++restTicks%5)return}else restTicks=0;   /* 0.18: a resting screen refreshes every five minutes, not every minute */
+    const rolled=rollDay();if(!U.sh&&U.tab==='home'&&!showing)U.render(rolled)},60000);   /* a quiet refresh: times and windows move on, the cards do not replay their entrance */
 };
 })();
 
@@ -10768,7 +11199,7 @@ U.nextMove=function(){
     const pil=E.pillarsFor(),need=E.sparkGoal()-pil.filter(p=>p.met).length,easy=['check','water','fuel','rehab','protein','move'].map(id=>pil.find(p=>p.id===id)).find(p=>!p.met);
     if(easy&&need>0){
       const to={check:'weigh',water:'water',fuel:U.mealNow()==='snack'?'dinner':U.mealNow(),rehab:'rehab',protein:'protein',move:'gym'}[easy.id];
-      return mk(to,'flame','Keep your '+si.n+'-day flame',need+' more pillar'+(need>1?'s':'')+' to light today. Easiest: '+easy.t.toLowerCase(),'');
+      return mk(to,'flame',si.n+'-day flame',need+' more today. Try '+easy.t.toLowerCase(),'');   /* 0.18: short enough for the big button on a 320 px phone (it was cut off) */
     }
   }
   if(!d.weighed&&m<720)return mk('weigh','scale','Step on the scale','Before food, then log your sleep','+15');
@@ -12548,7 +12979,9 @@ U.weighSheet=function(){
   const S=E.S(),d=E.day(),ks=Object.keys(S.weights).sort();
   wVal=S.weights[E.dkey()]||(ks.length?S.weights[ks[ks.length-1]]:S.startW);
   const lastSleep=ks.map(k=>S.days[k]&&S.days[k].sleep).filter(x=>x!=null).pop();
-  U.sh={type:'weigh',sleep:d.sleep!=null?d.sleep:(lastSleep!=null?lastSleep:7),touched:false};
+  /* 0.18: what is already known of last night comes first: logged, Samsung's, the phone's guess; only then the last night logged (it wrote over a measured night before) */
+  const g=E.sleepGuess?E.sleepGuess():null,known=d.sleep!=null?d.sleep:d.hSleep!=null?Math.round(d.hSleep*2)/2:g?Math.round(g.h*2)/2:null;
+  U.sh={type:'weigh',sleep:known!=null?known:(lastSleep!=null?lastSleep:7),touched:false,guess:!!(g&&d.sleep==null&&d.hSleep==null)};
   renderWeigh();
 };
 const sleepNote=h=>h>=7?'Good. +15 XP':h>=6?'Okay. +8 XP':'Short night. Be kind to yourself today';
@@ -12575,10 +13008,14 @@ A.wSave=function(){
   const gap=prevK.length?Math.max(1,E.daysBetween(prevK[prevK.length-1],E.dkey())):1,limit=Math.min(10,3+Math.max(0,gap-3)*.3);
   if(Math.abs(x-last)>limit&&sh.confirmed!==x){sh.confirmed=x;F.play('shake');U.sys('That is '+Math.abs(x-last).toFixed(1)+' kg '+(x<last?'below':'above')+' your last reading ('+last.toFixed(1)+'). Tap Save again if it is right.','bad');return}
   const r=E.logWeight(x);
-  const sl=sh.touched||E.day().sleep==null;   /* the hours on screen are saved, touched or not */
-  if(sl)E.logSleep(sh.sleep);
+  /* the hours on screen are saved when touched, or when nothing is known of last night; an untouched guess is taken as the phone saw it (bed and wake too) */
+  const sl=sh.touched||E.sleepOf(E.dkey()).h==null;
+  if(sl){if(!(!sh.touched&&sh.guess&&E.answerGuess&&E.answerGuess(sh.sleep)))E.logSleep(sh.sleep)}
+  else{const d0=E.day();if(!sh.touched&&d0.sleep==null&&d0.hSleep!=null&&!d0.sleepAward)E.logSleep(sh.sleep)}   /* Samsung's night, untouched: logged as shown, and its XP paid once */
+  /* the prophecy is judged the moment the scale is read; only a hit is said, a miss is counted quietly (0.18) */
+  let called='';if(E.reveal){const rv=E.reveal();if(rv&&!rv.told){if(rv.hit&&E.prophecyTrusted())called=' Called it: the prophecy said '+rv.w.toFixed(1)+'.';E.revealSeen()}}
   U.justRow='weigh';F.vib([20,30,30]);U.closeSheet();
-  if(!r.cleared)U.sys('Logged '+x.toFixed(1)+' kg. Trend '+r.trend.toFixed(1)+' kg.'+(sl&&sh.sleep>=7?' '+U.hype('sleep'):''),'',true);
+  if(!r.cleared)U.sys('Logged '+x.toFixed(1)+' kg. Trend '+r.trend.toFixed(1)+' kg.'+called+(!called&&sl&&sh.sleep>=7?' '+U.hype('sleep'):''),'',true);
 };
 U.closeDaySheet=function(){
   U.sh={type:'close'};
@@ -13136,7 +13573,8 @@ U.views.home=function(){
   const undoHtml=E.canReopen()?`<span>${esc(line.t)}: ${esc(line.s.toLowerCase())}.</span> <button class="td-undo" data-a="reopen">Take it back</button>`:'';
   const chestHtml=E.chestReady()?`<button class="td-chest" data-a="chestOpen"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26h52v26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 26c0-12 10-20 26-20s26 8 26 20z"/></svg><span>${E.chestScore()>=5?'Epic chest ready':'Chest ready'}</span><i>OPEN</i></button>`:'';
   const say=undoHtml+chestHtml,q=E.quoteToday(),one=say?null:E.todayLine({quick:true}),fresh_=litWas!=null&&met>litWas?met-1:-1;litWas=met;
-  U.paint(`<div class="td${fat?' fat':''}">
+  const tm=E.nowMin(),tod=tm<300?'night':tm<600?'dawn':tm<1020?'day':tm<1260?'eve':'night';   /* 0.18: the light of the hour behind Today */
+  U.paint(`<div class="td${fat?' fat':''} tod-${tod}">
     <header class="td-top rise" style="--i:0"><button class="td-id" data-a="tab:forge" aria-label="${esc(cfg.name||'Player')}, level ${L.L}. Open settings${wait?'. Something is waiting there':''}"><b>${esc(cfg.name||'PLAYER')}${wait?'<i class="td-dot"></i>':''}</b><small>Level ${L.L}${L.locked||fat?' · locked until you train':''}</small></button>${streakChip()}</header>
     ${dialsHtml(W)}
     <button class="td-hero rise" style="--i:2" data-a="hunter" data-key="${esc(JSON.stringify(S.equip))+E.mood().key+(S.realm||'')+(S.newItems.length?1:0)+q.id}" aria-label="${S.newItems.length?'New gear. Open your hunter':'Open your hunter'}. ${esc(q.t)} ${esc(q.by)}">${S.newItems.length?'<em class="td-new">New gear</em>':''}${HS.knight.html()}<span class="hn-q" data-a="quote"><q>${esc(q.t)}</q><small>${esc(q.by)}</small></span></button>
@@ -13440,7 +13878,7 @@ A.dial=function(kind){
     const st=sl.stages;
     rows=sl.h==null?'<div class="dl-none">Log it here or let Samsung Health fill it in.</div>':row('Slept',fmtH(sl.h),sl.pct/100,'#b48cff')+(st?row('Deep',fmtH(st.deep/60),st.deep/120,'#7aa8ff')+row('REM',fmtH(st.rem/60),st.rem/120,'#b48cff')+row('Light',fmtH(st.light/60),st.light/300,'#8b83ad'):'');
     todo=sl.h==null?'Add last night’s sleep.':sl.short>0?'Be in bed '+(sl.short>=1?'an hour':'half an hour')+' earlier tonight.':'Keep the same bedtime tonight.';
-    link=lk('ahead','Tonight','In bed by '+E.clock(E.tonight().bed))+lk('trends:sleep','Four weeks','Trends');
+    link=lk('ahead','Tonight','In bed by '+E.clock(E.tonight().bed))+lk('sleepPage','Your nights',(()=>{const P=E.sleepPage();return P.steady?P.steady+' hours':P.avg!=null?'Week '+fmtH(P.avg):'Two weeks'})());
     foot='<button class="btn" data-a="sleepSheet">'+(sl.h==null?'Add last night’s sleep':'Change last night’s sleep')+'</button>';
   }
   U.openSheet(title,`<div class="dl">
@@ -14475,7 +14913,8 @@ A.rehabGo=function(){A.cooldown(E.rehabPlan().mode)};
 /* Ten seconds without a touch and the clouds, the wind and the turning hunter hold still where they are (one class, animation-play-state), so the screen has nothing
    to draw. The next touch, key or scroll wakes them. MainActivity.java lets the display leave its fastest mode by itself. */
 const REST=U.REST_MS=10000;let t=null,resting=false;
-const rest=()=>{if(resting||U.scene)return arm();resting=true;document.body.classList.add('holdstill')};
+const rest=()=>{if(resting||U.scene||(U.sh&&U.sh.type==='wind'))return arm();   /* 0.18: someone breathing with the wind-down circle does not touch the screen */
+  resting=true;document.body.classList.add('holdstill')};
 const arm=()=>{clearTimeout(t);t=setTimeout(rest,REST)};
 const wake=U.wake=function(){if(resting){resting=false;document.body.classList.remove('holdstill')}arm()};
 ['pointerdown','keydown','wheel','touchmove'].forEach(n=>document.addEventListener(n,wake,{passive:true,capture:true}));
@@ -14517,6 +14956,105 @@ function told(r,asked){
   U.undoToast((E.S().foodLink.label||'Food')+': '+r.added+(r.added===1?' food, ':' foods, ')+fmt(r.kcal)+' kcal',()=>{L.undo(ids);if(open())render();else U.render()});
 }
 U.foodLinkAuto=async function(){const r=await L.auto();if(!r||!r.ok)return;if(r.apps.length)apps=r.apps;if(r.added||r.changed||r.removed){told(r);if(!U.sh)U.render()}};
+})();
+
+</script>
+<script>
+/* ui-loop.js: the screens of engine-loop.js (version 0.18). Loads after ui-foodlink.js.
+   - Last night, guessed from the phone: one sheet, two answers (that is right, or set the hours).
+   - The Sleep page: fourteen nights as bars, the week's average, debt and how steady the hours are, tonight's bedtime and the energy curve of the day.
+   - The wind-down: the evening's bedtime line opens a breathing circle (four in, six out) and tomorrow's prophecy.
+   - The reveal: the morning after, what the prophecy said beside what the scale said.
+   - The chest's story page: the sentence on Today offers it once the chest is open, and the chest opens it again later that day.
+   Nothing here moves by itself at rest except the breathing circle while its sheet is open (transform only, paused under holdstill like the rest). */
+(function(){
+'use strict';
+const HS=window.HS=window.HS||{};
+const E=HS.E,F=HS.fx,U=HS.ui,A=U.act;
+const esc=U.esc,$=U.$;
+const fmtH=h=>U.fmtH?U.fmtH(h):h+' h';
+
+/* ---------------- the phone noticed a night ---------------- */
+const back=()=>{try{E.prophesy();const g=E.noteReturn(E.S().seen,Date.now());if(g&&U.tab==='home'&&!U.sh&&!U.scene)U.render()}catch(e){}};
+back();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)back();else try{E.prophesy()}catch(e){}});
+/* up early between 3 and 5 am: once the new day has begun, last night can be guessed */
+const startBase=A.startDay;A.startDay=function(){const r=startBase.apply(this,arguments);back();return r};
+
+A.sleepGuess=function(){
+  const g=E.sleepGuess();if(!g)return U.render();
+  F.play('nav');U.sh={type:'guess',g:g};
+  U.openSheet('Last night',`<div class="lp-g"><b>${fmtH(g.h)}</b><span>${esc(E.clock(g.bed))} to ${esc(E.clock(g.wake))}</span></div>`,
+    '<button class="btn" data-a="guessAns:yes">That is right</button><button class="btn ghost" data-a="guessAns:fix">Set the hours</button>',{col:true});
+};
+A.guessAns=function(a){
+  const g=U.sh&&U.sh.g;if(!g)return;
+  if(a==='fix'){U.hideSheet();E.answerGuess('no');A.sleepSheet();if(U.sh)U.sh.h=Math.round(g.h*2)/2;const e=$('#slpH');if(e)e.textContent=fmtH(U.sh.h);return}
+  E.answerGuess('yes');F.play('quest');F.vib([10,20]);U.closeSheet();
+  U.sys('Sleep saved: '+fmtH(g.h)+'.','good',true);
+};
+
+/* ---------------- the Sleep page ---------------- */
+const SL='#b48cff';
+function bars(nights,need){
+  const W=280,H=64,bw=W/nights.length,top=10;
+  const y=h=>H-Math.min(1,h/10)*(H-top);
+  return `<svg class="lp-bars" viewBox="0 0 ${W} ${H+14}" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(need).toFixed(1)}" y2="${y(need).toFixed(1)}" class="nd"/>${nights.map((n,i)=>{
+    const x=i*bw+bw*.18,w=bw*.64;if(n.h==null)return `<rect x="${x.toFixed(1)}" y="${H-3}" width="${w.toFixed(1)}" height="3" rx="1.5" class="no"/>`;
+    const t=y(n.h);return `<rect x="${x.toFixed(1)}" y="${t.toFixed(1)}" width="${w.toFixed(1)}" height="${(H-t).toFixed(1)}" rx="3" class="${n.h>=need-.25?'ok':n.h>=6?'mid':'lo'}"/>`}).join('')}
+    <text x="0" y="${H+12}">2 weeks ago</text><text x="${W}" y="${H+12}" text-anchor="end">last night</text></svg>`;
+}
+function curve(c){
+  const W=280,H=58,p=c.pts;if(p.length<2)return'';
+  const x=i=>i/(p.length-1)*W,y=v=>H-v/100*(H-6),d=p.map((q,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(q.v).toFixed(1)).join(' ');
+  const pi=p.indexOf(c.peak),di=p.indexOf(c.dip);
+  return `<svg class="lp-curve" viewBox="0 0 ${W} ${H+14}" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" class="fill"/><path d="${d}" class="ln"/>
+    ${c.dip?`<circle cx="${x(di).toFixed(1)}" cy="${y(c.dip.v).toFixed(1)}" r="3" class="dip"/>`:''}<circle cx="${x(pi).toFixed(1)}" cy="${y(c.peak.v).toFixed(1)}" r="3.5" class="pk"/>
+    <text x="0" y="${H+12}">${esc(E.clock(p[0].m))}</text><text x="${W}" y="${H+12}" text-anchor="end">${esc(E.clock(p[p.length-1].m))}</text></svg>`;
+}
+A.sleepPage=function(){
+  const P=E.sleepPage();F.play('nav');U.sh={type:'sleeppage'};
+  const sl=E.sleepOf(E.dkey()),c=P.curve;
+  U.openSheet('Your nights',`<div class="lp">
+    <div class="lp-top"><div><small>WEEK</small><b>${P.avg==null?'–':fmtH(P.avg)}</b></div><div><small>BEHIND</small><b>${P.debt>0?fmtH(P.debt):'0'}</b></div><div><small>STEADY</small><b>${P.steady||'–'}</b></div></div>
+    ${bars(P.nights,P.need)}
+    <p class="lp-line">${esc(P.line)}</p>
+    <div class="lp-c"><div class="lp-ch"><small>TODAY'S ENERGY</small><span>Best at ${esc(E.clock(c.peak.m))}${c.dip?', a dip at '+esc(E.clock(c.dip.m)):''}</span></div>${curve(c)}</div>
+    <button class="dl-lk" data-a="ahead">Tonight<em>In bed by ${esc(E.clock(P.tonight.bed))}</em>${U.IC.chev}</button>
+  </div>`,'<button class="btn" data-a="sleepSheet">'+(sl.h==null?'Add last night’s sleep':'Change last night’s sleep')+'</button>');
+};
+
+/* ---------------- the wind-down ---------------- */
+A.windDown=function(){
+  /* nothing to read but the bedtime: a number before sleep invites turning it over in bed (Luna, Ida, Adeyemi); the prophecy is still written, quietly */
+  const t=E.tonight();E.prophesy();F.play('nav');U.sh={type:'wind'};
+  U.openSheet('Wind down',`<div class="lp-w"><div class="lp-b" aria-hidden="true"><i></i><span>Breathe in</span></div>
+    <p>Four in, six out.</p>
+    <div class="lp-wr one"><div><small>IN BED BY</small><b>${esc(E.clock(t.bed))}</b></div></div></div>`,
+    '<button class="btn" data-a="windClose">Good night</button>',{col:true});
+  /* the words follow the circle: four seconds in, six out, ten breaths (the circle's animation runs ten times) */
+  let n=0;const sp=document.querySelector('.lp-b span');clearTimeout(A.windT);
+  const step=()=>{if(!U.sh||U.sh.type!=='wind'||!sp||!sp.isConnected)return;n++;if(n>=20){sp.textContent='Sleep well';return}sp.textContent=n%2?'Breathe out':'Breathe in';A.windT=setTimeout(step,n%2?6000:4000)};
+  A.windT=setTimeout(step,4000);
+};
+A.windClose=function(){clearTimeout(A.windT);F.play('pick');U.closeSheet()};
+
+/* ---------------- the reveal ---------------- */
+A.reveal=function(){
+  const r=E.reveal();if(!r)return U.render();
+  F.play(r.hit?'quest':'nav');U.sh={type:'reveal'};E.revealSeen();
+  U.openSheet('The prophecy',`<div class="lp-r"><div><small>FORETOLD</small><b>${r.w.toFixed(1)}</b></div><div><small>THE SCALE</small><b class="${r.hit?'hit':''}">${r.real.toFixed(1)}</b></div></div>
+    <p class="lp-line">${r.hit?'':'Off by '+Math.abs(r.off).toFixed(1)+'. The week\u2019s average decides. '}${r.right} of ${r.n} prophecies right so far.</p>`,'<button class="btn" data-a="close">Got it</button>',{col:true});
+};
+
+/* ---------------- the chest's story ---------------- */
+A.story=function(){
+  const pg=E.storyToday();if(!pg)return U.render();
+  F.play('nav');U.sh={type:'story'};E.storyRead();
+  U.openSheet('Page '+(pg.i+1),`<div class="lp-s"><small>${esc(pg.title.toUpperCase())}</small><p>${esc(pg.text)}</p><em>The next page is in tomorrow’s chest.</em></div>`,'<button class="btn" data-a="close">Close</button>',{col:true});
+};
+const chestBase=A.chest;
+A.chest=function(){if(E.day().chest&&E.storyToday())return A.story();return chestBase.apply(this,arguments)};
 })();
 
 </script>
