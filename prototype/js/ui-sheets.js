@@ -557,7 +557,7 @@ U.weighSheet=function(){
   const lastSleep=ks.map(k=>S.days[k]&&S.days[k].sleep).filter(x=>x!=null).pop();
   /* 0.18: what is already known of last night comes first: logged, Samsung's, the phone's guess; only then the last night logged (it wrote over a measured night before) */
   const g=E.sleepGuess?E.sleepGuess():null,known=d.sleep!=null?d.sleep:d.hSleep!=null?Math.round(d.hSleep*2)/2:g?Math.round(g.h*2)/2:null;
-  U.sh={type:'weigh',sleep:known!=null?known:(lastSleep!=null?lastSleep:7),touched:false,guess:!!(g&&d.sleep==null&&d.hSleep==null)};
+  U.sh={type:'weigh',sleep:known!=null?known:(lastSleep!=null?lastSleep:7),touched:false,guess:!!(g&&d.sleep==null&&d.hSleep==null),offer:ks.length?Math.round(wVal*10)/10:null,wMoved:false};
   renderWeigh();
 };
 const sleepNote=h=>h>=7?'Good. +15 XP':h>=6?'Okay. +8 XP':'Short night. Be kind to yourself today';
@@ -570,11 +570,11 @@ function renderWeigh(){
     <div class="stp"><span>Hours slept<small id="slpn">${sleepNote(sh.sleep)}</small></span><div class="c"><button class="sbtn" data-a="slp:-0.5" aria-label="Less sleep">−</button><i class="slpv" id="slpv">${sh.sleep.toFixed(1)}</i><button class="sbtn" data-a="slp:0.5" aria-label="More sleep">+</button></div></div>`,
     '<button class="btn" data-a="wSave">Save</button>');
 }
-A.useHWt=function(){const d=E.day();if(!d.hWeight)return;const i=$('#wIn');if(!i)return;i.value=d.hWeight.toFixed(1);wVal=d.hWeight;F.play('pick');F.vib(8)};
+A.useHWt=function(){const d=E.day();if(!d.hWeight)return;const i=$('#wIn');if(!i)return;i.value=d.hWeight.toFixed(1);wVal=d.hWeight;if(U.sh&&U.sh.type==='weigh')U.sh.wMoved=true;F.play('pick');F.vib(8)};
 A.slp=function(v){const sh=U.sh;sh.sleep=Math.max(0,Math.min(14,Math.round((sh.sleep+parseFloat(v))*2)/2));sh.touched=true;F.play('tick',sh.sleep*30);F.vib(5);$('#slpv').textContent=sh.sleep.toFixed(1);$('#slpn').textContent=sleepNote(sh.sleep)};
 A.wd=A.wu=function(v,b){
   const i=$('#wIn');let x=parseFloat(i.value)||wVal;
-  x=Math.round((x+(b.dataset.a==='wu'?.1:-.1))*10)/10;i.value=x.toFixed(1);F.play('weigh');F.vib(6);
+  x=Math.round((x+(b.dataset.a==='wu'?.1:-.1))*10)/10;i.value=x.toFixed(1);if(U.sh&&U.sh.type==='weigh')U.sh.wMoved=true;F.play('weigh');F.vib(6);
 };
 A.wSave=function(){
   const sh=U.sh;if(!sh||sh.type!=='weigh')return;
@@ -583,7 +583,8 @@ A.wSave=function(){
   const S0=E.S(),prevK=Object.keys(S0.weights).filter(k=>k<E.dkey()).sort(),last=prevK.length?S0.weights[prevK[prevK.length-1]]:S0.startW;
   const gap=prevK.length?Math.max(1,E.daysBetween(prevK[prevK.length-1],E.dkey())):1,limit=Math.min(10,3+Math.max(0,gap-3)*.3);
   if(Math.abs(x-last)>limit&&sh.confirmed!==x){sh.confirmed=x;F.play('shake');U.sys('That is '+Math.abs(x-last).toFixed(1)+' kg '+(x<last?'below':'above')+' your last reading ('+last.toFixed(1)+'). Tap Save again if it is right.','bad');return}
-  const r=E.logWeight(x);
+  /* the number the sheet offered, saved untouched, is marked as a copy: the chart keeps it, the forecasts leave it out (Predictions) */
+  const r=E.logWeight(x,!sh.wMoved&&Math.round(x*10)/10===sh.offer);
   /* the hours on screen are saved when touched, or when nothing is known of last night; an untouched guess is taken as the phone saw it (bed and wake too) */
   const sl=sh.touched||E.sleepOf(E.dkey()).h==null;
   if(sl){if(!(!sh.touched&&sh.guess&&E.answerGuess&&E.answerGuess(sh.sleep)))E.logSleep(sh.sleep)}

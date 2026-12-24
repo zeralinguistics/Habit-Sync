@@ -47,13 +47,14 @@ E.tdee=function(win){
   const first=addDays(end,-(win-1)),from=first<s.start?s.start:first;
   const ks=from>end?[]:keysBetween(from,end);
   const logged=ks.filter(k=>eat(k)!=null),n=logged.length;
-  const weighIns=Object.keys(s.weights).filter(k=>k>=from&&k<=end).length;
-  const w1=E.trendAt(end),prior=E.maint(w1);
+  /* a weigh-in saved untouched repeats the day before: the burn is read from the measured ones (Predictions) */
+  const fitW=E.trendFit||E.trendAt,weighIns=Object.keys(E.realWeights?E.realWeights():s.weights).filter(k=>k>=from&&k<=end).length;
+  const w1=fitW(end),prior=E.maint(w1);
   const out={from:from,to:end,days:ks.length,logged:n,unlogged:ks.length-n,coverage:ks.length?n/ks.length:0,weighIns:weighIns,prior:prior,trend:w1,
     eaten:null,implied:null,est:prior,spread:null,conf:'Learning',perDay:null,kgWeek:null,held:end!==yest,ready:false,suspect:false,floor:null};
   if(ks.length<10||n<6||weighIns<4)return out;
   const eaten=logged.reduce((a,k)=>a+eat(k),0)/n;
-  const w0=E.trendAt(addDays(from,-1)),span=ks.length,perDay=(w1-w0)/span;
+  const w0=fitW(addDays(from,-1)),span=ks.length,perDay=(w1-w0)/span;
   const implied=eaten-perDay*KCAL_KG;
   const k=Math.min(.85,n/(n+21)),est=k*implied+(1-k)*prior;
   let spread=Math.max(100,900/Math.sqrt(n));
@@ -86,8 +87,8 @@ E.weeklyEnergy=function(weeks){
     if(e<s.start)break;
     const lo=b<s.start?s.start:b,ks=keysBetween(lo,e),logged=ks.filter(k=>isLogged(s.days[k]));
     const ate=logged.length?logged.reduce((a,k)=>a+E.totals(s.days[k]).k,0)/logged.length:null;
-    const wIn=Object.keys(s.weights).filter(k=>k>=lo&&k<=e).length;
-    const dw=E.trendAt(e)-E.trendAt(addDays(lo,-1));
+    const fitW=E.trendFit||E.trendAt,wIn=Object.keys(E.realWeights?E.realWeights():s.weights).filter(k=>k>=lo&&k<=e).length;
+    const dw=fitW(e)-fitW(addDays(lo,-1));
     const implied=ate!=null&&logged.length>=4&&wIn>=2?ate-dw/ks.length*KCAL_KG:null;
     out.push({from:lo,to:e,days:ks.length,logged:logged.length,ate:ate!=null?Math.round(ate):null,dw:Math.round(dw*100)/100,implied:implied!=null?Math.round(implied):null,weighIns:wIn});
   }
@@ -113,10 +114,10 @@ E.plateauAnswers=function(){const a=E.insightAnswers(),q=a.q||{},lim=addDays(dke
 E.plateau=function(){
   const s=S(),end=addDays(dkey(),-1),T=E.T();
   const from=addDays(end,-13);
-  const weighIns=Object.keys(s.weights).filter(k=>k>=from&&k<=end).length;
+  const fitW=E.trendFit||E.trendAt,weighIns=Object.keys(E.realWeights?E.realWeights():s.weights).filter(k=>k>=from&&k<=end).length;
   const res={flat:false,camp:!!T.camp,dw:null,weighIns:weighIns,lines:[],asked:E.plateauAnswers()};
   if(from<s.start||weighIns<6)return res;
-  const dw=E.trendAt(end)-E.trendAt(addDays(from,-1));
+  const dw=fitW(end)-fitW(addDays(from,-1));
   res.dw=Math.round(dw*100)/100;
   res.flat=dw>-.2&&!T.camp;
   if(!res.flat)return res;

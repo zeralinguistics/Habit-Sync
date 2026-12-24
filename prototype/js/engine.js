@@ -39,7 +39,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
-  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[]},wmove:'full',guess:null,proph:{n:0,hit:0,pn:0,e:0,pe:0,errs:[],last:null},story:{p:0,day:'',read:''},capPlan:{},autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0}});
+  lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[],k:[],a:[],s:[],r:[],b:[]},wmove:'full',guess:null,proph:{n:0,hit:0,pn:0,e:0,pe:0,errs:[],last:null},story:{p:0,day:'',read:''},capPlan:{},autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0},
+  wcopy:{}   /* Predictions: the dates whose weigh-in was saved without changing the number offered */
+});
 /* bring any saved state up to the current schema without losing anything */
 const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null,fd:null});
 const kindOf=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -103,6 +105,7 @@ function migrate(p){
   {const D=/^\d{4}-\d\d-\d\d$/,N=x=>typeof x==='number'&&isFinite(x),o=st.nud,q={};if(o.plan&&typeof o.plan==='object'&&!Array.isArray(o.plan))Object.keys(o.plan).forEach(k=>{const x=o.plan[k];if(!D.test(k)||!x||typeof x!=='object')return;const y={};Object.keys(x).forEach(s=>{if(/^[a-z]+$/.test(s)&&Array.isArray(x[s])&&x[s].length===3&&x[s].every(N))y[s]=x[s]});if(Object.keys(y).length)q[k]=y});
    st.nud={plan:q,log:(Array.isArray(o.log)?o.log:[]).filter(x=>Array.isArray(x)&&x.length===5&&D.test(x[0])&&/^[a-z]+$/.test(x[1])&&x.slice(2).every(N)).slice(-300)};
    const f=st.fc,L=a=>(Array.isArray(a)?a:[]).filter(x=>Array.isArray(x)&&x.length===3&&D.test(x[0])&&N(x[1])&&N(x[2])).slice(-90);st.fc={p:L(f.p),w:L(f.w)};
+   {const L2=(a,n)=>(Array.isArray(a)?a:[]).filter(x=>Array.isArray(x)&&x.length===n&&D.test(x[0])&&x.slice(1).every(N)).slice(-90);st.fc.k=L2(f.k,3);st.fc.a=L2(f.a,3);st.fc.s=L2(f.s,3);st.fc.r=L2(f.r,6);st.fc.b=L2(f.b,5)}   /* Predictions: every forecast is checked (food, water, strain, recovery, the strain range) */
    if(['full','light','still'].indexOf(st.wmove)<0)st.wmove='full';
    Object.keys(st.days).forEach(k=>{const x=st.days[k].fd;if(x==null)return;if(typeof x!=='object'||Array.isArray(x)){st.days[k].fd=null;return}Object.keys(x).forEach(m=>{if(['breakfast','lunch','dinner'].indexOf(m)<0||['ate','skip'].indexOf(x[m])<0)delete x[m]})})}
   /* 0.18: last night's sleep guessed from the phone, the evening prophecy and how often it came true, the chest's story */
@@ -163,6 +166,7 @@ function migrate(p){
   if(!(st.cfg.goalW>=30&&st.cfg.goalW<=250))st.cfg.goalW=CFG0.goalW;
   if(st.startW!=null){const w=+st.startW;st.startW=w>20&&w<400?w:(d.startW!=null?d.startW:84)}
   Object.keys(st.weights).forEach(k=>{const w=+st.weights[k];if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!(w>=20&&w<=400))delete st.weights[k];else st.weights[k]=w});
+  {const c=st.wcopy;st.wcopy={};if(c&&typeof c==='object'&&!Array.isArray(c))Object.keys(c).forEach(k=>{if(c[k]&&st.weights[k]!=null)st.wcopy[k]=1})}   /* Predictions: copied weigh-ins, only for weights that exist */
   st.meals=st.meals.filter(m=>m&&typeof m==='object'&&typeof m.name==='string'&&Array.isArray(m.items));
   st.meals.forEach(m=>{m.items=m.items.filter(it=>it&&typeof it.name==='string');m.items.forEach(it=>{const g=+it.g;it.g=g>0?g:0})});
   /* what the forecasts lean on (0.12): the owner's hours, the wake time and the minute each habit happened. Nonsense is dropped, never guessed */
@@ -410,8 +414,10 @@ E.progress=function(){
   const weeks=left/.5,eta=new Date();eta.setDate(eta.getDate()+Math.round(weeks*7));
   return{pct:pct,left:left,weeks:weeks,eta:eta,day:Math.max(1,E.daysBetween(S.start,dkey())+1)};
 };
-E.logWeight=function(x){
+E.logWeight=function(x,copied){
   const d=E.day(),first=!d.weighed;
+  /* Predictions: the number offered, saved untouched, is marked as a copy; a real change of that day's number clears the mark */
+  {const k=dkey(),old=S.weights[k],v=Math.round(x*10)/10;if(!S.wcopy||typeof S.wcopy!=='object')S.wcopy={};if(copied===true&&old==null)S.wcopy[k]=1;else if(old==null||old!==v)delete S.wcopy[k]}
   S.weights[dkey()]=Math.round(x*10)/10;d.weighed=true;
   if(first){E.addAura(15);E.stat('SNS',1)}
   const tr=E.trend(),all=[];

@@ -36,9 +36,9 @@ W.stepRule=function(days){
 W.ahead=function(){
   if(!E.whoop||!E.tonight)return{next:[]};
   const w=E.whoop(),e=E.endOfDay(),n=[],L=z=>z==='green'?'g':z==='yellow'?'y':z==='red'?'r':'n',g=E.gateAhead();
-  if(w.recovery.v!=null){const t=E.tomorrow();n.push({k:'Tomorrow',v:t.plan.v+'%',light:L(t.plan.zone)})}
+  if(w.recovery.v!=null){const t=E.tomorrow();if(t.plan.v!=null)n.push({k:'Tomorrow',v:t.plan.v+'%',light:L(t.plan.zone)})}
   n.push({k:'Asleep by',v:E.clock(E.tonight().bed)});
-  if(e.sureP)n.push({k:'Protein ends',v:e.protein+' g',light:e.short<=5?'g':'y'});
+  if(e.sureP&&!(e.sure&&e.sure.protein===false))n.push({k:'Protein ends',v:e.protein+' g',light:e.short<=5?'g':'y'});
   else if(g&&g.next)n.push({k:g.next.kg+' kg gate',v:g.next.say});
   return{rec:w.recovery.v,light:L(w.recovery.zone),strain:w.strain.v,sleep:w.sleep.h,sleepT:E.SLEEP_NEED,next:n};
 };

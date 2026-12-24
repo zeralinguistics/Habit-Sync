@@ -100,26 +100,54 @@ E.todayLine=function(o){
 };
 
 /* ======================== the app checks itself ======================== */
-/* Once a day the protein call and the weight in seven days are written down beside the plainest guess (you do what you usually do; the scale stays where it is). */
+/* Once a day each forecast a screen shows is written down beside the plainest guess, and judged once its day is over:
+   protein (you do what you usually do), the weight in seven days (the scale stays where it is), how much food, water and strain the day ends with
+   (the target; what you usually drink; what you usually move), tomorrow's recovery for the hours slept (the same as today) and the strain range from
+   your own month (the fixed range). From 14 judged calls on, a forecast that misses more than its plain guess is not shown (Predictions: every forecast). */
+const LIST={protein:'p',weight:'w',kcal:'k',water:'a',strain:'s',rec:'r',band:'b'};
+E.FORECASTS=Object.keys(LIST);
+const fcOf=id=>{const f=S().fc,l=LIST[id];if(!Array.isArray(f[l]))f[l]=[];return f[l]};
+const fcPut=(id,row)=>{S().fc[LIST[id]]=fcOf(id).concat([row]).slice(-90)};
+const fcHas=(id,k)=>fcOf(id).some(x=>x[0]===k);
+const med=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)/2;return(s[Math.floor(i)]+s[Math.ceil(i)])/2};
+const r2=x=>Math.round(x*100)/100;
 E.noteForecasts=function(){
-  const s=S(),k=dkey(),m=E.nowMin(),f=s.fc;let ch=false;
-  if(m>=840&&m<1080&&!f.p.some(x=>x[0]===k)){
-    const e=E.endOfDay();if(e.sureP&&!E.day().pAward){let n=0,y=0;for(let i=1;i<=28;i++){const d=day(addDays(k,-i));if(d&&E.isLogged(d)){n++;if(E.totals(d).p>=e.proteinT)y++}}
-      if(n>=8){f.p=f.p.concat([[k,e.short<10?1:0,y/n>=.5?1:0]]).slice(-90);ch=true}}
+  const s=S(),k=dkey(),m=E.nowMin(),d=E.day();let ch=false;
+  if(m>=840&&m<1080){
+    const e=E.endOfDay(),past=[];for(let i=1;i<=28;i++){const q=addDays(k,-i);if(q<s.start)break;past.push(q)}
+    if(!fcHas('protein',k)&&e.sureP&&!d.pAward){let n=0,y=0;past.forEach(q=>{const x=day(q);if(x&&E.isLogged(x)){n++;if(E.totals(x).p>=e.proteinT)y++}});
+      if(n>=8){fcPut('protein',[k,e.short<10?1:0,y/n>=.5?1:0]);ch=true}}
+    if(!fcHas('kcal',k)&&e.ready){fcPut('kcal',[k,e.kcal,E.T().kcal]);ch=true}
+    if(!fcHas('water',k)){const u=med(past.slice(0,21).map(day).filter(x=>x&&x.water>0).map(x=>x.water));if(u!=null){fcPut('water',[k,e.water,Math.max(d.water||0,u)]);ch=true}}
+    if(!fcHas('strain',k)){const u=med(past.map(q=>E.METRICS.strain.f(q)).filter(x=>x!=null)),now=E.METRICS.strain.f(k)||0;if(u!=null){fcPut('strain',[k,r2(e.strain),r2(Math.max(now,u))]);ch=true}}
+    if(!fcHas('band',k)&&E.strainBase()!=null){const z=E.recoveryOf(k).zone,rest=E.planFor()==='Rest'&&!d.sess;if(z){const o=E.strainBandOwn(z,rest),f=E.strainBandFixed(z,rest);fcPut('band',[k,o[0],o[1],f[0],f[1]]);ch=true}}
   }
-  if(!f.w.some(x=>x[0]===k)){const a=E.weightAhead();if(a){f.w=f.w.concat([[k,Math.round(a.at(7)*100)/100,Math.round(a.level*100)/100]]).slice(-90);ch=true}}
+  /* tomorrow's recovery for six to nine hours, against "tomorrow is like today"; judged by the hours really slept */
+  const tk=addDays(k,1),rv=E.recoveryOf(k).v;
+  if(m>=1200&&rv!=null&&!fcHas('rec',tk)){fcPut('rec',[tk].concat([6,7,8,9].map(h=>E.tomorrowIf(h).v),[rv]));ch=true}
+  if(!fcHas('weight',k)){const a=E.weightAhead();if(a){fcPut('weight',[k,r2(a.at(7)),r2(a.level)]);ch=true}}
   if(ch)E.persist();
 };
-/* how the forecasts have done: {n, own: its misses, plain: the misses of the plain guess}, on the last six weeks that can be judged */
+/* the miss of the forecast and of the plain guess for one written-down call, or null while it cannot be judged */
+const JUDGE={
+  protein:x=>{const d=day(x[0]);if(x[0]>=dkey()||!d||!E.isLogged(d))return null;const y=E.totals(d).p>=E.T().protein-1?1:0;return[x[1]!==y?1:0,x[2]!==y?1:0]},
+  weight:x=>{const k=addDays(x[0],7);if(k>dkey()||S().weights[k]==null||E.isCopied(k))return null;const y=E.trendFit(k);return[Math.abs(x[1]-y),Math.abs(x[2]-y)]},
+  kcal:x=>{const d=day(x[0]);if(x[0]>=dkey()||!d||!E.isLogged(d))return null;const y=E.totals(d).k;return[Math.abs(x[1]-y),Math.abs(x[2]-y)]},
+  water:x=>{const d=day(x[0]);if(x[0]>=dkey()||!d||!(d.water>0))return null;return[Math.abs(x[1]-d.water),Math.abs(x[2]-d.water)]},
+  strain:x=>{if(x[0]>=dkey())return null;const y=E.METRICS.strain.f(x[0]);if(y==null)return null;return[Math.abs(x[1]-y),Math.abs(x[2]-y)]},
+  rec:x=>{if(x[0]>dkey())return null;const y=E.recoveryOf(x[0]).v,h=E.sleepOf(x[0]).h;if(y==null||h==null)return null;
+    const t=Math.max(6,Math.min(9,h))-6,i=Math.min(2,Math.floor(t)),own=x[1+i]+(x[2+i]-x[1+i])*(t-i);return[Math.abs(own-y),Math.abs(x[5]-y)]},
+  band:x=>{if(x[0]>=dkey())return null;const y=E.METRICS.strain.f(x[0]);if(y==null)return null;const out=(lo,hi)=>y<lo?lo-y:y>hi?y-hi:0;return[out(x[1],x[2]),out(x[3],x[4])]}
+};
+/* how a forecast has done: {n, own: its misses, plain: the misses of the plain guess}, on the last six weeks that can be judged */
 E.selfCheck=function(id){
-  const s=S(),from=addDays(dkey(),-45),o={n:0,own:0,plain:0};
-  if(id==='protein')s.fc.p.forEach(x=>{const d=day(x[0]);if(x[0]<from||x[0]>=dkey()||!d||!E.isLogged(d))return;const y=E.totals(d).p>=E.T().protein-1?1:0;o.n++;if(x[1]!==y)o.own++;if(x[2]!==y)o.plain++});
-  if(id==='weight')s.fc.w.forEach(x=>{const k=addDays(x[0],7);if(x[0]<from||k>dkey()||!s.weights[k])return;const y=E.trendAt(k);o.n++;o.own+=Math.abs(x[1]-y);o.plain+=Math.abs(x[2]-y)});
+  const from=addDays(dkey(),-45),o={n:0,own:0,plain:0},J=JUDGE[id];if(!J)return o;
+  fcOf(id).forEach(x=>{if(x[0]<from)return;const r=J(x);if(!r)return;o.n++;o.own+=r[0];o.plain+=r[1]});
   return o;
 };
 let tS=null,tK='',tV={};
 E.trusts=function(id){
-  const k=dkey()+'|'+S().fc.p.length+'|'+S().fc.w.length;if(tS!==S()||tK!==k){tS=S();tK=k;tV={}}
+  const f=S().fc,k=dkey()+'|'+E.rev+'|'+E.FORECASTS.map(i=>(f[LIST[i]]||[]).length).join(',');if(tS!==S()||tK!==k){tS=S();tK=k;tV={}}
   if(!(id in tV)){const c=E.selfCheck(id);tV[id]=c.n<14||c.own<=c.plain}
   return tV[id];
 };

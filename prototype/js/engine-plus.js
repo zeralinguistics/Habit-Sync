@@ -357,6 +357,11 @@ E.plan=function(){
   return{gates:gates,realms:realms,weeks:wk,camps:camps,finish:addDays(s.start,Math.round(wk*7)),startW:s.startW,goalW:c.goalW};
 };
 E.trendAt=function(k){const s=S();let t=s.startW;Object.keys(s.weights).sort().forEach(d=>{if(d<=k)t=t+.25*(s.weights[d]-t)});return Math.round(t*100)/100};
+/* Predictions: a weigh-in saved without changing the number the sheet offered is a copy (S.wcopy). It stays on the chart and counts for the gates,
+   but the fits and forecasts (weight ahead, the real burn, the prophecy, the self-check) leave it out: it repeats yesterday, it measures nothing */
+E.isCopied=k=>!!(S().wcopy&&S().wcopy[k]);
+E.realWeights=function(){const s=S(),c=s.wcopy||{},o={};for(const k in s.weights)if(!c[k])o[k]=s.weights[k];return o};
+E.trendFit=function(k){const s=S(),w=E.realWeights();let t=s.startW;Object.keys(w).sort().forEach(d=>{if(d<=k)t=t+.25*(w[d]-t)});return Math.round(t*100)/100};
 /* where the plan says your trend should be today, and how far ahead or behind you are (positive = ahead of plan) */
 E.expected=function(){
   const s=S(),p=E.plan(),w=Math.max(0,E.daysBetween(s.start,dkey()))/7;

@@ -14,12 +14,13 @@ function heading(o){
   return `<div class="ah-r"><span>${o.t}</span><div class="ah-b" style="--c:${o.c}"><u class="f" style="width:${b}%"></u><u style="width:${a}%"></u>${o.band?`<s class="bd" style="left:${pct(o.band[0],mx)}%;width:${pct(o.band[1]-o.band[0],mx)}%"></s>`:`<s style="left:${pct(o.target,mx)}%"></s>`}</div><b>${o.end>o.now?'→ ':''}${o.v}</b></div>`;
 }
 function todayBox(){
-  const e=E.endOfDay(),d=E.day(),t=E.totals(d),W=E.whoop(),rows=[];
-  if(e.ready)rows.push(heading({t:'Food',now:t.k,end:e.kcal,target:e.kcalT,c:'#ffb86b',v:fmt(e.kcal)+' kcal'}));
-  if(e.sureP)rows.push(heading({t:'Protein',now:t.p,end:e.protein,target:e.proteinT,c:'#ff8fb1',v:e.protein+' g'}));
-  rows.push(heading({t:'Water',now:d.water||0,end:e.water,target:e.waterT,c:'#4fb4ff',v:(e.water/1000).toFixed(1)+' L'}));
-  rows.push(heading({t:'Strain',now:W.strain.v,end:Math.max(e.strain,W.strain.v),target:0,max:21,band:W.recovery.v==null?[0,0]:W.band,c:'#35e0ff',v:Math.max(e.strain,W.strain.v).toFixed(1)}));
-  const fix=e.sureP&&e.fix&&!d.pAward?e.fix.replace(/ at \w+\.$/,'.'):e.water<e.waterT*.9?Math.ceil((e.waterT-e.water)/250)+' extra glasses close the water.':'';
+  /* a forecast the self-check no longer trusts shows what is logged so far, without the arrow (Predictions) */
+  const e=E.endOfDay(),d=E.day(),t=E.totals(d),W=E.whoop(),rows=[],ok=e.sure||{},kc=ok.kcal===false?Math.round(t.k):e.kcal,wa=ok.water===false?(d.water||0):e.water,st=ok.strain===false?(W.strain.v||0):Math.max(e.strain,W.strain.v||0),sp=e.sureP&&ok.protein!==false;
+  if(e.ready)rows.push(heading({t:'Food',now:t.k,end:kc,target:e.kcalT,c:'#ffb86b',v:fmt(kc)+' kcal'}));
+  if(sp)rows.push(heading({t:'Protein',now:t.p,end:e.protein,target:e.proteinT,c:'#ff8fb1',v:e.protein+' g'}));
+  rows.push(heading({t:'Water',now:d.water||0,end:wa,target:e.waterT,c:'#4fb4ff',v:(wa/1000).toFixed(1)+' L'}));
+  rows.push(heading({t:'Strain',now:W.strain.v,end:st,target:0,max:21,band:W.recovery.v==null?[0,0]:W.band,c:'#35e0ff',v:st.toFixed(1)}));
+  const fix=sp&&e.fix&&!d.pAward?e.fix.replace(/ at \w+\.$/,'.'):ok.water!==false&&e.water<e.waterT*.9?Math.ceil((e.waterT-e.water)/250)+' extra glasses close the water.':'';
   return `<div class="ah-h"><b>Today ends</b>${fix?`<span>${esc(fix)}</span>`:''}</div>${rows.join('')}`;
 }
 function nightBox(){
@@ -30,7 +31,7 @@ function nightBox(){
 function tomorrowBox(){
   const x=E.tomorrow(),rest=x.sess==='Rest';
   return `<div class="ah-h"><b>${x.dow}</b><span>${rest?'Rest day':x.sess+' day'} · strain ${x.band[0]} to ${x.band[1]}</span></div>
-    <div class="ah-t" role="img" aria-label="Recovery tomorrow by hours of sleep: ${x.what.map(w=>w.h+' hours '+w.v+' percent').join(', ')}">${x.what.map(w=>`<div><b>${w.v}<i>%</i></b><span><u style="height:${w.v}%;background:${ZONE[w.zone]}"></u></span><small>${w.h} h</small></div>`).join('')}</div>`;
+    ${x.what.length?`<div class="ah-t" role="img" aria-label="Recovery tomorrow by hours of sleep: ${x.what.map(w=>w.h+' hours '+w.v+' percent').join(', ')}">${x.what.map(w=>`<div><b>${w.v}<i>%</i></b><span><u style="height:${w.v}%;background:${ZONE[w.zone]}"></u></span><small>${w.h} h</small></div>`).join('')}</div>`:''}`;
 }
 function scaleBox(){
   const g=E.gateAhead();if(!g)return '';
