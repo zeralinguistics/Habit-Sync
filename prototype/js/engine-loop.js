@@ -179,9 +179,12 @@ E.prophBand=function(){const a=S().proph.errs.slice().sort((x,y)=>x-y);if(a.leng
 E.revealSeen=function(){const l=S().proph.last;if(l&&l.k===dkey()){l.told=true;E.persist()}};
 
 /* ======================== the chest's story ======================== */
-/* one page a day, the next one each time a chest is opened. After the last page the story starts again from the top. */
+/* one page a day, the next one each time a chest is opened. */
 /* after the last page the book is finished: no page is told twice (Sable) */
-E.storyPage=function(i){const st=HS.STORY||[];if(!st.length||i<0||i>=st.length)return null;return Object.assign({i:i,of:st.length},st[i])};
+/* daily loop: every page carries its chapter (number and title, HS.STORY_CHAPTERS) and whether it opens the chapter */
+E.storyChapter=function(n){const c=HS.STORY_CHAPTERS||[];return n>=1&&n<=c.length?{n:n,title:c[n-1]}:null};
+E.storyPage=function(i){const st=HS.STORY||[];if(!st.length||i<0||i>=st.length)return null;const pg=st[i],ch=E.storyChapter(pg.ch)||{n:pg.ch,title:pg.title};
+  return Object.assign({i:i,of:st.length},pg,{chapter:ch,first:!i||st[i-1].ch!==pg.ch})};
 E.storyTurn=function(){
   const s=S(),y=s.story,k=dkey();
   if(y.day===k)return E.storyPage(y.p-1);
@@ -191,6 +194,45 @@ E.storyTurn=function(){
 E.on&&E.on('chest',()=>{try{E.storyTurn()}catch(e){}});
 E.storyToday=function(){const y=S().story;return y.day===dkey()?E.storyPage(y.p-1):null};
 E.storyRead=function(){const y=S().story;if(y.day===dkey()&&y.read!==y.day){y.read=y.day;E.persist()}};
+/* daily loop: once today's page is read, one line for the next one; it names the next chapter when the chapter changes. Nothing after the last page. */
+E.storyTease=function(){
+  const pg=E.storyToday();if(!pg||S().story.read!==dkey())return null;
+  const nx=E.storyPage(pg.i+1);if(!nx)return null;
+  return 'Page '+(nx.i+1)+' is in tomorrow\u2019s chest.'+(nx.first?' Chapter '+nx.chapter.n+' begins: '+nx.chapter.title+'.':'');
+};
+
+/* ======================== the chest grows (daily loop) ======================== */
+/* a chest opened as rare (three or four pillars) is offered once more that day when the day reaches five: it grows to epic and pays the gap between the
+   two tiers at one roll (epic 60 + 61r against rare 30 + 41r, so 30 to 50 XP). Once a day, only today, never for an epic chest; the chest keeps its tier. */
+E.chestTopUp=function(){
+  const d=E.day(),c=d.chest;if(!c||typeof c!=='object'||c.tier!=='rare'||c.up)return null;
+  const sc=E.chestScore()+(d.bonusAll?1:0);if(sc<5)return null;
+  return{from:'rare',to:'epic',score:sc};
+};
+E.claimTopUp=function(){
+  const t=E.chestTopUp();if(!t)return null;
+  const c=E.day().chest,pay=30+Math.floor(E.rng()*21);
+  c.was=c.tier;c.tier='epic';c.up=pay;c.aura=(+c.aura||0)+pay;
+  E.addAura(pay);E.persist();E.emit('chestUp',{pay:pay,tier:'epic'});
+  return{pay:pay,chest:c};
+};
+
+/* ======================== long-streak titles (daily loop) ======================== */
+/* names earned along the daily streak, kept for good in S.stitles ([{n, k, told}]): a streak that ends takes none of them back. */
+E.STREAK_TITLES=[[7,'Lamplighter'],[14,'Keeper of the Lamp'],[30,'Tower Warden'],[60,'Raven\u2019s Friend'],[100,'Hundred Lamp Hunter'],[200,'Ember Gate Walker'],[365,'Bell of the Summit']];
+E.streakTitleOf=function(n){const t=E.STREAK_TITLES.find(x=>x[0]===n);return t?t[1]:null};
+E.checkTitles=function(){
+  const s=S();if(!Array.isArray(s.stitles))s.stitles=[];
+  const n=E.sparkInfo?E.sparkInfo().n:0,have=new Set(s.stitles.map(x=>x.n)),got=[];
+  E.STREAK_TITLES.forEach(([m,t])=>{if(n>=m&&!have.has(m)){const x={n:m,k:dkey(),told:false};s.stitles.push(x);got.push({n:m,t:t})}});
+  if(got.length){s.stitles.sort((a,b)=>a.n-b.n);E.persist();E.emit('stitle',got)}
+  return got;
+};
+/* the titles earned so far, oldest first, and the newest one not yet celebrated */
+E.titles=function(){return(S().stitles||[]).map(x=>({n:x.n,t:E.streakTitleOf(x.n),k:x.k})).filter(x=>x.t)};
+E.titleNew=function(){const a=(S().stitles||[]).filter(x=>!x.told);return a.length?{n:a[a.length-1].n,t:E.streakTitleOf(a[a.length-1].n),all:a.map(x=>x.n)}:null};
+E.titleTold=function(){let ch=false;(S().stitles||[]).forEach(x=>{if(!x.told){x.told=true;ch=true}});if(ch)E.persist()};
+E.on&&['spark','streak'].forEach(ev=>E.on(ev,()=>{try{E.checkTitles()}catch(e){}}));
 
 /* ======================== the sentence on Today ======================== */
 /* the night is guessed and offered before anything else of the morning; the reveal follows the weigh-in; the evening's bedtime line opens the wind-down */
@@ -203,8 +245,9 @@ E.todayLine=function(o){
   const r=E.reveal();
   /* only a hit opens the morning; a miss is counted quietly, so the scale never starts the day as an opponent (Sable, Adeyemi) */
   if(r&&!r.told&&r.hit&&E.prophecyTrusted())return{id:'reveal',t:'Called it: the prophecy said '+r.w.toFixed(1)+', the scale says '+r.real.toFixed(1)+'.',tone:'good',go:'reveal'};
+  if(E.chestTopUp())return{id:'topup',t:'Five pillars lit. Your chest grows to epic.',tone:'good',go:'chestUp'};   /* daily loop */
   const pg=E.storyToday();
-  if(pg&&S().story.read!==dkey()&&a.id!=='bed')return{id:'story',t:'Page '+(pg.i+1)+' of the story is in: '+pg.title+'.',tone:'good',go:'story'};
+  if(pg&&S().story.read!==dkey()&&a.id!=='bed')return{id:'story',t:pg.first?'Chapter '+pg.chapter.n+' begins: '+pg.chapter.title+'.':'Page '+(pg.i+1)+' of the story is in: '+pg.chapter.title+'.',tone:'good',go:'story'};
   if(a.id==='bed'){E.prophesy();return Object.assign({},a,{go:'windDown'})}
   return a;
 };

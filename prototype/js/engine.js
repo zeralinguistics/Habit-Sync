@@ -39,6 +39,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,AGI:0,SNS:0},startW:84,start:dkey(),weights:{},gates:[],gateDates:{},cycle:{a:dkey(),i:0},cycles:[{a:dkey(),i:0}],rot:{i:0,from:dkey()},shield:{n:1,used:{},checked:{}},passUsed:{},days:{},custom:{},supps:null,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
+  stitles:[],   /* daily loop: the long-streak titles earned, [{n, k, told}], kept for good */
   lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[],k:[],a:[],s:[],r:[],b:[]},wmove:'full',guess:null,proph:{n:0,hit:0,pn:0,e:0,pe:0,errs:[],last:null},story:{p:0,day:'',read:''},capPlan:{},autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0},
   wcopy:{},   /* Predictions: the dates whose weigh-in was saved without changing the number offered */
   latency:{s:[],dn:{}},   /* sleep: how long falling asleep takes ([day, minutes] samples) and each night's phone-down and wake minutes */
@@ -122,6 +123,10 @@ function migrate(p){
    st.latency={s:(Array.isArray(l.s)?l.s:[]).filter(x=>Array.isArray(x)&&x.length===2&&D.test(x[0])&&N(x[1])&&x[1]>=0&&x[1]<=120).map(x=>[x[0],x[1]]).slice(-14),dn:o}}
   /* Reminders: the half hours the app was opened in (S.opens). Only dates, only whole half hours 0 to 47, each once, the last 28 days */
   {const o=st.opens,q={};if(o&&typeof o==='object'&&!Array.isArray(o))Object.keys(o).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-28).forEach(k=>{const a=Array.isArray(o[k])?o[k].filter(h=>typeof h==='number'&&Number.isInteger(h)&&h>=0&&h<48):[];const u=Array.from(new Set(a)).sort((x,y)=>x-y);if(u.length)q[k]=u});st.opens=q}
+  /* daily loop: long-streak titles are earned for good; keep the known thresholds once each, with a date, and nothing else */
+  {const D=/^\d{4}-\d\d-\d\d$/,ok=[7,14,30,60,100,200,365],seen=new Set(),a=p&&Array.isArray(p.stitles)?p.stitles:[];st.stitles=[];
+   a.forEach(x=>{if(x&&typeof x==='object'&&ok.indexOf(x.n)>=0&&!seen.has(x.n)){seen.add(x.n);st.stitles.push({n:x.n,k:typeof x.k==='string'&&D.test(x.k)?x.k:'',told:x.told!==false})}});
+   st.stitles.sort((x,y)=>x.n-y.n)}
   st.autoSave=Object.assign({},d.autoSave,st.autoSave&&typeof st.autoSave==='object'&&!Array.isArray(st.autoSave)?st.autoSave:{});   /* the daily copy on the phone (0.15) */
   {const a=st.autoSave;a.on=a.on!==false;a.at=a.at>0&&isFinite(a.at)?Math.min(+a.at,Date.now()):0;a.files=Array.isArray(a.files)?a.files.filter(x=>typeof x==='string'&&/^habit-sync-[\w-]+\.json$/.test(x)).slice(-7):[]}
   ['used','checked'].forEach(k=>{if(!st.shield[k]||typeof st.shield[k]!=='object')st.shield[k]={}});

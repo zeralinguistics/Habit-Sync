@@ -86,11 +86,38 @@ A.reveal=function(){
 };
 
 /* ---------------- the chest's story ---------------- */
+/* daily loop: the header is the chapter, the first page of a chapter says so, and once read one line tells of the next page */
 A.story=function(){
   const pg=E.storyToday();if(!pg)return U.render();
   F.play('nav');U.sh={type:'story'};E.storyRead();
-  U.openSheet('Page '+(pg.i+1),`<div class="lp-s"><small>${esc(pg.title.toUpperCase())}</small><p>${esc(pg.text)}</p><em>The next page is in tomorrow’s chest.</em></div>`,'<button class="btn" data-a="close">Close</button>',{col:true});
+  const tease=E.storyTease();
+  U.openSheet(pg.chapter.title,`<div class="lp-s"><small>${pg.first?'CHAPTER '+pg.chapter.n+' BEGINS \u00B7 ':'CHAPTER '+pg.chapter.n+' \u00B7 '}PAGE ${pg.i+1}</small><p>${esc(pg.text)}</p>${tease?`<em>${esc(tease)}</em>`:''}</div>`,'<button class="btn" data-a="close">Close</button>',{col:true});
 };
 const chestBase=A.chest;
-A.chest=function(){if(E.day().chest&&E.storyToday())return A.story();return chestBase.apply(this,arguments)};
+A.chest=function(){if(E.chestTopUp())return A.chestUp();if(E.day().chest&&E.storyToday())return A.story();return chestBase.apply(this,arguments)};
+
+/* ---------------- the chest grows to epic (daily loop) ---------------- */
+/* offered through Today's sentence (and the chest itself) once a rare chest's day reaches five pillars; paid once */
+A.chestUp=function(){
+  const r=E.claimTopUp();if(!r)return U.render();
+  F.play('chest');F.vib([30,30,60]);F.confetti&&F.confetti(120);
+  if(U.tab==='home'&&!U.sh)U.render();
+  U.cele({kind:'chest tier-epic',ms:3200,html:'<div class="rays" aria-hidden="true"></div><div class="kicker">EPIC CHEST</div><div class="big">+'+r.pay+'</div><p>XP. Five pillars turned it epic.</p>'});
+};
+
+/* ---------------- long-streak titles (daily loop) ---------------- */
+/* earned once, shown once; the streak sheet lists them afterwards */
+function tellTitle(){
+  const t=E.titleNew();if(!t)return;E.titleTold();
+  const more=t.all.length-1;
+  U.cele({kind:'item',ms:4200,fx:()=>{try{F.confetti(90)}catch(e){}},html:'<div class="rays" aria-hidden="true"></div><div class="kicker">'+t.n+'-DAY STREAK TITLE</div><div class="ttl">\u00AB '+esc(t.t)+' \u00BB</div><p>Yours for good.'+(more>0?' '+more+' more title'+(more===1?'':'s')+' with it.':'')+'</p>'});
+}
+E.on('stitle',()=>setTimeout(tellTitle,400));
+/* titles a streak already held when the app opens are given quietly (they show in the streak sheet): no card or line covers the screen on opening */
+try{E.checkTitles();E.titleTold()}catch(e){}
+U.titlesHtml=function(n){
+  const a=E.titles(),nx=E.STREAK_TITLES.find(x=>x[0]>(n||0)&&!a.some(y=>y.n===x[0]));
+  if(!a.length&&!nx)return'';
+  return '<div class="sec">Titles</div><div class="hint">'+(a.length?esc(a.map(x=>x.t).join(', '))+'. ':'')+(nx?'Next: '+esc(nx[1])+' at '+nx[0]+' days.':'Every title is yours.')+'</div>';
+};
 })();

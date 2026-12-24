@@ -50,6 +50,7 @@ function renderStreak(){
      <div class="legend lg2"><span><b class="lgl"></b>Lit</span><span><b class="lgs"></b>Free day</span><span><b class="lgh"></b>Protected</span><span><b class="lgm"></b>Missed</span></div>
      <div class="sec">Free days</div>
      <div class="shieldrow"><span class="shi">${IC.heart}</span><div><b>${si.freeLeft} of ${E.SPARK_FREE} free days left</b><small>Miss up to 2 days in any 7 and the streak keeps going. Pain days and rest days are free too.</small></div></div>
+     ${U.titlesHtml?U.titlesHtml(n):''}
      ${nm?`<div class="sec">Next milestone</div><div class="gl2"><div><b>${nm.step}-day streak</b><small>${nm.left} more day${nm.left===1?'':'s'} for +${fmt(nm.aura)} XP</small><div class="xp"><i style="width:${nm.pct}%"></i></div></div><span class="fl">${U.flame(nm.step)}</span></div>`:''}`,
     '<button class="btn" data-a="goalsOpen">Goals and rewards</button>',{full:true});
 }
