@@ -47,7 +47,7 @@ A.dial=function(kind){
     const st=sl.stages;
     rows=sl.h==null?'<div class="dl-none">Log it here or let Samsung Health fill it in.</div>':row('Slept',fmtH(sl.h),sl.pct/100,'#b48cff')+(st?row('Deep',fmtH(st.deep/60),st.deep/120,'#7aa8ff')+row('REM',fmtH(st.rem/60),st.rem/120,'#b48cff')+row('Light',fmtH(st.light/60),st.light/300,'#8b83ad'):'');
     todo=sl.h==null?'Add last night’s sleep.':sl.short>0?'Be in bed '+(sl.short>=1?'an hour':'half an hour')+' earlier tonight.':'Keep the same bedtime tonight.';
-    link=lk('ahead','Tonight','In bed by '+E.clock(E.tonight().bed))+lk('trends:sleep','Four weeks','Trends');
+    link=lk('ahead','Tonight','In bed by '+E.clock(E.tonight().bed))+lk('sleepPage','Your nights',(()=>{const P=E.sleepPage();return P.steady?P.steady+' hours':P.avg!=null?'Week '+fmtH(P.avg):'Two weeks'})());
     foot='<button class="btn" data-a="sleepSheet">'+(sl.h==null?'Add last night’s sleep':'Change last night’s sleep')+'</button>';
   }
   U.openSheet(title,`<div class="dl">

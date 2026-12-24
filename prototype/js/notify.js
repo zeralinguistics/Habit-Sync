@@ -75,6 +75,30 @@ const MSG={
     savage:['Half the morning gone and your bottle is still full.','The water target will not drink itself.','Drink a glass. Then tap. That is the whole quest.']}
 };
 N.MSG=MSG;
+/* 0.18: the words come from the big bank in lines.js when it is there (eleven a tone). The learner still chooses one of three wordings: wording w is every third
+   line starting at w, and the day moves along within it, so the same reminder reads differently all week. Tomorrow's streak lines cannot know the count. */
+N.line=function(slot,lvl,day,k,pk){
+  if(slot==='spark'&&day>0)return pick(SPARK_GEN[lvl]||SPARK_GEN.nice,hash(k+slot));
+  const L=HS.LINES&&HS.LINES[slot],bank=L&&L[lvl]&&L[lvl].length>=3?L[lvl]:(MSG[slot]&&(MSG[slot][lvl]||MSG[slot].nice))||[''];
+  if(!pk)return pick(bank,hash(k+slot));
+  const w=pk.word%3,sub=bank.filter((_,i)=>i%3===w),dn=E.dayNum?E.dayNum(k):0;
+  return sub.length?sub[((dn%sub.length)+sub.length)%sub.length]:bank[w%bank.length];
+};
+/* 0.18: buttons on the reminder itself. Water adds 250 ml without opening a sheet; a meal can be marked skipped. Both act on the day the reminder was for. */
+const ACT={water:'hs-water',midwater:'hs-water',breakfast:'hs-meal',lunch:'hs-meal',dinner:'hs-meal'};
+N.ACT=ACT;
+let acts=false;
+N.actions=async function(){
+  const p=LN();if(acts||!p||typeof p.registerActionTypes!=='function')return;
+  try{await p.registerActionTypes({types:[{id:'hs-water',actions:[{id:'w250',title:'+250 ml'}]},{id:'hs-meal',actions:[{id:'skip',title:'Skipped it'},{id:'log',title:'Log it'}]}]});acts=true}catch(e){}
+};
+/* what a button does; returns a short line for the screen, or null when it should open the app as a tap would */
+N.act=function(id,x){
+  const k=x&&x.k,slot=x&&x.slot;if(k&&k!==E.dkey())return null;
+  if(id==='w250'&&(slot==='water'||slot==='midwater')){E.addWater(250);return '+250 ml \u00B7 '+((E.day().water||0)/1000).toFixed(2)+' L today'}
+  if(id==='skip'&&['breakfast','lunch','dinner'].indexOf(slot)>=0){const d=E.day();if(d.done&&d.done[slot])return null;d.skip[slot]=true;E.save();return slot[0].toUpperCase()+slot.slice(1)+' skipped'}
+  return null;
+};
 const SPARK_GEN={nice:['Your streak is waiting for tonight. A couple of pillars and today is lit.','Light today before it ends: a meal logged, water, a weigh-in.'],playful:['Your flame is flickering. Light it before the day ends.','The streak is looking at the clock. So should you.'],savage:['Streaks end quietly, at night, when nobody is watching. Be watching.','Light the day. The flame does not care about your excuses.']};
 const pick=(arr,seed)=>arr[seed%arr.length];
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
@@ -137,26 +161,28 @@ N.schedule=async function(){
     const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
+    const ahead=N.ahead();await N.actions();
     for(let day=0;day<14;day++){
-      const k=E.addDays(today,day);
+      const k=E.addDays(today,day),cand=[];
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
         if(skipDay(slot,k,day))return;
         const own=N.timeOf(slot),t=own.t.split(':'),pk=learn&&E.nudgeLearns(slot)?E.nudgePick(slot,k,own.src==='own',3):null,min=+t[0]*60+ +t[1]+(pk?pk.shift:0),at=new Date(k+'T00:00:00');at.setHours(0,min,0,0);
         if(at.getTime()<=now+30000)return;
         if(pk&&pk.quiet)return;
-        if(pk){kept.push({k:k,s:slot,min:min,arm:pk.arm,word:pk.word});}
-        const bank=slot==='spark'&&day>0?(SPARK_GEN[lvl]||SPARK_GEN.nice):(MSG[slot][lvl]||MSG[slot].nice);
-        const body=(pk?bank[pk.word%bank.length]:pick(bank,hash(k+slot))).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
-        list.push({id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot},smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
+        const body=N.line(slot,lvl,day,k,pk).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
+        cand.push({slot:slot,own:own.src==='own',keep:pk?{k:k,s:slot,min:min,arm:pk.arm,word:pk.word}:null,n:{id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot,k:k},actionTypeId:ACT[slot]||undefined,smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
       });
+      ahead.filter(x=>x.day===day).forEach(x=>{
+        const at=new Date(k+'T00:00:00');at.setMinutes(x.min);
+        if(at.getTime()<=now+30000)return;
+        cand.push({slot:x.slot,own:false,keep:null,n:{id:2000+x.day*10+AHEAD.indexOf(x.slot),title:TITLE[x.slot],body:x.body,extra:{slot:x.slot,k:k},smallIcon:ICON[x.slot],largeIcon:'mood_'+AMOOD[x.slot],iconColor:'#35E0FF',channelId:N.channelOf(x.slot),sound:N.soundOf(x.slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
+      });
+      /* 0.18: four a day at most, the ones set by hand always among them (E.nudgeChoose) */
+      const pickd=E.nudgeChoose?E.nudgeChoose(cand):cand;
+      pickd.forEach(c=>{list.push(c.n);if(c.keep)kept.push(c.keep)});
     }
     if(learn)E.nudgeKeep(kept);
-    N.ahead().forEach(x=>{
-      const at=new Date(E.addDays(today,x.day)+'T00:00:00');at.setMinutes(x.min);
-      if(at.getTime()<=now+30000)return;
-      list.push({id:2000+x.day*10+AHEAD.indexOf(x.slot),title:TITLE[x.slot],body:x.body,extra:{slot:x.slot},smallIcon:ICON[x.slot],largeIcon:'mood_'+AMOOD[x.slot],iconColor:'#35E0FF',channelId:N.channelOf(x.slot),sound:N.soundOf(x.slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true});
-    });
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
     if(list.length)await p.schedule({notifications:list});
     const keep=new Set(list.map(x=>x.id)),pend=await p.getPending();
@@ -185,7 +211,7 @@ N.open=function(slot){
 let tapOn=false;
 function listenTaps(){
   const p=LN();if(tapOn||!p||typeof p.addListener!=='function')return;tapOn=true;
-  try{const r=p.addListener('localNotificationActionPerformed',ev=>{const s=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.slot;if(s)setTimeout(()=>N.open(s),300)});if(r&&r.catch)r.catch(()=>{})}catch(e){}
+  try{const r=p.addListener('localNotificationActionPerformed',ev=>{const x=ev&&ev.notification&&ev.notification.extra,s=x&&x.slot;if(!s)return;const a=ev.actionId&&ev.actionId!=='tap'?N.act(ev.actionId,x):null;if(a){setTimeout(()=>{const U=HS.ui;if(U&&U.render){U.render();U.undoToast&&U.undoToast(a,null,'OK')}},300);return}setTimeout(()=>N.open(s),300)});if(r&&r.catch)r.catch(()=>{})}catch(e){}
 }
 setTimeout(listenTaps,0);
 const schedBase=N.schedule;N.schedule=function(){listenTaps();return schedBase.apply(this,arguments)};
