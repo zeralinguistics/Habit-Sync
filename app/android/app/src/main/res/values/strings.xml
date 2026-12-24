@@ -15,4 +15,5 @@
     <string name="short_meal_long">Log the meal you are having</string>
     <string name="short_weigh">Weigh in</string>
     <string name="short_weigh_long">Log this morning\'s weight</string>
+    <string name="tile_water">Water</string>
 </resources>
