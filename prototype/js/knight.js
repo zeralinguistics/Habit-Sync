@@ -74,7 +74,7 @@ K.html=function(){
     +'<span class="kf"></span><span class="kf f2"></span><span class="avb"><span class="kb"><span class="kv"></span>'+(still?'':'<span class="kx"><i class="kg" style="--ey:'+tone().eye+'"></i></span><span class="ky"><i class="kl"><u></u></i></span>')+'</span></span></span>';
 };
 function style(D){
-  let s=document.getElementById('knCss');if(s)return;s=document.createElement('style');s.id='knCss';
+  const src=D===HS.knightIdle?'idle':'turn';let s=document.getElementById('knCss');if(s&&s.dataset.src===src)return;if(s)s.remove();s=document.createElement('style');s.id='knCss';s.dataset.src=src;
   const m=(D.body.length-1)/2,at=(f,p)=>{const i=Math.floor(p),j=Math.min(2*N,i+1),a=p-i;return f(m-N+i)*(1-a)+f(m-N+j)*a},ex=i=>(D.eyes[i][0][0]+D.eyes[i][1][0])/2,bx=i=>(D.blade[i][0][0]+D.blade[i][1][0])/2;
   let t='';for(let j=0;j<=2*N;j++)t+=kf('kv'+j,p=>'opacity:'+K.weight(j,p).toFixed(3))+'.kn .kv .v'+j+'{animation-name:kv'+j+'}';
   const ey=i=>(D.eyes[i][0][1]+D.eyes[i][1][1])/2;

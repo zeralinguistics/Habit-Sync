@@ -68,8 +68,9 @@ E.revealSeen(); ok(E.todayLine().id !== 'reveal', 'once seen it goes');
 at(21, T1); p = E.prophesy(); at(7.5, E.addDays(T, 2)); s.weights[E.addDays(T, 2)] = p.w + 1.2; r = E.reveal();
 ok(r && !r.hit && r.n === 2 && r.right === 1 && E.todayLine().id !== 'reveal', 'off by more than half a kilo it was wrong, counted quietly, not put on Today');
 
-s.proph.n = 20; s.proph.e = 9; s.proph.pe = 6; s.proph.last.told = false; ok(!E.prophecyTrusted(), 'more error than "the scale says what it said" after 14 mornings: kept, not shown');
+s.proph.n = 20; s.proph.errs = Array(14).fill(.4); s.proph.e = 9; s.proph.pe = 6; s.proph.last.told = false; ok(!E.prophecyTrusted(), 'more error than "the scale says what it said" after 14 mornings: kept, not shown');
 s.proph.e = 5; ok(E.prophecyTrusted(), 'less error: shown');
+{ const q = s.proph, o = { errs: q.errs, e: q.e, pe: q.pe }; q.errs = []; q.e = 9; q.pe = 1; ok(E.prophecyTrusted(), 'an older save\u2019s tally does not decide: the count starts when errors are kept'); Object.assign(q, o); }
 s.proph.errs = [.1, .2, .1, .3, .2, .1, .2, .25, .15, .1]; ok(E.prophBand() >= .2 && E.prophBand() <= .25, 'the band follows the owner\u2019s own misses: ' + E.prophBand()); s.proph.errs = [];
 /* ---- the chest's story ---- */
 s = life(10); at(18);
@@ -119,7 +120,8 @@ HS.native = { native: () => true, plugin: () => ({ checkPermissions: async () =>
   /* council round: only the next three days are kept, pain days, nothing scheduled twice */
   s.capPlan = {}; sent.length = 0; at(6, T); await N.schedule(); ok(Object.keys(s.capPlan).length <= 3, 'only the next three days are kept: ' + Object.keys(s.capPlan));
   const calls = []; const pl = HS.native.plugin; HS.native.plugin = () => Object.assign(pl(), { schedule: async x => { calls.push(x.notifications.length); } });
-  s.capPlan = {}; await N.schedule(); await N.schedule(); await N.schedule(); ok(calls.length <= 1, 'leaving three times with nothing changed schedules at most once: ' + calls.length); HS.native.plugin = pl;
+  s.capPlan = {}; await N.schedule(); await N.schedule(); await N.schedule(); ok(calls.length <= 1, 'leaving three times with nothing changed schedules at most once: ' + calls.length);
+  const before = calls.length; await N.disable(); await N.schedule(); ok(calls.length === before + 1, 'turned off and on, everything is scheduled again (' + calls.length + ')'); HS.native.plugin = pl;
   s.cfg.roast = 'savage'; s.days[T] = Object.assign(s.days[T] || {}, { workout: 'pain' }); s.capPlan = {}; sent.length = 0; at(6.5, T); await N.schedule();
   const t0 = sent.filter(n => n.extra.k === T); ok(!t0.some(n => n.extra.slot === 'gym'), 'a pain day has no session reminder');
   const rh = t0.filter(n => n.extra.slot === 'rehab'); ok(rh.every(n => HS.LINES.rehab.nice.includes(n.body)), 'and rehab speaks gently that day ' + (rh[0] && rh[0].body)); s.cfg.roast = 'nice'; delete s.days[T].workout;

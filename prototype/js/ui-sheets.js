@@ -586,7 +586,8 @@ A.wSave=function(){
   const r=E.logWeight(x);
   /* the hours on screen are saved when touched, or when nothing is known of last night; an untouched guess is taken as the phone saw it (bed and wake too) */
   const sl=sh.touched||E.sleepOf(E.dkey()).h==null;
-  if(sl){if(!sh.touched&&sh.guess&&E.answerGuess)E.answerGuess('yes');else E.logSleep(sh.sleep)}
+  if(sl){if(!(!sh.touched&&sh.guess&&E.answerGuess&&E.answerGuess(sh.sleep)))E.logSleep(sh.sleep)}
+  else{const d0=E.day();if(!sh.touched&&d0.sleep==null&&d0.hSleep!=null&&!d0.sleepAward)E.logSleep(sh.sleep)}   /* Samsung's night, untouched: logged as shown, and its XP paid once */
   /* the prophecy is judged the moment the scale is read; only a hit is said, a miss is counted quietly (0.18) */
   let called='';if(E.reveal){const rv=E.reveal();if(rv&&!rv.told){if(rv.hit&&E.prophecyTrusted())called=' Called it: the prophecy said '+rv.w.toFixed(1)+'.';E.revealSeen()}}
   U.justRow='weigh';F.vib([20,30,30]);U.closeSheet();

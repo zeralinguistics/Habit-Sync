@@ -115,7 +115,7 @@ E.reveal=function(){
 };
 /* the plainest guess is that the scale says what it said last. From 14 judged mornings on, a prophecy whose total error is larger than that guess's is kept
    but not shown (judged on paired error, as the weight self-check is: a wide band alone would make any guess look right; Vale) */
-E.prophecyTrusted=function(){const p=S().proph;return p.n<14||p.e<=p.pe};
+E.prophecyTrusted=function(){const p=S().proph;return p.errs.length<14||p.e<=p.pe};   /* counted from when errors were first kept, not from older saves' tallies */
 /* the band is the owner's own: the 60th percentile of the last one-day misses (seven at least), a fifth to half a kilo; half a kilo until then */
 E.prophBand=function(){const a=S().proph.errs.slice().sort((x,y)=>x-y);if(a.length<7)return E.PROPH_BAND;return clamp(Math.round(a[Math.floor(a.length*.6)]*20)/20,.2,.5)};
 E.revealSeen=function(){const l=S().proph.last;if(l&&l.k===dkey()){l.told=true;E.persist()}};

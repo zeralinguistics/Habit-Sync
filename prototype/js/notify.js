@@ -150,7 +150,7 @@ N.enable=async function(){
   }catch(e){return{ok:false,msg:'Could not turn on reminders: '+((e&&e.message)||e)}}
 };
 N.disable=async function(){
-  const p=LN();if(!p)return;
+  const p=LN();lastSig='';if(!p)return;   /* turned on again later, everything is scheduled afresh */
   try{const pend=await p.getPending();if(pend.notifications&&pend.notifications.length)await p.cancel({notifications:pend.notifications})}catch(e){}
 };
 /* rebuild the next 14 days. Called on open, when the app is left, and when times change. Today's slot is skipped if it is already done. */
@@ -195,7 +195,7 @@ N.schedule=async function(){
          A day's four are chosen the first time that day is planned and kept (S.capPlan): a later plan only drops what is done, it never adds, so the four hold across the day. */
       if(cand.some(c=>c.slot==='morning'))cand=cand.filter(c=>c.slot!=='weigh'||c.own);   /* the prophecy's morning line already asks for the scale (Milo) */
       const extra=cand.filter(c=>c.extra&&c.own),rest=cand.filter(c=>!(c.extra&&c.own));
-      const was=S.capPlan&&S.capPlan[k];let pickd;
+      const was=day<=2&&S.capPlan&&S.capPlan[k];let pickd;   /* a plan an older build kept for a later day is not trusted */
       if(was&&E.nudgeChoose)pickd=rest.filter(c=>c.own||was.indexOf(c.slot)>=0);
       else{pickd=E.nudgeChoose?E.nudgeChoose(rest):rest;if(S.capPlan&&E.nudgeChoose&&day<=2)plan2[k]=pickd.map(c=>c.slot)}   /* only the next three days are kept: further days are chosen afresh, so the session reminder (three days ahead at most) is never locked out (Milo) */
       if(was)plan2[k]=was;
