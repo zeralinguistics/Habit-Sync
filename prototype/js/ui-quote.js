@@ -1,7 +1,7 @@
 /* ui-quote.js: the quote scene, since version 0.15. The hunter steps out of the shadow, one cut crosses the screen and the words are standing in it. Since 0.19 he is the
-   living one (knight.js): drag to turn him all the way round. A tap makes him strike and cuts in the next quote, the heart keeps one, Share makes a phone-sized picture
-   (good as a wallpaper). It opens once a day by itself (the first time the app is opened), from the hunter's page and from the line there. The frame loop here only
-   moves the air and runs only while the scene is open and visible; with animations off it is a still picture. Loads after ui-stats.js. */
+   living one (knight.js), and the light, mist and sparks around him are in his own picture: drag to turn him all the way round. A tap makes him strike and cuts in the next quote, the heart keeps one, Share makes a phone-sized picture
+   (good as a wallpaper). It opens once a day by itself (the first time the app is opened), from the hunter's page and from the line there. The frame loop here
+   draws the cut, and the air only on a phone without 3D; it stops as soon as there is nothing to move; with animations off it is a still picture. Loads after ui-stats.js. */
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
@@ -56,12 +56,16 @@ function size(){
 function frame(now){
   if(!N)return;if(!N.t0)N.t0=N.last=now;
   const dt=Math.min(.05,(now-N.last)/1000);N.last=now;N.T+=dt;const T=N.still?99:N.T,cc=N.col,k=ss(0,1.2,T);
-  [[N.cx,true],[N.fx,false]].forEach(q=>{const c=q[0];c.setTransform(N.d,0,0,N.d,0,0);c.clearRect(0,0,N.W,N.Hh);air(c,N.W,N.Hh,N.gy,N.W/2,{t:T,k:k,c:cc.c,a:cc.a},q[1])});
+  /* he brings his own air; until he is there, and without 3D, it is painted here */
+  const his=HS.knight.live();if(his&&!N.his){N.his=true;[N.cv,N.cf].forEach((c,i)=>{if(i)N.fx.clearRect(0,0,N.W,N.Hh);else U.play(c,[{opacity:1},{opacity:0}],{duration:700,fill:'forwards'})})}
+  [[N.cx,true],[N.fx,false]].forEach(q=>{const c=q[0];if(his&&q[1])return;c.setTransform(N.d,0,0,N.d,0,0);if(!his||N.cut!=null)c.clearRect(0,0,N.W,N.Hh);if(!his)air(c,N.W,N.Hh,N.gy,N.W/2,{t:T,k:k,c:cc.c,a:cc.a},q[1])});
   if(N.cut!=null){const u=(T-N.cut)/.62;cut(N.fx,N.W,N.Hh,N.Hh*.24,u,cc.c);if(u>1)N.cut=null}
   if(!N.said&&(T>1.35||N.still)){N.said=true;swing();setWords(N.q,true)}
-  if(!N.still&&!document.hidden)N.raf=requestAnimationFrame(frame);
+  N.raf=0;if(!N.still&&!document.hidden&&(!N.said||N.cut!=null||!his&&!document.body.classList.contains('holdstill')))N.raf=requestAnimationFrame(frame);
 }
-function swing(){if(N.still)return;N.cut=N.T;if(E.cfg().sound)F.play('star',1);F.vib([10,30,18])}
+/* the loop starts again when there is something to move */
+function roll(){if(N&&!N.still&&!N.raf&&!document.hidden){N.last=performance.now();N.raf=requestAnimationFrame(frame)}}
+function swing(){if(N.still)return;N.cut=N.T;roll();if(E.cfg().sound)F.play('star',1);F.vib([10,30,18])}
 U.quoteScene=function(q,due){
   if(N)return;F.unlock&&F.unlock();
   const old=document.getElementById('qt');if(old)old.remove();const el=document.createElement('div');el.id='qt';el.setAttribute('role','dialog');el.setAttribute('aria-label','Quote');
@@ -70,7 +74,7 @@ U.quoteScene=function(q,due){
     <div class="qt-b"><button data-a="qtFav" aria-label="Keep this quote" aria-pressed="false">${HEART}</button><button class="qt-n" data-a="qtNext">Next</button><button data-a="qtShare" aria-label="Share as a picture">${SHARE}</button></div>`;
   document.body.appendChild(el);
   N={el:el,cv:el.querySelector('.qt-k'),cf:el.querySelector('.qt-f'),q:q||E.quoteToday(),T:0,t0:0,last:0,col:col(),still:still(),said:false,taps:[],due:!!due};
-  N.cx=N.cv.getContext('2d');N.fx=N.cf.getContext('2d');U.scene={close:close};size();U.syncHist();
+  N.cx=N.cv.getContext('2d');N.fx=N.cf.getContext('2d');U.scene={close:close,roll:roll};size();U.syncHist();
   const S=E.S().quote;if(S.day!==E.dkey()){S.day=E.dkey();E.persist()}
   
   U.play(el,[{opacity:0},{opacity:1}],280);
@@ -86,7 +90,7 @@ function close(back){
   if(!N)return;const n=N;N=null;cancelAnimationFrame(n.raf);U.scene=null;HS.knight.frame=null;
   const a=U.play(n.el,[{opacity:1},{opacity:0}],{duration:220,fill:'forwards'});n.el.style.pointerEvents='none';setTimeout(()=>n.el.remove(),a?210:0);
   U.syncHist();if(U.tab==='armory'&&!U.sh)U.render();
-  HS.knight.mount();if(n.due&&U.tab==='home'&&E.nowMin()<720)HS.knight.hi('yawn');   /* the first look of the day: he has just got up too */
+  HS.knight.turn(0,0);HS.knight.mount();if(n.due&&U.tab==='home'&&E.nowMin()<720)HS.knight.hi('yawn');   /* the first look of the day: he has just got up too */
 }
 A.quote=function(){F.play('nav');U.quoteScene()};
 A.qtClose=()=>close();
@@ -107,7 +111,7 @@ U.quotePicture=async function(q){
   const W=1080,Hh=1920,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const c=cv.getContext('2d'),cc=col(),foot=230,gy=Hh-foot,v=place(W,Hh,foot);
   const g=c.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'#06060f');g.addColorStop(.6,'#0d0a1f');g.addColorStop(1,'#030308');c.fillStyle=g;c.fillRect(0,0,W,Hh);
   air(c,W,Hh,gy,W/2,{t:3.1,k:1,c:cc.c,a:cc.a},true);
-  await HS.knight.ready;const p=await HS.knight.snap(W,Hh,v);if(p){c.drawImage(p,0,0);if(p.close)p.close()}else if(HS.knight.can()){const s=HS.knight.still(),h=Math.min(W*1.20,(Hh-foot)*.60)/.80,w=h*HS.knight.ASPECT;c.drawImage(s,W/2-w/2,gy-h*.925,w,h)}
+  await HS.knight.ready;await HS.knight.composed();const p=await HS.knight.snap(W,Hh,v);if(p){c.drawImage(p,0,0);if(p.close)p.close()}else if(HS.knight.can()){const s=HS.knight.still(),h=Math.min(W*1.20,(Hh-foot)*.60)/.80,w=h*HS.knight.ASPECT;c.drawImage(s,W/2-w/2,gy-h*.925,w,h)}
   air(c,W,Hh,gy,W/2,{t:3.1,k:1,c:cc.c,a:cc.a},false);
   let fs=q.t.length>86?58:q.t.length>52?70:86;const serif='Georgia,"Noto Serif",serif';c.font='italic 500 '+fs+'px '+serif;c.textAlign='center';c.fillStyle='#fff';c.shadowColor='rgba('+cc.c+',.55)';c.shadowBlur=36;
   const l=lines(c,q.t,W-190),lh=fs*1.28;let y=400-(l.length-1)*lh/2;l.forEach(x=>{c.fillText(x,W/2,y);y+=lh});
@@ -129,7 +133,7 @@ U.quoteMorning=function(){
   const o=document.getElementById('ov');if(o&&o.classList.contains('on'))return false;
   U.quoteScene(null,true);return true;
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(N)cancelAnimationFrame(N.raf)}else{if(N&&!N.still&&N.t0){N.last=performance.now();N.raf=requestAnimationFrame(frame)}setTimeout(()=>{try{U.quoteMorning()}catch(e){}},900)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(N){cancelAnimationFrame(N.raf);N.raf=0}}else{if(N&&N.t0)roll();setTimeout(()=>{try{U.quoteMorning()}catch(e){}},900)}});
 window.addEventListener('resize',()=>{if(N){size();if(N.still)frame(performance.now())}});
 document.addEventListener('keydown',e=>{if(N&&e.key==='Escape')close()});
 setTimeout(()=>{try{U.quoteMorning()}catch(e){}},1400);

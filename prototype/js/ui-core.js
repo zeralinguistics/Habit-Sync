@@ -242,6 +242,7 @@ U.render=function(anim){
   const dots={path:E.reviewDue()};
   /* a gold dot means something is waiting there: it is its own button and takes you straight to it (the week's report; new gear shows on the hunter itself). A backup or an update waits behind the name on Today. */
   U.dockDots(dots);
+  if(HS.knight&&U.tab!=='home'&&U.tab!=='armory')HS.knight.mount();   /* a page without the hunter: he hears that he is off the screen and stops */
   if(anim)U.enter();
   fresh=false;
 };

@@ -260,6 +260,7 @@ setTimeout(opened,0);document.addEventListener('visibilitychange',()=>{if(!docum
 N.open=function(slot){
   const U=HS.ui;if(!U)return;
   try{
+    if(U.scene)U.scene.close();   /* the quote scene lies over everything: a reminder would open its sheet unseen */
     if(U.sh)U.closeSheetQuiet&&U.closeSheetQuiet();
     if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
     if(slot==='lunch'||slot==='dinner'||slot==='breakfast')U.plateSheet(slot);

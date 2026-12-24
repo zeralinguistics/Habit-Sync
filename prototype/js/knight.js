@@ -2,6 +2,7 @@
    of his own and moves with the owner's day: he trains while a session runs, sits by the fire on rest and pain days, drinks when water is logged, looks at his watch when
    a meal is late, sleeps at night, and wears the gear. There is one canvas for the whole app; it is carried from Today to his own page and into the quote scene.
    He is drawn only while the app is being touched: after ten quiet seconds, under a sheet and in the background he stands still and nothing runs (e2e counts his pictures).
+   The flames, the wind and the sparks around him are in the same picture (0.20), so they move by his clock and rest with him.
    Phones without 3D graphics, and the widgets, get the same hunter as a still picture (knight-data.js). */
 (function(){
 'use strict';
@@ -59,14 +60,19 @@ function start(){
     if(!D){state='off';return}
     const src=[H3Mesh,Cloth,HunterEngine,H3Acts,H3Worker].map(String).join('\n')+'\nH3Worker();',url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
     cv=document.createElement('canvas');cv.className='kcv';cv.setAttribute('aria-hidden','true');
-    try{wk=new Worker(url);const off=cv.transferControlToOffscreen();wk.onmessage=hear;wk.onerror=()=>{drop();state='none'};post({k:'init',cv:off,D:D,soft:!!HS.soft3d},[off])}catch(e){drop();state='none'}
+    try{wk=new Worker(url);const off=cv.transferControlToOffscreen();wk.onmessage=hear;wk.onerror=()=>gone();post(Object.assign({k:'init',cv:off,D:D,soft:!!HS.soft3d},pace()),[off])}catch(e){drop();state='none'}
     setTimeout(()=>URL.revokeObjectURL(url),4000);
   });
 }
+/* no 3D graphics, far too slow, or his thread broke: the still stands in, with the air of the page around it */
+const gone=()=>{drop();state='none';document.querySelectorAll('.avl.kn').forEach(h=>{h.outerHTML=K.html(h.dataset.at)});K.mount()};
+/* how sharp this phone can draw him without stumbling, kept for three days */
+const QKEY='habitsync.heroq',pace=()=>{try{const o=JSON.parse(localStorage.getItem(QKEY)||'null');return o&&o.q>=.5&&o.q<=1&&Date.now()-o.t<2592e5&&Date.now()>=o.t?{q:o.q,half:!!o.half}:{}}catch(e){return{}}};
 function hear(e){
   const m=e.data;
   if(m.k==='ready'){state='on';bootAt=performance.now();K.mount()}
-  else if(m.k==='none'||m.k==='slow'){drop();state='none';K.mount()}   /* no 3D graphics, or far too slow: the still stands in */
+  else if(m.k==='none'||m.k==='slow')gone();
+  else if(m.k==='q'){try{localStorage.setItem(QKEY,JSON.stringify({q:+m.q.toFixed(3),half:m.half,t:Date.now()}))}catch(x){}}
   else if(m.k==='lost'){drop();state='off';if(el)still(el,true);if(++tries<4)setTimeout(()=>K.mount(),1200)}   /* the phone took the graphics away (long in the background): a new start */
   else if(m.k==='first'){if(el)el.classList.add('live');if(!arrived){arrived=true;K.hi()}}
   else if(m.k==='poster'){const r=new FileReader();r.onload=()=>{last={k:m.key,u:r.result};try{localStorage.setItem(PKEY,JSON.stringify(last))}catch(x){}};r.readAsDataURL(m.b)}
@@ -101,6 +107,8 @@ K.once=(s,o)=>{if(K.live())post({k:'once',s:s,o:o})};
 K.look=(x,y,s)=>{if(K.live())post({k:'look',x:x,y:y,s:s})};
 K.turn=(d,v)=>{if(K.live())post({k:'turn',d:d,v:v})};
 K.stat=()=>ask({k:'stat'});
+/* for a picture of him: wait until he stands there whole (under a second on a phone; a very slow one is given six) */
+K.composed=async function(){for(let i=0;i<60;i++){const s=await K.stat();if(!s||s.dis===0&&!s.wait&&/^(stand|lit)$/.test(s.act))return;await new Promise(r=>setTimeout(r,100))}};
 /* a big picture of him, as he stands now */
 K.snap=(w,h,v)=>ask({k:'snap',w:w,h:h,view:v});
 /* what the owner logs reaches him */
@@ -110,9 +118,11 @@ K.does=k=>{if(!K.live()||!DO[k])return false;K.once(DO[k]);return true};
 /* ---------------- on the screen ---------------- */
 const PKEY='habitsync.hero',place=()=>el&&el.isConnected?el.dataset.at:'';
 let last=null;try{last=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}
+const flat=()=>state==='none'||!able();   /* no 3D on this phone: the air is made of pictures of the page */
+const aura=()=>{const a=(E().S().equip||{}).aura;return!!a&&a!=='aura_none'};
 K.html=function(at){
-  const eq=E().S().equip||{},a=K.act(),quiet=a==='sleep'||a==='fire'||at==='scene';
-  return '<span class="avl kn a-'+a+(eq.aura&&eq.aura!=='aura_none'?' hot '+eq.aura:'')+'" data-at="'+(at||'home')+'">'+(at==='scene'?'':'<span class="kfx">'+(quiet?'':'<i class="lw"></i><i class="lw w2"></i><i class="lring"></i><i class="lsp"></i><i class="lsp s2"></i><span class="kf"></span><span class="kf f2"></span>')+'</span>')+'<span class="kst"><span class="kv"></span></span></span>';
+  const eq=E().S().equip||{},a=K.act(),quiet=!flat()||a==='sleep'||a==='fire'||at==='scene';
+  return '<span class="avl kn a-'+a+(aura()?' hot '+eq.aura:'')+'" data-at="'+(at||'home')+'">'+(at==='scene'?'':'<span class="kfx">'+(quiet?'':'<i class="lw"></i><i class="lw w2"></i><i class="lring"></i><i class="lsp"></i><i class="lsp s2"></i><span class="kf"></span><span class="kf f2"></span>')+'</span>')+'<span class="kst"><span class="kv"></span></span></span>';
 };
 const pkey=()=>[K.act(),JSON.stringify(K.gear()),JSON.stringify(K.colours()),HS.VERSION].join('|');
 /* until he moves: the last picture of him if he still looks like that, else the still from the file */
@@ -129,13 +139,14 @@ function flames(h){
 /* he moves only while he is seen and the app is in use */
 function flow(){
   if(!K.on())return;const b=document.body.classList,vis=!!cv&&cv.isConnected&&!document.hidden,sc=place()==='scene';
-  const quiet=!sc&&(b.contains('lock')||b.contains('holdstill')),c=!!calm();
+  const quiet=b.contains('lock')&&!sc?2:b.contains('holdstill')?1:0,c=!!calm();   /* a sheet covers him: he stops quickly. A quiet screen: he comes to rest */
   tell({run:vis,hush:quiet,calm:c});
 }
 function fit(){
   if(!K.live())return;const s=cv.parentNode,w=s.clientWidth,h=s.clientHeight;if(!w||!h)return;
-  const d=Math.min(window.devicePixelRatio||1,2.5),k=Math.min(1,Math.sqrt(1.25e6/(w*h*d*d)));   /* never more dots than a small graphics chip fills in time */
-  tell({w:Math.round(w*d*k),h:Math.round(h*d*k)});
+  /* while he moves two dots to a point are enough for the eye, and never more than a small graphics chip fills in time; standing still he gets them all */
+  const r=window.devicePixelRatio||1,f=(d,most)=>{const k=Math.min(d,Math.sqrt(most/(w*h)));return[Math.round(w*k),Math.round(h*k)]},a=f(Math.min(r,2),9e5),b=f(Math.min(r,2.5),1.25e6);
+  tell({w:a[0],h:a[1],fw:b[0],fh:b[1]});
 }
 K.frame=null;   /* the quote scene frames him itself: {k, y} */
 /* called after every drawing of a screen that holds him; does nothing when he already stands there as he should */
@@ -148,10 +159,11 @@ K.mount=function(){
   const st=h.querySelector('.kst'),moved=cv.parentNode!==st;
   if(moved){st.appendChild(cv);if(ro)ro.disconnect();ro=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;if(ro)ro.observe(st);if(arrived)h.classList.add('live')}
   const at=h.dataset.at,act=at==='home'?K.act():K.act()==='lit'?'lit':'stand',first=!('act' in sent),same=first&&at==='home'&&last&&last.k===pkey();
-  const o={gear:K.gear(),col:K.colours(),view:at==='scene'&&K.frame?K.frame:{k:1,y:0},act:act};
+  const o={gear:K.gear(),col:K.colours(),view:at==='scene'&&K.frame?K.frame:{k:1,y:0},air:{at:at==='scene'?'scene':'home',hot:aura()},act:act};
   o.poster=at!=='home'||last&&last.k===pkey()?null:pkey();   /* his picture for the next start, taken when he comes to rest on Today */
   if(first){tell(Object.assign(o,same?{shown:1}:{}));delete sent.shown}else tell(o);
-  fit();flow();if(moved&&at==='home'&&arrived)K.hi();
+  if(!ro)fit();   /* the observer measures him once the page is laid out: asking here would make the phone lay it out twice */
+  flow();if(moved&&at==='home'&&arrived)K.hi();
 };
 K.ready=D0?Promise.all([img(D0.body),img(D0.rim)]).then(l=>{if(l[0]&&l[1]){front=l;if(HS.ui&&document.querySelector('.avl.kn'))K.mount()}return!!front}):Promise.resolve(false);
 if(typeof MutationObserver==='function'&&document.body)new MutationObserver(flow).observe(document.body,{attributes:true,attributeFilter:['class']});

@@ -1,5 +1,5 @@
-/* v19.css: the living hunter (knight.js, h3-*.js). The canvas is as wide as its place, so he has room for the fire, the wolf and a raised sword; the light and wind
-   behind him keep their old box in the middle. Nothing here moves by itself. */
+/* v19.css: the living hunter (knight.js, h3-*.js). The canvas is as wide as its place, so he has room for the fire, the wolf, a raised sword and the flames, wind and
+   sparks, which are in the same picture. The box in the middle (.kfx) holds the air of the page for phones without 3D. Nothing here moves by itself. */
 .td-hero .kn,.hn-hero .kn{width:100%;aspect-ratio:auto;height:auto;flex:1 1 0;min-height:0}
 .td-hero .kn{max-height:360px}.hn-hero .kn{max-height:300px}
 .kfx{position:absolute;left:50%;top:0;height:100%;aspect-ratio:160/220;transform:translateX(-50%)}
@@ -14,5 +14,5 @@
 .td.fat .kn,.hn.fat .kn{opacity:.75}
 /* the quote scene: air behind him, he, air in front */
 #qt canvas{pointer-events:none}#qt .kn{position:absolute;inset:0;height:100%;width:100%;aspect-ratio:auto}
-#qt .kst{inset:0}
+#qt .kst{inset:0}#qt .kv .ks{left:50%;right:auto;bottom:auto;width:auto}
 @media (prefers-reduced-motion:reduce){.kst .kcv,.kst .kv{transition:none}}

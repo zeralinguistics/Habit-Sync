@@ -19,12 +19,13 @@ public class MainActivity extends BridgeActivity {
         fastestScreen();
     }
 
-    private static final int FAST_MS = 5000;
+    private static final int FAST_MS = 11000;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable slow = () -> speed(false);
     private boolean fast;
 
-    // The fastest screen costs battery, so it is asked for only while a finger is at work and a few seconds after (sheets and springs still finish at full speed).
+    // The fastest screen costs battery, so it is asked for only while a finger is at work and until the app has come to rest
+    // (ten seconds after the last touch, U.REST_MS in ui-next.js). The mode never changes while something is still moving, which could be seen as a hitch.
     @Override
     public boolean dispatchTouchEvent(MotionEvent e) {
         int a = e.getActionMasked();
