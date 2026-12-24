@@ -22,7 +22,7 @@ const startBase=A.startDay;A.startDay=function(){const r=startBase.apply(this,ar
 A.sleepGuess=function(){
   const g=E.sleepGuess();if(!g)return U.render();
   F.play('nav');U.sh={type:'guess',g:g};
-  U.openSheet('Last night',`<div class="lp-g"><b>${fmtH(g.h)}</b><span>${esc(E.clock(g.bed))} to ${esc(E.clock(g.wake))}</span><p>From when the phone was put down and picked up again.</p></div>`,
+  U.openSheet('Last night',`<div class="lp-g"><b>${fmtH(g.h)}</b><span>${esc(E.clock(g.bed))} to ${esc(E.clock(g.wake))}</span></div>`,
     '<button class="btn" data-a="guessAns:yes">That is right</button><button class="btn ghost" data-a="guessAns:fix">Set the hours</button>',{col:true});
 };
 A.guessAns=function(a){
@@ -47,28 +47,28 @@ function curve(c){
   const x=i=>i/(p.length-1)*W,y=v=>H-v/100*(H-6),d=p.map((q,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(q.v).toFixed(1)).join(' ');
   const pi=p.indexOf(c.peak),di=p.indexOf(c.dip);
   return `<svg class="lp-curve" viewBox="0 0 ${W} ${H+14}" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" class="fill"/><path d="${d}" class="ln"/>
-    ${di>0?`<circle cx="${x(di).toFixed(1)}" cy="${y(c.dip.v).toFixed(1)}" r="3" class="dip"/>`:''}<circle cx="${x(pi).toFixed(1)}" cy="${y(c.peak.v).toFixed(1)}" r="3.5" class="pk"/>
+    ${c.dip?`<circle cx="${x(di).toFixed(1)}" cy="${y(c.dip.v).toFixed(1)}" r="3" class="dip"/>`:''}<circle cx="${x(pi).toFixed(1)}" cy="${y(c.peak.v).toFixed(1)}" r="3.5" class="pk"/>
     <text x="0" y="${H+12}">${esc(E.clock(p[0].m))}</text><text x="${W}" y="${H+12}" text-anchor="end">${esc(E.clock(p[p.length-1].m))}</text></svg>`;
 }
 A.sleepPage=function(){
   const P=E.sleepPage();F.play('nav');U.sh={type:'sleeppage'};
   const sl=E.sleepOf(E.dkey()),c=P.curve;
   U.openSheet('Your nights',`<div class="lp">
-    <div class="lp-top"><div><small>WEEK</small><b>${P.avg==null?'–':fmtH(P.avg)}</b></div><div><small>BEHIND</small><b>${P.debt>0?fmtH(P.debt):'0'}</b></div><div><small>HOURS</small><b>${P.steady||'–'}</b></div></div>
+    <div class="lp-top"><div><small>WEEK</small><b>${P.avg==null?'–':fmtH(P.avg)}</b></div><div><small>BEHIND</small><b>${P.debt>0?fmtH(P.debt):'0'}</b></div><div><small>STEADY</small><b>${P.steady||'–'}</b></div></div>
     ${bars(P.nights,P.need)}
     <p class="lp-line">${esc(P.line)}</p>
-    <div class="lp-c"><div class="lp-ch"><small>TODAY'S ENERGY</small><span>Best at ${esc(E.clock(c.peak.m))}${c.dip&&c.dip!==c.pts[0]?', a dip at '+esc(E.clock(c.dip.m)):''}</span></div>${curve(c)}</div>
+    <div class="lp-c"><div class="lp-ch"><small>TODAY'S ENERGY</small><span>Best at ${esc(E.clock(c.peak.m))}${c.dip?', a dip at '+esc(E.clock(c.dip.m)):''}</span></div>${curve(c)}</div>
     <button class="dl-lk" data-a="ahead">Tonight<em>In bed by ${esc(E.clock(P.tonight.bed))}</em>${U.IC.chev}</button>
   </div>`,'<button class="btn" data-a="sleepSheet">'+(sl.h==null?'Add last night’s sleep':'Change last night’s sleep')+'</button>');
 };
 
 /* ---------------- the wind-down ---------------- */
 A.windDown=function(){
-  const t=E.tonight(),p0=E.prophesy(),p=p0&&E.prophecyTrusted()?p0:null;F.play('nav');U.sh={type:'wind'};
+  /* nothing to read but the bedtime: a number before sleep invites turning it over in bed (Luna, Ida, Adeyemi); the prophecy is still written, quietly */
+  const t=E.tonight();E.prophesy();F.play('nav');U.sh={type:'wind'};
   U.openSheet('Wind down',`<div class="lp-w"><div class="lp-b" aria-hidden="true"><i></i><span>Breathe in</span></div>
-    <p>Four counts in, six out, until the circle has gone round ten times.</p>
-    <div class="lp-wr"><div><small>IN BED BY</small><b>${esc(E.clock(t.bed))}</b></div>${p?`<div><small>THE PROPHECY</small><b>${p.w.toFixed(1)} kg</b></div>`:''}</div>
-    ${p?'<p class="lp-ps">Tomorrow morning the scale will be judged against it.</p>':''}</div>`,
+    <p>Four in, six out.</p>
+    <div class="lp-wr one"><div><small>IN BED BY</small><b>${esc(E.clock(t.bed))}</b></div></div></div>`,
     '<button class="btn" data-a="windClose">Good night</button>',{col:true});
   /* the words follow the circle: four seconds in, six out, ten breaths (the circle's animation runs ten times) */
   let n=0;const sp=document.querySelector('.lp-b span');clearTimeout(A.windT);
@@ -82,8 +82,7 @@ A.reveal=function(){
   const r=E.reveal();if(!r)return U.render();
   F.play(r.hit?'quest':'nav');U.sh={type:'reveal'};E.revealSeen();
   U.openSheet('The prophecy',`<div class="lp-r"><div><small>FORETOLD</small><b>${r.w.toFixed(1)}</b></div><div><small>THE SCALE</small><b class="${r.hit?'hit':''}">${r.real.toFixed(1)}</b></div></div>
-    <p class="lp-line">${r.hit?'Inside half a kilo. ':(r.off>0?'Up ':'Down ')+Math.abs(r.off).toFixed(1)+' from the call. '}${r.right} of ${r.n} prophecies right so far.</p>
-    <p class="lp-ps">A new one is written after 8 pm.</p>`,'<button class="btn" data-a="close">Got it</button>',{col:true});
+    <p class="lp-line">${r.hit?'':'Off by '+Math.abs(r.off).toFixed(1)+'. The week\u2019s average decides. '}${r.right} of ${r.n} prophecies right so far.</p>`,'<button class="btn" data-a="close">Got it</button>',{col:true});
 };
 
 /* ---------------- the chest's story ---------------- */

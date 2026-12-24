@@ -9,7 +9,7 @@
 """
 import hashlib, os, re, shutil, sys
 root = os.path.dirname(os.path.abspath(__file__))
-SIDE = ['foods-world.js', 'hero3d.js']
+SIDE = ['foods-world.js', 'hero3d.js', 'knight-idle.js']
 read = lambda p: open(os.path.join(root, p), encoding='utf-8').read()
 
 def bundle(for_fragment=False, build=0):

@@ -78,9 +78,10 @@ const MSG={
 };
 N.MSG=MSG;
 /* 0.18: the morning after a prophecy. {w} is what it foretold. */
-const MORNING={nice:['Last night the System foretold {w} kg. Step on the scale and see.','The prophecy said {w}. The scale decides. Weigh in before breakfast.','{w} kg was the call. One weigh in and you will know.'],
-  playful:['The prophecy says {w}. The scale says nothing until you stand on it.','{w} kg foretold. Go prove the System right, or gloriously wrong.','A prophecy of {w} is waiting to be judged. You are the judge. Scale, please.'],
-  savage:['{w} kg was foretold. A prophecy nobody checks is just a guess.','The System bet on {w}. Weigh in and settle it.','The scale has the answer to {w}. Ten seconds. Go.']};
+/* no number in it: a weight set the night before must not become a target to chase by morning (Adeyemi) */
+const MORNING={nice:['Last night the System made a prophecy. One weigh in and you will know.','The prophecy waits on the scale. Weigh in before breakfast.','A prophecy was written last night. Step on and see.'],
+  playful:['The System made a call last night. Weigh in and see if it was right.','A prophecy is waiting to be judged. You are the judge. Scale, please.','Prophecy pending. The scale has the answer.'],
+  savage:['A prophecy nobody checks is just a guess. Weigh in.','The System bet on last night. Settle it on the scale.','The scale has the answer. Ten seconds. Go.']};
 N.MORNING=MORNING;
 /* 0.18: the words come from the big bank in lines.js when it is there (eleven a tone). The learner still chooses one of three wordings: wording w is every third
    line starting at w, and the day moves along within it, so the same reminder reads differently all week. Tomorrow's streak lines cannot know the count. */
@@ -119,7 +120,7 @@ N.channelOf=slot=>{const c=N.kindOf(slot);return CH().channel(N.packOf(c),c)};
 N.soundOf=slot=>{const c=N.kindOf(slot);return CH().file(N.packOf(c),c)};
 /* one word for the Settings row */
 N.soundName=()=>{const C=CH();if(!C)return'';const l=C.CATS.map(c=>N.packOf(c.id));return l.every(k=>k===l[0])?C.PACKS[l[0]].name:'My mix'};
-let chans='';
+let chans='',lastSig='',lastAt=0,tidied='';
 const chosen=()=>CH().CATS.map(c=>N.packOf(c.id)).join();
 N.channels=async function(force){
   const p=LN(),C=CH();if(!p||!C)return;
@@ -162,8 +163,11 @@ N.schedule=async function(){
     const mc=E.moodCtx?E.moodCtx():null,wT=E.cfg().water||0;
     const done={water:!!d.waterHit,weigh:!!d.weighed,lunch:ms('lunch'),dinner:ms('dinner'),rehab:!!(d.reh&&d.reh.done),spark:!!d.spark||!(E.sparkInfo().n>=2),clear:!!d.closed,
       breakfast:ms('breakfast'),midwater:!!d.waterHit||(d.water||0)>=wT*.4,gym:mc?!mc.liftOpen:false};
-    /* a session reminder only makes sense for the next few days, and never on a rest day */
-    const skipDay=(slot,k,day)=>slot==='gym'&&(day>2||E.planFor(k)==='Rest');
+    /* a session reminder only makes sense for the next few days, and never on a rest day; on a pain day or after a red or sharp check there is no session reminder
+       today, and rehab speaks only in the gentlest words (Adeyemi). While a free day is left in the week the streak is not on the line, so no streak reminder. */
+    const hurt=d.workout==='pain'||(E.light&&E.checkedIn&&E.checkedIn(d.reh)&&E.light(d.reh)==='red');
+    const freeLeft=E.sparkInfo&&E.sparkInfo().freeLeft>0;
+    const skipDay=(slot,k,day)=>(slot==='gym'&&(day>2||E.planFor(k)==='Rest'||(day===0&&hurt)))||(slot==='spark'&&day===0&&freeLeft);
     await N.channels();
     const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
@@ -172,14 +176,14 @@ N.schedule=async function(){
     const ahead=N.ahead();await N.actions();
     const plan2={};
     for(let day=0;day<14;day++){
-      const k=E.addDays(today,day),cand=[];
+      const k=E.addDays(today,day);let cand=[];
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
         if(skipDay(slot,k,day))return;
         const own=N.timeOf(slot),t=own.t.split(':'),pk=learn&&E.nudgeLearns(slot)?E.nudgePick(slot,k,own.src==='own',3):null,min=+t[0]*60+ +t[1]+(pk?pk.shift:0),at=new Date(k+'T00:00:00');at.setHours(0,min,0,0);
         if(at.getTime()<=now+30000)return;
         if(pk&&pk.quiet)return;
-        const body=N.line(slot,lvl,day,k,pk).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
+        const body=N.line(slot,slot==='rehab'&&day===0&&hurt?'nice':lvl,day,k,pk).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
         cand.push({slot:slot,own:own.src==='own',keep:pk?{k:k,s:slot,min:min,arm:pk.arm,word:pk.word}:null,n:{id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot,k:k},actionTypeId:ACT[slot]||undefined,smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
       });
       ahead.filter(x=>x.day===day).forEach(x=>{
@@ -189,22 +193,27 @@ N.schedule=async function(){
       });
       /* 0.18: four a day at most, the ones set by hand always among them (E.nudgeChoose). The bedtime and the prophecy's morning line ride outside the four.
          A day's four are chosen the first time that day is planned and kept (S.capPlan): a later plan only drops what is done, it never adds, so the four hold across the day. */
+      if(cand.some(c=>c.slot==='morning'))cand=cand.filter(c=>c.slot!=='weigh'||c.own);   /* the prophecy's morning line already asks for the scale (Milo) */
       const extra=cand.filter(c=>c.extra&&c.own),rest=cand.filter(c=>!(c.extra&&c.own));
       const was=S.capPlan&&S.capPlan[k];let pickd;
       if(was&&E.nudgeChoose)pickd=rest.filter(c=>c.own||was.indexOf(c.slot)>=0);
-      else{pickd=E.nudgeChoose?E.nudgeChoose(rest):rest;if(S.capPlan&&E.nudgeChoose)plan2[k]=pickd.map(c=>c.slot)}
+      else{pickd=E.nudgeChoose?E.nudgeChoose(rest):rest;if(S.capPlan&&E.nudgeChoose&&day<=2)plan2[k]=pickd.map(c=>c.slot)}   /* only the next three days are kept: further days are chosen afresh, so the session reminder (three days ahead at most) is never locked out (Milo) */
       if(was)plan2[k]=was;
       pickd=pickd.concat(extra);
       pickd.forEach(c=>{list.push(c.n);if(c.keep)kept.push(c.keep)});
     }
     if(S.capPlan){S.capPlan=plan2;E.persist&&E.persist()}
     if(learn)E.nudgeKeep(kept);
+    /* nothing changed since the last plan: the phone already holds exactly these (Bolt: each leave scheduled 56 reminders again) */
+    const sig=list.map(x=>x.id+'|'+(+x.schedule.at)+'|'+x.body+'|'+x.channelId).join('~');
+    if(sig===lastSig&&Date.now()-lastAt<6*36e5)return;
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
     if(list.length)await p.schedule({notifications:list});
     const keep=new Set(list.map(x=>x.id)),pend=await p.getPending();
     const stale=(pend.notifications||[]).filter(n=>!keep.has(n.id));
     if(stale.length)await p.cancel({notifications:stale});
-    await N.tidyChannels();
+    lastSig=sig;lastAt=Date.now();
+    if(tidied!==chosen()){await N.tidyChannels();tidied=chosen()}
   }catch(e){}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)N.schedule()});

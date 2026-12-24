@@ -1,0 +1,213 @@
+# sculpting kit: signed distance fields on numpy grids, with the human body itself as one of the fields, so armour fits like armour
+import numpy as np, time
+from scipy.spatial import cKDTree
+from scipy.ndimage import map_coordinates
+from skimage.measure import marching_cubes
+import fast_simplification, trimesh
+sat=lambda x:np.clip(x,0,1)
+def sstep(a,b,x):
+    t=sat((x-a)/(b-a));return t*t*(3-2*t)
+def smin(a,b,k):
+    h=np.maximum(k-np.abs(a-b),0)/k;return np.minimum(a,b)-h*h*k*.25
+def smax(a,b,k):return -smin(-a,-b,k)
+def ln(v):return np.sqrt((v*v).sum(-1))
+def ell(P,c,r):
+    q=P-np.asarray(c);r=np.asarray(r,float);k0=ln(q/r);k1=ln(q/(r*r));return np.where(k1<1e-9,-r.min(),k0*(k0-1)/np.maximum(k1,1e-9))
+def cap(P,a,b,r1,r2):
+    a=np.asarray(a,float);b=np.asarray(b,float);ba=b-a;h=sat(((P-a)@ba)/(ba@ba));return ln(P-a-h[...,None]*ba)-(r1+(r2-r1)*h)
+def box(P,c,h,r=0,R=None):
+    q=P-np.asarray(c)
+    if R is not None:q=q@np.asarray(R)
+    q=np.abs(q)-np.asarray(h);return ln(np.maximum(q,0))+np.minimum(q.max(-1),0)-r
+def plane(P,p,n):
+    n=np.asarray(n,float);n=n/np.linalg.norm(n);return (P-np.asarray(p))@n
+def rotm(ax,a):
+    ax=np.asarray(ax,float);ax=ax/np.linalg.norm(ax);K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]);return np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
+class Field:
+    """a mesh turned into a smooth distance field on a grid"""
+    def __init__(s,V,Fq,h=.06,band=1.3,pad=1.5):
+        T=[];[T.extend([[f[0],f[i],f[i+1]] for i in range(1,len(f)-1)]) for f in Fq]
+        T=np.array(T);V=np.asarray(V,float)
+        # close the openings (neck, wrists), so that inside and outside are clear
+        E=np.sort(np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1);u,cn=np.unique(E,axis=0,return_counts=True);bd={tuple(e) for e in u[cn==1]};nx={}
+        for t in T:
+            for x,y in((t[0],t[1]),(t[1],t[2]),(t[2],t[0])):
+                if (min(x,y),max(x,y)) in bd:nx[y]=x
+        add=[];VV=list(V);seen=set()
+        for k in list(nx):
+            if k in seen:continue
+            loop=[k];seen.add(k);q=nx[k]
+            while q!=k and q in nx and q not in seen:loop.append(q);seen.add(q);q=nx[q]
+            VV.append(V[loop].mean(0));c=len(VV)-1;add+=[[loop[i],loop[(i+1)%len(loop)],c] for i in range(len(loop))]
+        V=np.array(VV);T=np.concatenate([T,np.array(add)]) if add else T
+        m=trimesh.Trimesh(V,T,process=False);s.mesh=m
+        for _ in range(2):m=m.subdivide()
+        pts=m.vertices;nr=m.vertex_normals;use=np.unique(m.faces);pts=pts[use];nr=nr[use];s.lo=pts.min(0)-pad;hi=pts.max(0)+pad;s.h=h;n=np.ceil((hi-s.lo)/h).astype(int)+1;s.n=n
+        t=cKDTree(pts);c=4;g=[np.arange(0,k+c,c) for k in n];G=np.stack(np.meshgrid(*g,indexing='ij'),-1);Q=(s.lo+G*h).reshape(-1,3);d,i=t.query(Q,workers=3)
+        sg=np.sign(((Q-pts[i])*nr[i]).sum(-1));sg[sg==0]=1;d=d.reshape(G.shape[:3]);sg=sg.reshape(G.shape[:3]);up=lambda a:np.repeat(np.repeat(np.repeat(a,c,0),c,1),c,2)[:n[0],:n[1],:n[2]]
+        D=(up(sg)*band).astype(np.float32);I=np.argwhere(up(d<band+c*h*1.8));Q=s.lo+I*h;dd,i=t.query(Q,workers=3,k=4);w=1/(dd+1e-4)**2;w/=w.sum(1,keepdims=True)
+        q=((Q[:,None]-pts[i])*nr[i]).sum(-1);sd=(q*w).sum(1);v=np.where(dd[:,0]<h*2.2,np.clip(sd,-dd[:,0]-h,dd[:,0]+h),np.where(q[:,0]<0,-1,1)*dd[:,0]);D[tuple(I.T)]=np.clip(v,-band,band)
+        s.D=D
+    def __call__(s,P):
+        c=((P-s.lo)/s.h);sh=c.shape[:-1];return map_coordinates(s.D,c.reshape(-1,3).T,order=1,mode='nearest').reshape(sh)
+def mesh(f,lo,hi,h,tris,mat,smooth=0,flip=False):
+    """the surface of f in a box, thinned to about `tris` triangles, with the exact normals of the field"""
+    lo=np.asarray(lo,float);hi=np.asarray(hi,float);n=np.ceil((hi-lo)/h).astype(int)+1
+    ax=[lo[i]+np.arange(n[i])*h for i in range(3)];P=np.stack(np.meshgrid(*ax,indexing='ij'),-1);D=f(P).astype(np.float32)
+    if D.min()>0 or D.max()<0:raise SystemExit('empty part '+str(mat)+' '+str(D.min()))
+    D=np.pad(D,1,constant_values=max(.2,h*2));v,t,_,_=marching_cubes(D,0,spacing=(h,)*3);v=v+lo-h
+    if len(t)>tris*1.05:
+        v,t=fast_simplification.simplify(v.astype(np.float32),t.astype(np.int32),target_count=int(tris),agg=6)
+        if len(t)>tris*1.05:v,t=fast_simplification.simplify(v.astype(np.float32),t.astype(np.int32),target_count=int(tris),agg=9)
+    m=trimesh.Trimesh(v,t,process=True);v=np.asarray(m.vertices);t=np.asarray(m.faces)
+    v,t=v,t
+    e=h*.6;g=np.stack([f(v+np.eye(3)[i]*e)-f(v-np.eye(3)[i]*e) for i in range(3)],-1);l=ln(g)[:,None];g=np.where(l>1e-9,g/np.maximum(l,1e-9),m.vertex_normals)
+    # triangles wound outwards
+    fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);s=(fn*g[t].mean(1)).sum(1);t[s<0]=t[s<0][:,::-1]
+    return {'v':v,'n':g,'t':t,'mat':mat}
+# loads the MakeHuman base mesh (CC0), applies body-shape targets, returns vertices (metres-ish, y up, facing +z), faces by group, joints and weights
+import numpy as np, json, os, glob
+D='/home/user/makehumancommunity/makehuman/makehuman/data/'
+def load(targets):
+    V=[];F={};g=None
+    for l in open(D+'3dobjs/base.obj'):
+        if l.startswith('v '):V.append([float(x) for x in l.split()[1:4]])
+        elif l.startswith('g '):g=l.split()[1];F.setdefault(g,[])
+        elif l.startswith('f '):F[g].append([int(t.split('/')[0])-1 for t in l.split()[1:]])
+    V=np.array(V)
+    for t,w in targets.items():
+        for l in open(D+'targets/'+t+'.target'):
+            if l[0]=='#' or not l.strip():continue
+            i,x,y,z=l.split();V[int(i)]+=w*np.array([float(x),float(y),float(z)])
+    r=json.load(open(D+'rigs/default.mhskel'));J={k:V[v].mean(0) for k,v in r['joints'].items()}
+    W=json.load(open(D+'rigs/default_weights.mhw'))['weights']
+    B={k:(J[b['head']],J[b['tail']],b['parent']) for k,b in r['bones'].items()}
+    return V,F,B,W
+ATH={'macrodetails/caucasian-male-young':1.0,'macrodetails/universal-male-young-maxmuscle-averageweight':.75,'macrodetails/universal-male-young-averagemuscle-averageweight':.25,
+     'macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions':1.0,'macrodetails/height/male-young-maxmuscle-averageweight-maxheight':.35}
+# skeleton, weights, hands in a grip, the face; writes model.js for the viewer
+import sys,pickle,json,base64,numpy as np;sys.path.insert(0,'.')
+from build import *
+BN=['pelvis','spine','chest','neck','head','clavL','uarmL','farmL','handL','clavR','uarmR','farmR','handR','thighL','shinL','footL','toeL','thighR','shinR','footR','toeR','sword','item']
+PAR=[-1,0,1,2,3,2,5,6,7,2,9,10,11,0,13,14,15,0,17,18,19,-1,-1]
+def rest():
+    r={'pelvis':j('spine05'),'spine':j('spine04'),'chest':j('spine02'),'neck':j('neck01'),'head':np.array([0,9.95,.25])}
+    for s,m in (('L',np.array([1,1,1.])),('R',MX)):
+        r['clav'+s]=j('clavicle.L')*m;r['uarm'+s]=SH*m;r['farm'+s]=EL*m;r['hand'+s]=WR*m;r['thigh'+s]=HP*m;r['shin'+s]=KN*m;r['foot'+s]=AN*m;r['toe'+s]=j('toe1-1.L')*m
+    r['sword']=np.zeros(3);r['item']=np.zeros(3);return np.array([r[k] for k in BN])
+R=rest()
+def mapbone(k):
+    s='L' if k.endswith('.L') else 'R' if k.endswith('.R') else ''
+    b=k.split('.')[0]
+    for pre,to in (('spine05','pelvis'),('root','pelvis'),('pelvis','pelvis'),('spine04','spine'),('spine03','spine'),('spine02','chest'),('spine01','chest'),('breast','chest'),('neck','neck'),('clavicle','clav'+s),('shoulder01','clav'+s),('upperarm','uarm'+s),('lowerarm','farm'+s),('wrist','hand'+s),('metacarpal','hand'+s),('finger','hand'+s),('upperleg','thigh'+s),('lowerleg','shin'+s),('foot','foot'+s),('toe','toe'+s)):
+        if b.startswith(pre):return to
+    return 'head'
+def weights():
+    M=np.zeros((len(V),len(BN)))
+    for k,l in W.items():
+        b=BN.index(mapbone(k));l=np.array(l)
+        if len(l):M[l[:,0].astype(int),b]+=l[:,1]
+    s=M.sum(1,keepdims=True);return np.where(s>0,M/np.maximum(s,1e-9),0)
+MW=weights()
+tid=np.array(sorted({i for q in F['helper-tights'] for i in q}));bid=np.array(sorted({i for q in F['body'] for i in q}));tid=tid[MW[tid].sum(1)>.5];kt=cKDTree(V[tid]);kb=cKDTree(V[bid])
+def near(p,k=6,ids=tid,t=kt):
+    d,i=t.query(p,k=k);w=1/(d+.03)**2;w/=w.sum(1,keepdims=True);return (MW[ids[i]]*w[...,None]).sum(1)
+def one(n,**kw):
+    w=np.zeros((n,len(BN)))
+    for k,v in kw.items():w[:,BN.index(k)]=v
+    return w
+def bind(name,p):
+    v=p['v'];n=len(v)
+    if name in('chest','core','setting','chestrim'):w=one(n,chest=1.);return w
+    if name=='belly':
+        t=sat((v[:,1]-3.4)/2.0);w=one(n);w[:,0]=sat(1-t*2);w[:,1]=1-np.abs(t*2-1);w[:,2]=sat(t*2-1);return w
+    if name in('belt','buckle','pouch'):return one(n,pelvis=1.)
+    if name=='tasset':t=sat((2.6-v[:,1])/2.2);w=one(n);w[:,0]=1-.62*t;w[:,BN.index('thighL')]=.62*t;return w
+    if name in('pauldron','rim'):
+        a=(v-SH)@UA;t=sat((a+.2)/1.9);t=.28+.62*t;w=one(n);w[:,BN.index('clavL')]=(1-t)*.75;w[:,2]=(1-t)*.25;w[:,BN.index('uarmL')]=t;return w
+    if name in('bracer','cuff'):return one(n,farmL=1.)
+    if name=='elbow':return one(n,farmL=.5,uarmL=.5)
+    if name=='knee':return one(n,shinL=.55,thighL=.45)
+    if name=='greave':return one(n,shinL=1.)
+    if name=='boot':
+        t=sat((v[:,2]-1.55)/.7)*sat((-8.0-v[:,1])/.4);u=sat((v[:,1]+8.45)/.7);w=one(n);w[:,BN.index('toeL')]=t;w[:,BN.index('shinL')]=(1-t)*u;w[:,BN.index('footL')]=(1-t)*(1-u);return w
+    if name=='bootcuff':return one(n,shinL=1.)
+    if name=='mask':return one(n,head=1.)
+    if name=='hood':
+        t=sstep(8.7,10.3,v[:,1]);w=one(n);w[:,4]=t;w[:,3]=(1-t)*.45;w[:,2]=(1-t)*.55;return w
+    if name=='cowl':t=sstep(8.3,9.7,v[:,1])*.35;w=one(n);w[:,3]=t;w[:,2]=1-t;return w
+    if name in('blade','rune','guard','grip','pommel'):return one(n,sword=1.)
+    return near(v)
+# the hand, bent around a handle finger by finger
+def hand():
+    K=mapbone;ids=np.array([i for i in bid if MW[i,BN.index('handL')]>.35]);keep=np.zeros(len(V),bool);keep[ids]=1
+    X=V.copy();fw={k:np.array(l) for k,l in W.items() if k.endswith('.L') and (k.startswith('finger'))}
+    kn=[np.array(B[f'finger{i}-1.L'][0]) for i in range(2,6)];across=nrm(kn[3]-kn[0]);fwd=nrm(np.mean(kn,0)-WR);palm=nrm(np.cross(fwd,across));
+    if palm@(np.array(B['finger1-3.L'][1])-np.mean(kn,0))<0:palm=-palm
+    out=X.copy()
+    for i in range(1,6):
+        js=[np.array(B[f'finger{i}-{s}.L'][0]) for s in (1,2,3)]+[np.array(B[f'finger{i}-3.L'][1])];pts=[q.copy() for q in js];Rs=[];Rc=np.eye(3)
+        for s in range(3):
+            dirv=nrm(js[s+1]-js[s])
+            if i==1:ax=nrm(np.cross(dirv,palm*.55-across*.0+fwd*.55));an=[.35,.55,.45][s]
+            else:ax=nrm(np.cross(dirv,palm));an=[1.02,1.42,.95][s]+(.05*(i-2))
+            Rc=Rc@rotm(ax,an);Rs.append(Rc)
+        c=[js[0]]
+        for s in range(3):c.append(c[s]+Rs[s]@(js[s+1]-js[s]))
+        for s in range(3):
+            l=fw.get(f'finger{i}-{s+1}.L')
+            if l is None or not len(l):continue
+            ii=l[:,0].astype(int);w=l[:,1][:,None];out[ii]+=w*((X[ii]-js[s])@Rs[s].T+c[s]-X[ii])
+    fs=[q for q in F['body'] if all(keep[a] for a in q)]
+    idl=sorted({a for q in fs for a in q});m={a:n for n,a in enumerate(idl)};P=out[idl];t=[]
+    for q in fs:
+        q=[m[a] for a in q];t+=[[q[0],q[1],q[2]]]+([[q[0],q[2],q[3]]] if len(q)>3 else [])
+    tm=trimesh.Trimesh(P,np.array(t),process=False);tm=tm.subdivide();tm=trimesh.smoothing.filter_taubin(tm,iterations=6)
+    P=tm.vertices+tm.vertex_normals*.055;Z,t2=fast_simplification.simplify(P.astype(np.float32),tm.faces.astype(np.int32),target_count=900,agg=5);tm=trimesh.Trimesh(Z,t2)
+    v=np.asarray(tm.vertices);w=one(len(v));t=sat(((v-WR)@FA+.25)/.5);w[:,BN.index('handL')]=t;w[:,BN.index('farmL')]=1-t
+    tips=np.mean([out[fw[f'finger{i}-3.L'][:,0].astype(int)].mean(0) for i in range(2,6)],0);kc=np.mean(kn,0);gc=kc*.45+tips*.55+palm*.02
+    return {'v':v,'n':np.asarray(tm.vertex_normals),'t':np.asarray(tm.faces),'mat':LEATHER},w,gc,across,palm,fwd
+def face():
+    keep=np.zeros(len(V),bool);e=MW[:,4]>.5;ids=[i for i in bid if e[i] and V[i][1]>9.6 and V[i][2]>-.2];keep[ids]=1
+    fs=[q for q in F['body'] if all(keep[a] for a in q)];idl=sorted({a for q in fs for a in q});m={a:n for n,a in enumerate(idl)};P=V[idl];t=[]
+    for q in fs:
+        q=[m[a] for a in q];t+=[[q[0],q[1],q[2]]]+([[q[0],q[2],q[3]]] if len(q)>3 else [])
+    Z,t2=fast_simplification.simplify(P.astype(np.float32),np.array(t,np.int32),target_count=900,agg=5);tm=trimesh.Trimesh(Z,t2);return {'v':np.asarray(tm.vertices),'n':np.asarray(tm.vertex_normals),'t':np.asarray(tm.faces),'mat':SKIN},one(len(tm.vertices),head=1.)
+def swapw(w):
+    q=w.copy()
+    for a in ('clav','uarm','farm','hand','thigh','shin','foot','toe'):l,r=BN.index(a+'L'),BN.index(a+'R');q[:,l],q[:,r]=w[:,r],w[:,l]
+    return q
+if __name__=='__main__':
+    parts=pickle.load(open('parts.pkl','rb'));L=[]
+    for k,(p,mr) in parts.items():
+        w=bind(k,p);L.append((k,p,w))
+        if mr:L.append((k+'R',mir(p),swapw(w)))
+    h,hw,gc,ac,pl,fw=hand();L.append(('hand',h,hw));L.append(('handR',mir(h),swapw(hw)));fc,fcw=face();L.append(('face',fc,fcw))
+    print('grip centre',np.round(gc,2),'axis',np.round(ac,2),'palm',np.round(pl,2),'hand tris',len(h['t']),'face',len(fc['t']))
+    # ambient light that reaches each point, from rays (embree)
+    big=trimesh.util.concatenate([trimesh.Trimesh(p['v'],p['t'],process=False) for k,p,w in L if k not in('blade','rune','guard','grip','pommel')])
+    from trimesh.ray.ray_pyembree import RayMeshIntersector
+    ri=RayMeshIntersector(big);rng=np.random.default_rng(3);N=96;g=np.arange(N)+.5;ph=np.arccos(1-2*g/N);th=np.pi*(1+5**.5)*g;S=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],-1)
+    def ao(p):
+        o=p['v']+p['n']*.05;a=np.zeros(len(o));tw=np.zeros(len(o))
+        for s in S:
+            c=p['n']@s;m=c>.02;
+            if not m.any():continue
+            wt=c[m]*(.62+.38*s[1]);loc,ir,_=ri.intersects_location(o[m],np.repeat(s[None],m.sum(),0),multiple_hits=False);occ=np.zeros(m.sum())
+            if len(ir):dd=ln(loc-o[m][ir]);occ[ir]=np.exp(-dd/2.6)
+            a[m]+=wt*(1-occ);tw[m]+=wt
+        return a/np.maximum(tw,1e-6)
+    VV,NN,TT,AA,MM,BI,BW=[],[],[],[],[],[],[];o=0;info={}
+    for k,p,w in L:
+        sw=k in('blade','rune','guard','grip','pommel');a=np.ones(len(p['v'])) if sw else ao(p);i=np.argsort(-w,1)[:,:4];ww=np.take_along_axis(w,i,1);ww/=ww.sum(1,keepdims=True)
+        info[k]=[o,len(p['v']),sum(len(x) for x in TT)*3,len(p['t'])*3];VV.append(p['v']);NN.append(p['n']);TT.append(p['t']+o);AA.append(a);MM.append(np.full(len(a),p['mat']));BI.append(i);BW.append(ww);o+=len(a)
+    c=np.concatenate;v=c(VV);print('vertices',len(v),'triangles',len(c(TT)))
+    b=lambda a,t:base64.b64encode(np.ascontiguousarray(a).astype(t).tobytes()).decode()
+    json_={'bones':BN,'par':PAR,'rest':np.round(R,4).tolist(),'parts':info,'grip':{'c':gc.tolist(),'axis':ac.tolist(),'palm':pl.tolist(),'fwd':fw.tolist()},'v':b(v,'<f4'),'n':b(c(NN),'<f4'),'t':b(c(TT),'<u4'),'ao':b(c(AA),'<f4'),'m':b(c(MM),'u1'),'bi':b(c(BI),'u1'),'bw':b(c(BW),'<f4')}
+    open('model.js','w').write('window.MODEL='+json.dumps(json_)+';')
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'/opt/node-tools/node_modules/playwright'),fs=require('fs');
+(async()=>{const [,,out,code,w,h,files]=process.argv;const b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const p=await b.newPage({viewport:{width:+w||1200,height:+h||900},deviceScaleFactor:1});p.on('console',m=>/GL Driver/.test(m.text())||console.log('>',m.text()));p.on('pageerror',e=>console.log('ERR',e.message));
+ await p.setContent('<body style="margin:0;background:#000;display:flex;flex-wrap:wrap"></body>');for(const f of (files||'gl0.js,model.js').split(','))await p.addScriptTag({content:fs.readFileSync(f,'utf8')});
+ const r=await p.evaluate(fs.readFileSync(code,'utf8'));if(r)console.log(r);await p.screenshot({path:out});await b.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
+Shell cwd was reset to /home/user/Habit-Sync

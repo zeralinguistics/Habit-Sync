@@ -19,20 +19,25 @@ const q15=m=>Math.round(m/15)*15;
 
 /* ======================== last night, from the phone ======================== */
 /* called when the app comes back: `away` is when it was last left (S().seen). A night is an evening leave (7 pm to 4:30 am), three to fourteen hours away,
-   and a morning return (3 am to 1 pm) on the day it belongs to. Falling asleep takes about a quarter of an hour, so bed is the leave plus fifteen minutes. */
+   and a morning return (3 am to 1 pm) on the day it belongs to. Falling asleep takes about a quarter of an hour, so bed is the leave plus fifteen minutes.
+   Council round (Luna, Vale): leaving the app is not putting the phone down, so the leave must be 9 pm or later, a night is 11 h at most, and a guess more than
+   two hours above the owner's usual night is not offered (the sleep sheet is the place for that). */
 E.SLEEP_LAG=15;
 E.noteReturn=function(away,now){
   now=now||Date.now();if(!(away>0)||now<=away)return null;
   const gone=(now-away)/6e4,a=minOf(away),b=minOf(now),k=dkey();
   if(gone<180||gone>840)return null;
-  if(!(a>=1140||a<270))return null;
+  if(!(a>=1260||a<270))return null;
   if(b<180||b>780||calKey(now)!==k)return null;
   if(E.sleepOf(k).h!=null)return null;
   const s=S();if(s.guess&&s.guess.k===k)return s.guess;
   const bed=q15(a+E.SLEEP_LAG)%1440,wake=q15(b),h=Math.round(((wake-bed+1440)%1440)/60*4)/4;
-  if(h<3||h>14)return null;
+  if(h<3||h>11)return null;
+  const us=E.usualSleep();if(us!=null&&h>us+2)return null;
   s.guess={k:k,bed:bed,wake:wake,h:h,no:false};E.persist();return s.guess;
 };
+/* the owner's usual night: the median of the last fourteen known nights (five at least) */
+E.usualSleep=function(){const k=dkey(),a=[];for(let i=1;i<=14;i++){const h=E.sleepOf(addDays(k,-i)).h;if(h!=null)a.push(h)}if(a.length<5)return null;a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
 /* the guess still worth asking about: today's, not answered, and no sleep known yet */
 E.sleepGuess=function(){
   const g=S().guess;if(!g||g.k!==dkey()||g.no||E.sleepOf(g.k).h!=null)return null;
@@ -50,15 +55,16 @@ E.answerGuess=function(a){
 /* ======================== the Sleep page ======================== */
 /* the energy across a waking day, 0 to 100, from wake to bed. Process S rises toward 1 while awake (time constant 18 h); process C is the body clock,
    lowest about 4 am and highest about 6 pm, with the small dip after lunch. Energy is C minus S, scaled; a short night starts S higher. */
-E.energyCurve=function(wake,bed,lastH){
+E.energyCurve=function(wake,bed,lastH,shift){
   wake=wake!=null?wake:E.wakeTime().min;bed=bed!=null?bed:wake+16*60;if(bed<=wake)bed+=1440;
-  const debt=clamp((E.SLEEP_NEED-(lastH!=null?lastH:E.SLEEP_NEED))/E.SLEEP_NEED,0,.6),s0=.15+.5*debt,pts=[];
+  const debt=clamp((E.SLEEP_NEED-(lastH!=null?lastH:E.SLEEP_NEED))/E.SLEEP_NEED,0,.6),s0=.15+.5*debt,pts=[],sh=clamp(shift||0,-180,240)/60;   /* a late sleeper's body clock runs later (Luna) */
   for(let m=wake;m<=bed;m+=30){
-    const t=(m-wake)/60,Sp=1-(1-s0)*Math.exp(-t/18),c=((m%1440)/60),C=.5+.38*Math.cos((c-18)/24*2*Math.PI)-.08*Math.exp(-Math.pow((c-14.5)/1.3,2));
+    const t=(m-wake)/60,Sp=1-(1-s0)*Math.exp(-t/18),c=((m%1440)/60)-sh,C=.5+.38*Math.cos((c-18)/24*2*Math.PI)-.08*Math.exp(-Math.pow((c-14.5)/1.3,2));
     pts.push({m:m%1440,v:Math.round(clamp((C-.55*Sp+.25)/.95,0,1)*100)});
   }
-  let best=pts[0],low=pts[0];pts.forEach(p=>{if(p.v>best.v)best=p});
-  pts.filter(p=>p.m>=720&&p.m<=1020).forEach(p=>{if(low===pts[0]||p.v<low.v)low=p});
+  let best=pts[0],low=null;pts.forEach(p=>{if(p.v>best.v)best=p});
+  /* a dip is named only where the curve really turns down and up again (Vale: the edge of a window is not a low) */
+  for(let i=2;i<pts.length-2;i++){const p=pts[i];if(p.v<pts[i-2].v-1&&p.v<pts[i+2].v-1&&p.v<=pts[i-1].v&&p.v<=pts[i+1].v&&(!low||p.v<low.v))low=p}
   return{pts:pts,peak:best,dip:low};
 };
 const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)*(x-m))))};
@@ -68,15 +74,18 @@ E.sleepPage=function(){
   const k=dkey(),nights=[];
   for(let i=13;i>=0;i--){const q=addDays(k,-i),d=day(q),sl=E.sleepOf(q);nights.push({k:q,h:sl.h,bed:d&&d.bed!=null?d.bed:null,wake:d&&d.wake!=null?d.wake:null})}
   const last7=nights.slice(-7).filter(n=>n.h!=null),known=nights.filter(n=>n.h!=null);
-  const avg=last7.length?Math.round(mean(last7.map(n=>n.h))*10)/10:null,debt=Math.round(last7.reduce((a,n)=>a+Math.max(0,E.SLEEP_NEED-n.h),0)*10)/10;
+  /* one number, one value: the week is Stats' own (the last seven finished days, E.trendOf), and so is the debt (Ida) */
+  const tr=E.trendOf?E.trendOf('sleep',28):null,wk=tr?tr.pts.slice(-7).filter(p=>p.v!=null):last7.map(n=>({v:n.h}));
+  const avg=tr&&tr.avg!=null?Math.round(tr.avg*10)/10:wk.length?Math.round(mean(wk.map(p=>p.v))*10)/10:null,debt=Math.round(wk.reduce((a,p)=>a+Math.max(0,E.SLEEP_NEED-p.v),0)*10)/10;
   const beds=known.filter(n=>n.bed!=null).map(n=>bedN(n.bed)),wakes=known.filter(n=>n.wake!=null).map(n=>n.wake);
   const spread=beds.length>=4||wakes.length>=4?Math.round(Math.max(beds.length>=4?sd(beds):0,wakes.length>=4?sd(wakes):0)):null;
-  const steady=spread==null?null:spread<=30?'Steady':spread<=60?'Loose':'All over';
-  const t=E.tonight(),last=E.sleepOf(k).h,curve=E.energyCurve(t.wake,null,last);
+  const steady=spread==null?null:spread<=30?'Steady':spread<=60?'Loose':'Varied';
+  const mids=known.filter(n=>n.bed!=null&&n.wake!=null).map(n=>{const b=bedN(n.bed),w=n.wake+1440;return(b+w)/2-1440}),mid=mids.length>=4?mids.sort((a,b)=>a-b)[Math.floor(mids.length/2)]:null;
+  const t=E.tonight(),last=E.sleepOf(k).h,curve=E.energyCurve(t.wake,null,last,mid!=null?mid-240:0);
   let line;
   if(!known.length)line='No nights yet. Log one at the weigh-in, or let the phone guess it.';
-  else if(debt>=3)line='You are '+hm(debt)+' behind this week. Two early nights close most of it.';
-  else if(steady==='All over')line='Same bedtime every night does more than one long sleep.';
+  else if(debt>=3)line='You are '+hm(debt)+' behind this week. Thirty minutes earlier every night closes it.';
+  else if(steady==='Varied')line='Same bedtime every night does more than one long sleep.';
   else if(avg!=null&&avg>=E.SLEEP_NEED-.25)line='Your sleep is where it should be. Keep the hours.';
   else line='In bed by '+E.clock(t.bed)+' tonight puts you back on track.';
   return{nights:nights,avg:avg,debt:debt,spread:spread,steady:steady,tonight:t,curve:curve,line:line,need:E.SLEEP_NEED};
@@ -92,25 +101,29 @@ E.prophesy=function(){
   if(m<1200)return p.last&&p.last.k===tk?p.last:null;
   if(p.last&&p.last.k===tk)return p.last;
   const a=E.weightAhead&&E.weightAhead();if(!a)return null;
-  const w=Math.round(a.at(1)*10)/10,r=E.tomorrow?E.tomorrow().plan.v:null;
+  const w=Math.round(a.at(1)*10)/10,r=E.tomorrow?E.tomorrow().plan.v:null,bd=E.prophBand();
   const ks=Object.keys(s.weights).filter(q=>q<=k).sort(),pl=ks.length?s.weights[ks[ks.length-1]]:w;
-  p.last={k:tk,w:w,lo:Math.round((w-E.PROPH_BAND)*10)/10,hi:Math.round((w+E.PROPH_BAND)*10)/10,pl:Math.round(pl*10)/10,rec:r!=null?r:null,told:false,judged:false,hit:false};
+  p.last={k:tk,w:w,lo:Math.round((w-bd)*10)/10,hi:Math.round((w+bd)*10)/10,pl:Math.round(pl*10)/10,rec:r!=null?r:null,told:false,judged:false,hit:false};
   E.persist();return p.last;
 };
 /* after today's weigh-in: what was foretold, what came, and the running count. Judged once. */
 E.reveal=function(){
   const s=S(),k=dkey(),p=s.proph,l=p.last;if(!l||l.k!==k)return null;
   const w=s.weights[k];if(w==null)return null;
-  if(!l.judged){l.judged=true;l.hit=w>=l.lo-1e-9&&w<=l.hi+1e-9;p.n++;if(l.hit)p.hit++;if(l.pl!=null&&Math.abs(w-l.pl)<=E.PROPH_BAND+1e-9)p.pn++;E.persist()}
+  if(!l.judged){l.judged=true;l.hit=w>=l.lo-1e-9&&w<=l.hi+1e-9;p.n++;if(l.hit)p.hit++;const ow=Math.abs(w-l.w),pw=l.pl!=null?Math.abs(w-l.pl):ow;if(pw<=(l.hi-l.lo)/2+1e-9)p.pn++;p.e=Math.round((p.e+ow)*100)/100;p.pe=Math.round((p.pe+pw)*100)/100;p.errs=p.errs.concat([Math.round(ow*100)/100]).slice(-30);E.persist()}
   return{w:l.w,real:w,hit:l.hit,off:Math.round((w-l.w)*10)/10,n:p.n,right:p.hit,rec:l.rec,told:l.told};
 };
-/* the plainest guess is that the scale says what it said last. From 14 judged mornings on, a prophecy that is right less often than that is kept but not shown. */
-E.prophecyTrusted=function(){const p=S().proph;return p.n<14||p.hit>=p.pn};
+/* the plainest guess is that the scale says what it said last. From 14 judged mornings on, a prophecy whose total error is larger than that guess's is kept
+   but not shown (judged on paired error, as the weight self-check is: a wide band alone would make any guess look right; Vale) */
+E.prophecyTrusted=function(){const p=S().proph;return p.n<14||p.e<=p.pe};
+/* the band is the owner's own: the 60th percentile of the last one-day misses (seven at least), a fifth to half a kilo; half a kilo until then */
+E.prophBand=function(){const a=S().proph.errs.slice().sort((x,y)=>x-y);if(a.length<7)return E.PROPH_BAND;return clamp(Math.round(a[Math.floor(a.length*.6)]*20)/20,.2,.5)};
 E.revealSeen=function(){const l=S().proph.last;if(l&&l.k===dkey()){l.told=true;E.persist()}};
 
 /* ======================== the chest's story ======================== */
 /* one page a day, the next one each time a chest is opened. After the last page the story starts again from the top. */
-E.storyPage=function(i){const st=HS.STORY||[];if(!st.length)return null;const n=((i%st.length)+st.length)%st.length;return Object.assign({i:n,of:st.length},st[n])};
+/* after the last page the book is finished: no page is told twice (Sable) */
+E.storyPage=function(i){const st=HS.STORY||[];if(!st.length||i<0||i>=st.length)return null;return Object.assign({i:i,of:st.length},st[i])};
 E.storyTurn=function(){
   const s=S(),y=s.story,k=dkey();
   if(y.day===k)return E.storyPage(y.p-1);
@@ -130,7 +143,8 @@ E.todayLine=function(o){
   const g=E.sleepGuess();
   if(g&&m<780)return{id:'night',t:'Slept '+E.clock(g.bed)+' to '+E.clock(g.wake)+'? '+hm(g.h)+'.',tone:'info',go:'sleepGuess'};
   const r=E.reveal();
-  if(r&&!r.told&&E.prophecyTrusted())return{id:'reveal',t:r.hit?'Called it: the prophecy said '+r.w.toFixed(1)+', the scale says '+r.real.toFixed(1)+'.':'The scale beat the prophecy: '+r.w.toFixed(1)+' foretold, '+r.real.toFixed(1)+' came.',tone:r.hit?'good':'info',go:'reveal'};
+  /* only a hit opens the morning; a miss is counted quietly, so the scale never starts the day as an opponent (Sable, Adeyemi) */
+  if(r&&!r.told&&r.hit&&E.prophecyTrusted())return{id:'reveal',t:'Called it: the prophecy said '+r.w.toFixed(1)+', the scale says '+r.real.toFixed(1)+'.',tone:'good',go:'reveal'};
   const pg=E.storyToday();
   if(pg&&S().story.read!==dkey()&&a.id!=='bed')return{id:'story',t:'Page '+(pg.i+1)+' of the story is in: '+pg.title+'.',tone:'good',go:'story'};
   if(a.id==='bed'){E.prophesy();return Object.assign({},a,{go:'windDown'})}
@@ -142,12 +156,13 @@ E.todayLine=function(o){
    days the app was used, times how much it matters (training and the streak most, the second water check least). With under a week of history the
    weights alone decide. */
 E.NUDGE_CAP=4;
-const WEIGHT={spark:1.3,gym:1.2,rehab:1.1,weigh:1,lunch:.9,dinner:.95,breakfast:.8,water:.7,bed:.75,weak:.85,clear:.45,midwater:.5};
+const WEIGHT={spark:.9,gym:1.2,rehab:1.1,weigh:1,lunch:.9,dinner:.95,breakfast:.8,water:.7,bed:.75,weak:.85,clear:.45,midwater:.5};
 const MISSED={weigh:d=>!d.weighed,breakfast:d=>!(d.done&&d.done.breakfast)&&!(d.skip&&d.skip.breakfast),lunch:d=>!(d.done&&d.done.lunch)&&!(d.skip&&d.skip.lunch),
-  dinner:d=>!(d.done&&d.done.dinner)&&!(d.skip&&d.skip.dinner),rehab:d=>!(d.reh&&d.reh.done),water:d=>!d.waterHit,midwater:d=>!d.waterHit,spark:d=>!d.spark,clear:d=>!d.closed&&!d.chest,
+  dinner:d=>!(d.done&&d.done.dinner)&&!(d.skip&&d.skip.dinner),rehab:d=>!(d.reh&&d.reh.done)&&d.workout!=='pain',water:d=>!d.waterHit,midwater:d=>!d.waterHit,spark:d=>!d.spark,clear:d=>!d.closed&&!d.chest,
   gym:d=>d.workout!=='done'&&d.workout!=='pain'&&d.workout!=='pass'};
 E.nudgeNeed=function(slot){
   const w=WEIGHT[slot]!=null?WEIGHT[slot]:.6,f=MISSED[slot];if(!f)return w*.5;
+  if((slot==='breakfast'||slot==='lunch'||slot==='dinner')&&E.eats&&!E.eats(slot))return 0;   /* a meal the owner does not eat needs no reminder (Vale) */
   const k=dkey();let n=0,miss=0;
   for(let i=1;i<=28;i++){const q=addDays(k,-i),d=day(q);if(!d||q<S().start)continue;if(!(d.items&&d.items.length)&&!d.weighed&&!(d.water>0)&&!d.workout)continue;
     if(slot==='gym'&&E.planFor(q)==='Rest')continue;n++;if(f(d))miss++}

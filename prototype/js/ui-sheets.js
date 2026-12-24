@@ -555,7 +555,9 @@ U.weighSheet=function(){
   const S=E.S(),d=E.day(),ks=Object.keys(S.weights).sort();
   wVal=S.weights[E.dkey()]||(ks.length?S.weights[ks[ks.length-1]]:S.startW);
   const lastSleep=ks.map(k=>S.days[k]&&S.days[k].sleep).filter(x=>x!=null).pop();
-  U.sh={type:'weigh',sleep:d.sleep!=null?d.sleep:(lastSleep!=null?lastSleep:7),touched:false};
+  /* 0.18: what is already known of last night comes first: logged, Samsung's, the phone's guess; only then the last night logged (it wrote over a measured night before) */
+  const g=E.sleepGuess?E.sleepGuess():null,known=d.sleep!=null?d.sleep:d.hSleep!=null?Math.round(d.hSleep*2)/2:g?Math.round(g.h*2)/2:null;
+  U.sh={type:'weigh',sleep:known!=null?known:(lastSleep!=null?lastSleep:7),touched:false,guess:!!(g&&d.sleep==null&&d.hSleep==null)};
   renderWeigh();
 };
 const sleepNote=h=>h>=7?'Good. +15 XP':h>=6?'Okay. +8 XP':'Short night. Be kind to yourself today';
@@ -582,10 +584,13 @@ A.wSave=function(){
   const gap=prevK.length?Math.max(1,E.daysBetween(prevK[prevK.length-1],E.dkey())):1,limit=Math.min(10,3+Math.max(0,gap-3)*.3);
   if(Math.abs(x-last)>limit&&sh.confirmed!==x){sh.confirmed=x;F.play('shake');U.sys('That is '+Math.abs(x-last).toFixed(1)+' kg '+(x<last?'below':'above')+' your last reading ('+last.toFixed(1)+'). Tap Save again if it is right.','bad');return}
   const r=E.logWeight(x);
-  const sl=sh.touched||E.day().sleep==null;   /* the hours on screen are saved, touched or not */
-  if(sl)E.logSleep(sh.sleep);
+  /* the hours on screen are saved when touched, or when nothing is known of last night; an untouched guess is taken as the phone saw it (bed and wake too) */
+  const sl=sh.touched||E.sleepOf(E.dkey()).h==null;
+  if(sl){if(!sh.touched&&sh.guess&&E.answerGuess)E.answerGuess('yes');else E.logSleep(sh.sleep)}
+  /* the prophecy is judged the moment the scale is read; only a hit is said, a miss is counted quietly (0.18) */
+  let called='';if(E.reveal){const rv=E.reveal();if(rv&&!rv.told){if(rv.hit&&E.prophecyTrusted())called=' Called it: the prophecy said '+rv.w.toFixed(1)+'.';E.revealSeen()}}
   U.justRow='weigh';F.vib([20,30,30]);U.closeSheet();
-  if(!r.cleared)U.sys('Logged '+x.toFixed(1)+' kg. Trend '+r.trend.toFixed(1)+' kg.'+(sl&&sh.sleep>=7?' '+U.hype('sleep'):''),'',true);
+  if(!r.cleared)U.sys('Logged '+x.toFixed(1)+' kg. Trend '+r.trend.toFixed(1)+' kg.'+called+(!called&&sl&&sh.sleep>=7?' '+U.hype('sleep'):''),'',true);
 };
 U.closeDaySheet=function(){
   U.sh={type:'close'};

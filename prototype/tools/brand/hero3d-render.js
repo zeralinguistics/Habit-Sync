@@ -12,6 +12,10 @@ function cap(x,y,z,a,b,r1,r2){const bx=b[0]-a[0],by=b[1]-a[1],bz=b[2]-a[2],px=x-
 function box(x,y,z,hx,hy,hz,r){const qx=Math.abs(x)-hx,qy=Math.abs(y)-hy,qz=Math.abs(z)-hz;return Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,qy,qz),0)-r}
 const EYES=[[-.082,.985,.205],[.082,.985,.205]],BLADE=[[0,-.16,.70],[0,-1.50,.70]];
 let W=0;   /* the phase of the wind, one step per frame */
+/* the breath (0.18): -1 is breathed out, 1 breathed in. The chest and shoulders fill and the upper body rises a little; the blade, the hands on the hilt and the
+   coat's hem stay where they are. 0 leaves every pixel as it was, so the front view of knight-data.js and the widgets do not change. */
+let BR=0;
+const breathe=(x,y,z)=>{if(!BR)return[x,y,z];const u=sstep(-.30,.45,y),k=Math.exp(-Math.pow((y-.25)/.38,2)),sx=1+BR*.022*k,sz=1+BR*.034*k;return[x/sx,y-BR*.016*u,z/sz]};
 /* cloth, plates and steel are kept apart, because each takes the light in its own way */
 function cloth(x,y,z){
   const low=sat((.1-y)/1.7),sw=low*low;
@@ -62,6 +66,7 @@ function hand(x,y,z){const ax=Math.abs(x);let d=ell(x-.028,y-.115,z-.70,.088,.07
 /* far from a part its box is near enough, and much cheaper */
 const bb=(x,y,z,cx,cy,cz,hx,hy,hz)=>{const a=Math.max(Math.abs(x-cx)-hx,0),b=Math.max(Math.abs(y-cy)-hy,0),c=Math.max(Math.abs(z-cz)-hz,0);return Math.sqrt(a*a+b*b+c*c)};
 function map(x,y,z){
+  if(BR){const q=breathe(x,y,z);x=q[0];y=q[1];z=q[2]}
   let d=bb(x,y,z,0,-.1,0,.98,1.62,1.0);if(d<.12)d=cloth(x,y,z);let q;
   q=bb(x,y,z,-.55,.38,-.2,.95,.55,.62);if(q<d)d=Math.min(d,q>.12?q:scarf(x,y,z));
   q=bb(x,y,z,0,-.45,.15,.90,1.28,.62);if(q<d)d=Math.min(d,q>.12?q:plate(x,y,z));
@@ -69,7 +74,7 @@ function map(x,y,z){
   q=bb(x,y,z,0,.06,.71,.14,.17,.13);if(q<d)d=Math.min(d,q>.12?q:hand(x,y,z));
   return d;
 }
-function mat(x,y,z){const l=[cloth(x,y,z),scarf(x,y,z),plate(x,y,z),steel(x,y,z),hand(x,y,z)];let m=0;for(let i=1;i<5;i++)if(l[i]<l[m])m=i;return m}
+function mat(x,y,z){if(BR){const q=breathe(x,y,z);x=q[0];y=q[1];z=q[2]}const l=[cloth(x,y,z),scarf(x,y,z),plate(x,y,z),steel(x,y,z),hand(x,y,z)];let m=0;for(let i=1;i<5;i++)if(l[i]<l[m])m=i;return m}
 const voidOf=(x,y,z)=>ell(x,y-.93,z-.26,.185,.225,.26);
 const EPS=.0014;
 function nrm(x,y,z){const k=[[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]];let a=0,b=0,c=0;for(const q of k){const d=map(x+q[0]*EPS,y+q[1]*EPS,z+q[2]*EPS);a+=q[0]*d;b+=q[1]*d;c+=q[2]*d}const l=Math.hypot(a,b,c)||1;return[a/l,b/l,c/l]}
@@ -79,8 +84,8 @@ const L1=n3([-.62,.80,.60]),L2=n3([.85,.30,-.62]),L3=n3([-.85,.25,-.55]);
 const CAM=[0,-.55,7.4],T=.205,RAT=1.2,CY=.046;
 function project(p,yaw){const th=yaw*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th),x=p[0]*cs+p[2]*sn,y=p[1],z=-p[0]*sn+p[2]*cs,d=CAM[2]-z;return{x:.5+(x/d)/T/2,y:.5-((y-CAM[1])/d-CY)/(T*RAT)/2,z:z}}
 /* W px wide, W*RAT high */
-function render(PX,yawDeg,SS,phase){
-  W=phase||0;const HP=Math.round(PX*RAT),NX=PX*SS,NY=HP*SS,th=yawDeg*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th);
+function render(PX,yawDeg,SS,phase,breath){
+  W=phase||0;BR=breath||0;const HP=Math.round(PX*RAT),NX=PX*SS,NY=HP*SS,th=yawDeg*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th);
   const B=new Float32Array(PX*HP*4),R=new Float32Array(PX*HP);
   const toF=v=>[v[0]*cs-v[2]*sn,v[1],v[0]*sn+v[2]*cs],toC=v=>[v[0]*cs+v[2]*sn,v[1],-v[0]*sn+v[2]*cs],ro=toF(CAM),l1=toF(L1);
   /* a coarse look first: tiles where nothing is near are left out */
@@ -110,7 +115,7 @@ function render(PX,yawDeg,SS,phase){
   const N=PX*HP,S=SS*SS,body=new Uint8Array(N*4),rim=new Uint8Array(N*4);
   for(let i=0;i<N;i++){const c=B[i*4+3];if(c>0)for(let k=0;k<3;k++){let v=B[i*4+k]/c;v=v/(1+v*.35);body[i*4+k]=Math.round(Math.pow(sat(v),1/2.2)*255)}body[i*4+3]=Math.round(c/S*255);
     rim[i*4]=rim[i*4+1]=rim[i*4+2]=255;rim[i*4+3]=Math.round(sat(R[i]/S*1.7)*255)}
-  const vis=e=>{const q=project(e,yawDeg);return q};
+  const vis=e=>{const u=sstep(-.30,.45,e[1]);return project([e[0],e[1]+BR*.016*u,e[2]],yawDeg)};
   return{w:PX,h:HP,body:body,rim:rim,eyes:EYES.map(e=>{const q=vis(e);return[+q.x.toFixed(4),+q.y.toFixed(4)]}),blade:BLADE.map(e=>{const q=vis(e);return[+q.x.toFixed(4),+q.y.toFixed(4)]})};
 }
 module.exports={render:render,png:H.png,RAT:RAT};

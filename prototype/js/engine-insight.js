@@ -22,6 +22,7 @@ function habit(){
   const mid=a=>{a=a.slice().sort((x,y)=>x-y);return a.length>=5?a[a.length>>1]:null};
   hab={eats:m=>all<8||n[m]/all>=.4,k:{breakfast:mid(by.breakfast),lunch:mid(by.lunch),dinner:mid(by.dinner)}};habS=s;habK=k;return hab;
 }
+E.eats=m=>habit().eats(m);   /* 0.18: whether the owner eats this meal at all (the reminders ask) */
 /* the main meals nobody has explained yet */
 E.openMeals=d=>MAIN.filter(m=>!hasMeal(d,m)&&!(d.skip&&d.skip[m])&&!(d.fd&&d.fd[m]==='skip')&&habit().eats(m));
 E.halfDay=d=>most(d)&&E.openMeals(d).length>0;

@@ -5,7 +5,7 @@
 .lp-g p,.lp-ps{margin:4px 0 0;font:500 13px/1.4 var(--body);color:#8b83ad}
 .lp{display:flex;flex-direction:column;gap:10px}
 .lp-top,.lp-r,.lp-wr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.lp-r,.lp-wr{grid-template-columns:repeat(2,1fr)}
+.lp-r,.lp-wr{grid-template-columns:repeat(2,1fr)}.lp-wr.one{grid-template-columns:1fr;max-width:180px}
 .lp-top>div,.lp-r>div,.lp-wr>div{padding:8px 10px;border-radius:14px;background:rgba(180,140,255,.08);border:1px solid rgba(180,140,255,.16)}
 .lp-top small,.lp-r small,.lp-wr small,.lp-ch small,.lp-s small{display:block;font:700 9.5px var(--display);letter-spacing:.24em;color:#a99bd6}
 .lp-top b,.lp-wr b{display:block;margin-top:3px;font:700 17px/1.1 var(--display);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -38,3 +38,5 @@ body.holdstill .lp-b i{animation-play-state:paused!important}
 .td.tod-day::before{background:radial-gradient(120% 70% at 50% 0%,rgba(120,210,255,.10),transparent 70%)}
 .td.tod-eve::before{background:radial-gradient(120% 70% at 15% 0%,rgba(255,120,150,.13),transparent 70%)}
 .td.tod-night::before{background:radial-gradient(120% 70% at 50% 0%,rgba(90,80,200,.14),transparent 70%)}
+/* the hunter breathes (0.18): one breath, in and out, in five and a half seconds instead of the thirteen-second turn */
+body.kn-breath .kn .kv canvas,body.kn-breath .kn.go .kx,body.kn-breath .kn.go .ky{animation-duration:5.5s}

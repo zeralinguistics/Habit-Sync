@@ -1,13 +1,15 @@
-/* knight.js: the 3D hunter who stands on Today (since version 0.15). He is the figure of the quote scene. Eleven of his views, ten degrees to each side, lie on
-   each other as finished pictures and only fade: so he turns slowly in real 3D, his cloak and scarf move, and the app itself has nothing to do (no frame loop; the
-   e2e check of a resting screen holds here too). The light in his eyes and the light that runs down the blade follow him sideways. The front view is in
+/* knight.js: the 3D hunter who stands on Today (since version 0.15). He is the figure of the quote scene. Since 0.18 he breathes instead of turning: eleven
+   front views from breathed out to breathed in (knight-idle.js, tools/brand/build-idle.js) lie on each other as finished pictures and only fade, so his chest
+   fills, his shoulders rise and his coat stirs, and the app itself has nothing to do (no frame loop; the e2e check of a resting screen holds here too). The turn,
+   which ghosted the sword when views ten degrees apart crossfaded, stays in the quote scene (council round, Kaito). Without knight-idle.js the turning views of
+   hero3d.js are used as before. The light in his eyes and the light that runs down the blade follow him sideways. The front view is in
    knight-data.js and stands there at once; the other views come from hero3d.js when the phone has a quiet moment. His gear is on the Hunter page (avatar.js);
    what shows here of it is the colour of the eyes and the strength of the flames. */
 (function(){
 'use strict';
 const HS=window.HS=window.HS||{};
 const K=HS.knight={};
-const D0=HS.knightData,N=5,MS=13000,SMP=78;   /* views to each side, one slow turn there and back, samples of the turn */
+const D0=HS.knightData,N=5,SMP=78;   /* views to each side of the middle one, samples of one breath (or turn) there and back; its length is in v15.css and v18.css */
 const kf=(name,fn)=>{let s='@keyframes '+name+'{';for(let i=0;i<=SMP;i++)s+=(i/SMP*100).toFixed(2)+'%{'+fn(N+N*Math.sin(i/SMP*Math.PI*2))+'}';return s+'}'};
 /* how much of view j shows when he stands at p (0 to 2N): it fades in over the one before, stays while the next fades in over it, then goes. Something solid always lies below, so he never turns glassy */
 K.weight=(j,p)=>p<=j-1&&j>0?0:p<j?p-(j-1):p<=j+1?1:Math.max(0,1-(p-j-1)*2);
@@ -23,6 +25,15 @@ K.data=function(){
   });
 };
 const img=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
+/* the breathing views (0.18), loaded the same way when the phone has a quiet moment */
+let idle=null;
+K.idle=function(){
+  if(HS.knightIdle)return Promise.resolve(HS.knightIdle);if(idle)return idle;
+  return idle=new Promise(res=>{
+    const s=document.createElement('script');s.src=document.querySelector('script[src^="js/"]')?'js/knight-idle.js':'knight-idle.js';s.async=true;
+    s.onload=()=>res(HS.knightIdle||null);s.onerror=()=>{s.remove();idle=null;res(null)};document.head.appendChild(s);
+  });
+};
 /* one view: the shaded figure, the rim light in the realm's colour, the eyes */
 function view(b,r,e,W,H,c,eye,asleep){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),t=document.createElement('canvas');t.width=W;t.height=H;const z=t.getContext('2d');
@@ -66,7 +77,8 @@ function style(D){
   let s=document.getElementById('knCss');if(s)return;s=document.createElement('style');s.id='knCss';
   const m=(D.body.length-1)/2,at=(f,p)=>{const i=Math.floor(p),j=Math.min(2*N,i+1),a=p-i;return f(m-N+i)*(1-a)+f(m-N+j)*a},ex=i=>(D.eyes[i][0][0]+D.eyes[i][1][0])/2,bx=i=>(D.blade[i][0][0]+D.blade[i][1][0])/2;
   let t='';for(let j=0;j<=2*N;j++)t+=kf('kv'+j,p=>'opacity:'+K.weight(j,p).toFixed(3))+'.kn .kv .v'+j+'{animation-name:kv'+j+'}';
-  t+=kf('kvx',p=>'transform:translateX('+((at(ex,p)-ex(m))*100).toFixed(2)+'%)')+kf('kvy',p=>'transform:translateX('+((at(bx,p)-bx(m))*100).toFixed(2)+'%)')+'.kn.go .kx{animation-name:kvx}.kn.go .ky{animation-name:kvy}';
+  const ey=i=>(D.eyes[i][0][1]+D.eyes[i][1][1])/2;
+  t+=kf('kvx',p=>'transform:translate('+((at(ex,p)-ex(m))*100).toFixed(2)+'%,'+((at(ey,p)-ey(m))*100).toFixed(2)+'%)')+kf('kvy',p=>'transform:translateX('+((at(bx,p)-bx(m))*100).toFixed(2)+'%)')+'.kn.go .kx{animation-name:kvx}.kn.go .ky{animation-name:kvy}';
   s.textContent=t;document.head.appendChild(s);
 }
 function put(el,T){
@@ -80,7 +92,7 @@ function put(el,T){
 const rest=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:900}):setTimeout(r,60));
 /* the other views, one at a time between other work, never while a sheet is open or the finger is busy */
 async function build(T){
-  const me=++job,D=await K.data();if(!D||me!==job)return;const m=(D.body.length-1)/2,l=[];
+  const me=++job,D=(await K.idle())||(await K.data());if(!D||me!==job)return;if(D===HS.knightIdle)document.body.classList.add('kn-breath');const m=(D.body.length-1)/2,l=[];
   for(let j=0;j<=2*N;j++){
     await rest();if(me!==job)return;const i=m-N+j,p=await Promise.all([img(D.body[i]),img(D.rim[i])]);if(me!==job||!p[0]||!p[1])return;
     const c=view(p[0],p[1],D.eyes[i],D.w,D.h,T.c,T.eye,T.asleep);c.className='v'+j+(j===N?' m':'');l.push(c);

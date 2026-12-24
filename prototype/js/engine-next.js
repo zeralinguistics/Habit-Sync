@@ -155,7 +155,8 @@ const draw=(sc,u)=>{const e=sc.map(x=>Math.exp(x/.12)),t=e.reduce((a,b)=>a+b,0);
 E.nudgePick=function(slot,k,fixed,words){
   const n=S().nud,log=n.log.filter(x=>x[1]===slot),W=words||3,last={};
   log.slice(-3).forEach((x,i,a)=>{last[x[3]]=a.length-i});
-  Object.keys(n.plan).forEach(q=>{const x=n.plan[q][slot],g=E.daysBetween(q,k);if(x&&g>0&&g<3)last[x[2]]=Math.min(last[x[2]]||9,g)});
+  /* 0.18: only days that have begun count, so planning again gives the same words and nothing is sent twice for nothing (Bolt) */
+  const td=dkey();Object.keys(n.plan).forEach(q=>{if(q>td)return;const x=n.plan[q][slot],g=E.daysBetween(q,k);if(x&&g>0&&g<3)last[x[2]]=Math.min(last[x[2]]||9,g)});
   const arm=fixed||log.length<4?0:draw(E.NUDGE_SHIFT.map((_,i)=>share(log,2,i)),hash('t'+k+slot));
   const v=draw(Array.from({length:W},(_,i)=>share(log,3,i)-(last[i]===1?.5:last[i]===2?.2:0)),hash('w'+k+slot));
   const six=log.slice(-6),deaf=!fixed&&six.length===6&&six.every(x=>!x[4]);
