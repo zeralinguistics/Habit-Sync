@@ -109,6 +109,21 @@ E.answerGuess=function(a){
   if(d.bed==null){d.bed=g.bed;const x=s.latency.dn[g.k];if(x)x.gb=g.bed}if(d.wake==null&&g.wake>=180&&g.wake<=780)d.wake=g.wake;
   s.guess=null;E.logSleep(h);return true;
 };
+/* Clean-up (one tap): the line on Today is the yes. takeGuess logs the guess and returns what it changed; giveBackGuess undoes exactly that
+   (the night, bed and wake, the XP and the stat point), and puts the question away for the day, because "Change" opens the sleep sheet instead. */
+E.takeGuess=function(){
+  const s=S(),g=E.sleepGuess();if(!g)return null;
+  const d=E.day(),u={k:g.k,g:Object.assign({},g),sleep:d.sleep,bed:d.bed,wake:d.wake,award:!!d.sleepAward,aura:s.aura,sns:(s.stats||{}).SNS};
+  if(!E.answerGuess('yes'))return null;
+  u.paid=s.aura-u.aura;return u;
+};
+E.giveBackGuess=function(u){
+  if(!u||u.k!==dkey())return false;
+  const s=S(),d=E.day();
+  if(!u.award&&d.sleepAward){if(u.paid)E.addAura(-u.paid);if(u.sns!=null&&s.stats)s.stats.SNS=u.sns;d.sleepAward=false}
+  d.sleep=u.sleep==null?null:u.sleep;['bed','wake'].forEach(f=>{if(u[f]==null)delete d[f];else d[f]=u[f]});
+  s.guess=Object.assign({},u.g,{no:true});E.save();return true;
+};
 
 /* ======================== the Sleep page ======================== */
 /* the energy across a waking day, 0 to 100, from wake to bed. Process S rises toward 1 while awake (time constant 18 h); process C is the body clock,

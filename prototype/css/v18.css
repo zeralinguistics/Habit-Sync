@@ -1,35 +1,31 @@
 /* v18.css: version 0.18, the daily loop: last night guessed, the Sleep page, the wind-down, the reveal, the story page. */
-.lp-g{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 4px;text-align:center}
-.lp-g b{font:700 clamp(38px,7vh,52px)/1 var(--display);color:#d9c8ff;font-variant-numeric:tabular-nums}
-.lp-g span{font:600 15px var(--body);color:#e8defc}
-.lp-g p,.lp-ps{margin:4px 0 0;font:500 13px/1.4 var(--body);color:#8b83ad}
 .lp{display:flex;flex-direction:column;gap:10px}
 .lp-top,.lp-r,.lp-wr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .lp-r,.lp-wr{grid-template-columns:repeat(2,1fr)}.lp-wr.one{grid-template-columns:1fr;max-width:180px}
-.lp-top>div,.lp-r>div,.lp-wr>div{padding:8px 10px;border-radius:14px;background:rgba(180,140,255,.08);border:1px solid rgba(180,140,255,.16)}
-.lp-top small,.lp-r small,.lp-wr small,.lp-ch small,.lp-s small{display:block;font:700 9.5px var(--display);letter-spacing:.24em;color:#a99bd6}
-.lp-top b,.lp-wr b{display:block;margin-top:3px;font:700 17px/1.1 var(--display);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lp-r b{display:block;margin-top:4px;font:700 36px/1 var(--display);color:#fff;font-variant-numeric:tabular-nums}.lp-r b.hit{color:#7be0a8}
+.lp-top>div,.lp-r>div,.lp-wr>div{padding:8px 10px;border-radius:14px;background:rgba(var(--lilac-r),.08);border:1px solid rgba(var(--lilac-r),.16)}
+.lp-top small,.lp-r small,.lp-wr small,.lp-ch small,.lp-s small{display:block;font:700 9.5px var(--display);letter-spacing:.24em;color:var(--nt-label)}
+.lp-top b,.lp-wr b{display:block;margin-top:3px;font:700 17px/1.1 var(--display);color:var(--white);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lp-r b{display:block;margin-top:4px;font:700 36px/1 var(--display);color:var(--white);font-variant-numeric:tabular-nums}.lp-r b.hit{color:var(--mint)}
 .lp-bars,.lp-curve{width:100%;height:auto;display:block}
-.lp-bars rect.ok{fill:#b48cff}.lp-bars rect.mid{fill:rgba(180,140,255,.55)}.lp-bars rect.lo{fill:#ff7a8d}.lp-bars rect.no{fill:rgba(180,140,255,.2)}
+.lp-bars rect.ok{fill:var(--lilac)}.lp-bars rect.mid{fill:rgba(var(--lilac-r),.55)}.lp-bars rect.lo{fill:var(--rose)}.lp-bars rect.no{fill:rgba(var(--lilac-r),.2)}
 .lp-bars .nd{stroke:rgba(255,255,255,.25);stroke-dasharray:3 4;stroke-width:1}
-.lp-bars text,.lp-curve text{font:600 9px var(--body);fill:#8b83ad}
-.lp-curve .ln{fill:none;stroke:#ffd58a;stroke-width:2;stroke-linejoin:round}.lp-curve .fill{fill:rgba(255,213,138,.1)}
-.lp-curve .pk{fill:#ffd58a}.lp-curve .dip{fill:#8b83ad}
-.lp-line{margin:0;font:600 14px/1.4 var(--body);color:#e8defc}
-.lp-ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lp-ch span{font:600 12px var(--body);color:#ffd58a;text-align:right}
+.lp-bars text,.lp-curve text{font:600 9px var(--body);fill:var(--nt-dim)}
+.lp-curve .ln{fill:none;stroke:var(--sun);stroke-width:2;stroke-linejoin:round}.lp-curve .fill{fill:rgba(var(--sun-r),.1)}
+.lp-curve .pk{fill:var(--sun)}.lp-curve .dip{fill:var(--nt-dim)}
+.lp-line{margin:0;font:600 14px/1.4 var(--body);color:var(--nt-text)}
+.lp-ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lp-ch span{font:600 12px var(--body);color:var(--sun);text-align:right}
 .lp-w{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.lp-w>p{margin:0;font:500 13.5px/1.4 var(--body);color:#a99bd6}
+.lp-w>p{margin:0;font:500 13.5px/1.4 var(--body);color:var(--nt-label)}
 .lp-w .lp-wr{width:100%}
 .lp-b{position:relative;width:132px;height:132px;display:grid;place-items:center}
-.lp-b i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(180,140,255,.45),rgba(180,140,255,.08) 70%);border:1px solid rgba(180,140,255,.4);animation:lpBreathe 10s ease-in-out 10 forwards;will-change:transform}
-.lp-b span{position:relative;font:600 14px var(--body);color:#fff}
+.lp-b i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(var(--lilac-r),.45),rgba(var(--lilac-r),.08) 70%);border:1px solid rgba(var(--lilac-r),.4);animation:lpBreathe 10s ease-in-out 10 forwards;will-change:transform}
+.lp-b span{position:relative;font:600 14px var(--body);color:var(--white)}
 @keyframes lpBreathe{0%{transform:scale(.62)}40%{transform:scale(1)}100%{transform:scale(.62)}}
 body.holdstill .lp-b i{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.lp-b i{animation:none;transform:scale(.85)}}
 .lp-s{display:flex;flex-direction:column;gap:10px}
-.lp-s p{margin:0;font:500 16px/1.55 var(--body);color:#f1ebff}
-.lp-s em{font:500 12.5px var(--body);color:#8b83ad;font-style:normal}
+.lp-s p{margin:0;font:500 16px/1.55 var(--body);color:var(--nt-hi)}
+.lp-s em{font:500 12.5px var(--body);color:var(--nt-dim);font-style:normal}
 @media (max-height:620px){.lp{gap:7px}.lp-top b{font-size:15px}.lp-b{width:104px;height:104px}.lp-s p{font-size:15px}.lp-r b{font-size:30px}}
 /* the hour on Today (0.18): Today looked the same at 7:40 am and 11:10 pm. A still wash of light at the top, nothing moves, nothing to draw at rest. */
 .td{isolation:isolate}

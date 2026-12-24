@@ -16,29 +16,11 @@
 .ic-c em{font:600 11px var(--body);font-style:normal;color:#b6c3dd}
 .ic-c.sel{border-color:var(--acc,#5ec8ff);background:rgba(94,200,255,.1)}
 .ic-c.cur:not(.sel){border-color:rgba(255,255,255,.18)}
-.ic-when{display:flex;flex-direction:column;gap:2px;font:700 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:#8fa0c4}
-.ic-when span{font:600 13px var(--body);letter-spacing:0;text-transform:none;color:#d6e0f5}
 @media (max-height:600px){.ick{gap:6px}.ic-hero b{margin-top:0}.ic-c em{line-height:1.05}.ic-hero .mk{width:80px;height:80px}.ic-c{padding:6px 2px 4px}.ic-c .mk{width:36px;height:36px}}
 
 /* Nudge sound */
 .ns{display:flex;flex-direction:column;gap:12px}
-.ns-list{display:flex;flex-direction:column;gap:6px}
-.ns-o{display:flex;align-items:stretch;gap:6px;border-radius:14px;background:rgba(255,255,255,.04);border:1.5px solid transparent}
-.ns-o.sel{border-color:var(--acc,#5ec8ff);background:rgba(94,200,255,.1)}
-.ns-pick{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:9px 6px 9px 14px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.ns-pick i{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid #6f7fa3;position:relative}
-.ns-o.sel .ns-pick i{border-color:var(--acc,#5ec8ff)}
-.ns-o.sel .ns-pick i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--acc,#5ec8ff)}
-.ns-pick span{display:flex;flex-direction:column;min-width:0}
-.ns-pick b{font:700 15px/1.2 var(--body)}
-.ns-pick small{font:500 12px/1.25 var(--body);color:#9fb0d0}
-.ns-play{flex:0 0 52px;display:grid;place-items:center;background:none;border:0;border-left:1px solid rgba(255,255,255,.08);color:var(--acc,#5ec8ff);cursor:pointer;border-radius:0 12px 12px 0}
-.ns-play:active{background:rgba(94,200,255,.16)}
-.ns-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.ns-kinds button{padding:10px 0;border-radius:12px;background:rgba(255,255,255,.05);border:1.5px solid transparent;color:#c8d4ee;font:700 13px var(--body);cursor:pointer}
-.ns-kinds button.on{border-color:var(--acc,#5ec8ff);color:#fff;background:rgba(94,200,255,.12)}
-.ns-hint{font:500 12px var(--body);color:#8fa0c4;text-align:center}
-@media (max-height:600px){.ns{gap:8px}.ns-pick{padding-top:6px;padding-bottom:6px}.ns-pick small{display:none}.ns-kinds button{padding:8px 0}}
+@media (max-height:600px){.ns{gap:8px}}
 
 /* the reminders: ten times and two links in one compact grid */
 .rmg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}

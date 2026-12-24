@@ -1,5 +1,5 @@
 /* ui-loop.js: the screens of engine-loop.js (version 0.18). Loads after ui-foodlink.js.
-   - Last night, guessed from the phone: one sheet, two answers (that is right, or set the hours).
+   - Last night, guessed from the phone: one tap on Today's line logs it, the undo bar's "Change" takes it back and opens the sleep sheet.
    - The Sleep page: fourteen nights as bars, the week's average, debt and how steady the hours are, tonight's bedtime and the energy curve of the day.
    - The wind-down: the evening's bedtime line opens a breathing circle (four in, six out) and tomorrow's prophecy.
    - The reveal: the morning after, what the prophecy said beside what the scale said.
@@ -19,17 +19,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)back();els
 /* up early between 3 and 5 am: once the new day has begun, last night can be guessed */
 const startBase=A.startDay;A.startDay=function(){const r=startBase.apply(this,arguments);back();return r};
 
+/* Clean-up (Noor): one tap. The line on Today is the question and the tap on it is the yes: the night is logged at once, and the undo bar offers
+   "Change", which takes the log back and opens the sleep sheet on the guessed hours. Nothing is written without that tap. */
 A.sleepGuess=function(){
-  const g=E.sleepGuess();if(!g)return U.render();
-  F.play('nav');U.sh={type:'guess',g:g};
-  U.openSheet('Last night',`<div class="lp-g"><b>${fmtH(g.h)}</b><span>${esc(E.clock(g.bed))} to ${esc(E.clock(g.wake))}</span></div>`,
-    '<button class="btn" data-a="guessAns:yes">That is right</button><button class="btn ghost" data-a="guessAns:fix">Set the hours</button>',{col:true});
+  const u=E.takeGuess();if(!u)return U.render();
+  F.play('quest');F.vib([10,20]);U.render();
+  U.undoToast('Sleep saved: '+fmtH(u.g.h)+', '+E.clock(u.g.bed)+' to '+E.clock(u.g.wake),()=>A.guessChange(u),'Change');
 };
-A.guessAns=function(a){
-  const g=U.sh&&U.sh.g;if(!g)return;
-  if(a==='fix'){U.hideSheet();E.answerGuess('no');A.sleepSheet();if(U.sh)U.sh.h=Math.round(g.h*2)/2;const e=$('#slpH');if(e)e.textContent=fmtH(U.sh.h);return}
-  E.answerGuess('yes');F.play('quest');F.vib([10,20]);U.closeSheet();
-  U.sys('Sleep saved: '+fmtH(g.h)+'.','good',true);
+A.guessChange=function(u){
+  if(!E.giveBackGuess(u))return;
+  U.render();A.sleepSheet();if(U.sh)U.sh.h=Math.round(u.g.h*2)/2;
+  const e=$('#slpH');if(e)e.textContent=fmtH(U.sh.h);document.querySelectorAll('.slp-q button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.a==='slpSet:'+U.sh.h)));
 };
 
 /* ---------------- the Sleep page ---------------- */

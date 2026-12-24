@@ -103,4 +103,3 @@
 /* small phones: the map and the dial sheets keep everything on one screen */
 @media (max-height:720px) and (min-height:601px){.mu-f svg{height:clamp(150px,29vh,210px)}.mu-w{gap:6px}.mu-r{padding:5px 0}.mu-l{display:none}.dl{gap:9px}.dl-r{padding:5px 0}.dl-what{font-size:13px;line-height:1.4}.dl-todo{padding:9px 13px}}
 @media (max-height:600px){.dl{gap:6px}.dl-r{padding:3px 0}.dl-lks{margin-top:0}.dl-todo{padding:6px 12px}}
-@media (max-width:340px){.td-wt small{font-size:10px;text-overflow:clip}}
