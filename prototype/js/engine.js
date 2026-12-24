@@ -208,8 +208,25 @@ E.setShift(S.cfg.dayStart);
 E.blank=blank;E.migrate=migrate;E.KEY=KEY;E._set=function(x){S=x;E.setShift(S.cfg.dayStart)};
 E.S=()=>S;save_=()=>S;
 let warned=false;
+/* Battery: leaving the app writes the save once, not once for every part that keeps something on the way out (when the owner left, the reminders' plan,
+   the prophecy). From the start of a leave to its end a persist only waits; the end writes, always, so every leave is saved. A window listener in the
+   capture phase runs before every listener of the page and starts the leave; one in the bubble phase runs after all of them and ends it; a zero timer and
+   pagehide end it when the event does not bubble. */
+let leaving=false,leaveT=null;
 E.persist=function(){
   mem=S;
+  if(!leaving)writeSave();
+};
+const leaveEnd=E.leaveEnd=function(){if(!leaving)return;leaving=false;clearTimeout(leaveT);writeSave()};
+E.leaving=()=>leaving;
+try{
+  if(typeof window.addEventListener==='function'&&typeof document!=='undefined'){
+    window.addEventListener('visibilitychange',()=>{if(document.hidden&&!leaving){leaving=true;leaveT=setTimeout(leaveEnd,0)}},true);
+    window.addEventListener('visibilitychange',leaveEnd);
+    window.addEventListener('pagehide',leaveEnd);
+  }
+}catch(_){}
+function writeSave(){
   const today=dkey();
   if(S.lastAutoBak!==today){
     /* once a day the previous save becomes the automatic copy, unless it cannot be read: then the older good copy stays */

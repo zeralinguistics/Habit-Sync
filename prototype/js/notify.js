@@ -168,12 +168,11 @@ N.schedule=async function(){
     const hurt=d.workout==='pain'||(E.light&&E.checkedIn&&E.checkedIn(d.reh)&&E.light(d.reh)==='red');
     const freeLeft=E.sparkInfo&&E.sparkInfo().freeLeft>0;
     const skipDay=(slot,k,day)=>(slot==='gym'&&(day>2||E.planFor(k)==='Rest'||(day===0&&hurt)))||(slot==='spark'&&day===0&&freeLeft);
-    await N.channels();
     const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
     if(E.prophesy)E.prophesy();
-    const ahead=N.ahead();await N.actions();
+    const ahead=N.ahead();
     const plan2={};
     for(let day=0;day<14;day++){
       const k=E.addDays(today,day);let cand=[];
@@ -207,6 +206,9 @@ N.schedule=async function(){
     /* nothing changed since the last plan: the phone already holds exactly these (Bolt: each leave scheduled 56 reminders again) */
     const sig=list.map(x=>x.id+'|'+(+x.schedule.at)+'|'+x.body+'|'+x.channelId).join('~');
     if(sig===lastSig&&Date.now()-lastAt<6*36e5)return;
+    /* Battery: the channels and the buttons are asked of the phone only now, so the plan above (and what it keeps) is made before the first wait,
+       inside the leave that writes the save once (engine.js) */
+    await N.channels();await N.actions();
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
     if(list.length)await p.schedule({notifications:list});
     const keep=new Set(list.map(x=>x.id)),pend=await p.getPending();
