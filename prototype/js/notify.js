@@ -34,8 +34,8 @@ N.ahead=function(){
     const wake=E.wakeTime();
     if(wake.src!=='default'){
       const t=E.tonight(),say=E.clock(t.bed),known=E.sleepOf(E.dkey()).h!=null,v=known?E.tomorrow().plan.v:null;
-      out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+t.need+' hours.'});
-      const b=wake.min+1440-460;out.push({slot:'bed',day:1,min:b-30,body:'Asleep by '+E.clock(b)+' gives you 7.5 hours.'});
+      out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+(t.src==='habit'?t.h:t.need)+' hours.'});
+      const b=E.bedFor?E.bedFor(7.5,wake.min):{bed:wake.min+1440-460,h:7.5};out.push({slot:'bed',day:1,min:b.bed-30,body:'Asleep by '+E.clock(b.bed)+' gives you '+b.h+' hours.'});   /* sleep: the owner's own bedtime when it is earlier */
     }
     const pr=E.S().proph&&E.S().proph.last,lvl=E.S().cfg.roast==='off'?'nice':E.S().cfg.roast,ml=pr?(MORNING[lvl]||MORNING.nice).map(x=>x.replace('{w}',pr.w.toFixed(1))):null;
     if(pr&&!pr.judged&&ml&&ml.length&&(!E.prophecyTrusted||E.prophecyTrusted())){const d=E.daysBetween(E.dkey(),pr.k);if(d===0||d===1)out.push({slot:'morning',day:d,min:wake.min+10,body:ml[hash(pr.k)%ml.length].replace('{n}',E.S().cfg.name||'Hunter')})}

@@ -53,9 +53,36 @@ public class StepsService extends Service implements SensorEventListener {
         @Override
         public void onReceive(Context c, Intent i) {
             if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(i.getAction())) WidgetData.updateAll(getApplicationContext());
-            else listen(Intent.ACTION_SCREEN_ON.equals(i.getAction()));
+            else {
+                boolean on = Intent.ACTION_SCREEN_ON.equals(i.getAction());
+                noteScreen(getApplicationContext(), on, System.currentTimeMillis());
+                listen(on);
+            }
         }
     };
+
+    /** The screen log: when the screen went on and off over the last three days, as [[ms, 1 on or 0 off], ...], oldest first, at most 300 entries.
+     *  The app reads it with steps() and takes the night from it: the phone put down in the evening and picked up in the morning. */
+    static final String SCREEN = "screenLog";
+    private static final long SCREEN_KEEP = 72L * 3600000L;
+    private static final int SCREEN_MAX = 300;
+
+    static void noteScreen(Context c, boolean on, long now) {
+        try {
+            android.content.SharedPreferences p = WidgetData.sp(c);
+            org.json.JSONArray old = new org.json.JSONArray(p.getString(SCREEN, "[]")), out = new org.json.JSONArray();
+            org.json.JSONArray last = old.length() > 0 ? old.optJSONArray(old.length() - 1) : null;
+            if (last != null && last.optInt(1, -1) == (on ? 1 : 0)) return;
+            for (int i = Math.max(0, old.length() - SCREEN_MAX + 1); i < old.length(); i++) {
+                org.json.JSONArray e = old.optJSONArray(i);
+                if (e != null && e.optLong(0) > now - SCREEN_KEEP && e.optLong(0) <= now) out.put(e);
+            }
+            out.put(new org.json.JSONArray().put(now).put(on ? 1 : 0));
+            p.edit().putString(SCREEN, out.toString()).apply();
+        } catch (Throwable t) {
+            // a lost entry only means the night is guessed from the app's own times
+        }
+    }
 
     private final Runnable health = new Runnable() {
         @Override

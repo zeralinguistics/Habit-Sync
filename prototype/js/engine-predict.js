@@ -163,12 +163,26 @@ E.wakeTime=function(){
     return{min:420,src:'default'};
   });
 };
+/* Sleep item: the owner's own bedtime, the middle of the nights of the last four weeks that have one (Samsung's start of the night, the sleep log, a guess the
+   owner took), five at least. Counted on from noon, so 11:30 pm and 0:30 am lie an hour apart; kept between 9 pm and 2 am. */
+E.usualBed=function(){
+  return keep('ubed',()=>{
+    const a=[];for(let i=0;i<28;i++){const k=addDays(dkey(),-i),d=dayAt(k),b=d&&d.bed;if(typeof b==='number'&&isFinite(b)&&(b>=1080||b<360)&&E.sleepOf(k).h!=null)a.push(b<720?b+1440:b)}
+    return a.length>=5?{min:clamp(Math.round(median(a)/5)*5,1260,1560),n:a.length}:null;
+  });
+};
+/* when to be asleep for `need` hours before the usual wake: the owner's own bedtime when that already gives them, else the time that does (minutes counted
+   on from noon, as in E.tonight). h is what that bedtime gives, to the half hour. */
+E.bedFor=function(need,wake){
+  const rule=Math.round((wake+1440-Math.round(need*60)-10)/5)*5,u=E.usualBed(),bed=u&&u.min<rule?u.min:rule;
+  return{bed:bed,src:u&&u.min<rule?'habit':'rule',usual:u?u.min:null,h:Math.round((wake+1440-bed-10)/30)/2};
+};
 E.tonight=function(){
   return keep('tonight',()=>{
     const e=E.endOfDay(),known=nights(3),debt=known.reduce((a,h)=>a+Math.max(0,E.SLEEP_NEED-h),0),hard=.5*clamp((e.strain-12)/6,0,1),pay=Math.min(.75,debt*.35);
-    const need=clamp(Math.round((E.SLEEP_NEED+hard+pay)*4)/4,7,9),wake=E.wakeTime().min,bed=wake+1440-Math.round(need*60)-10;
+    const need=clamp(Math.round((E.SLEEP_NEED+hard+pay)*4)/4,7,9),wake=E.wakeTime().min,b=E.bedFor(need,wake);
     const why=pay>=.25&&hard>=.25?'a hard day and a short night behind you':pay>=.25?'making up a short night':hard>=.25?'a hard day':'';
-    return{need:need,wake:wake,bed:Math.round(bed/5)*5,debt:r1(debt),why:why};
+    return{need:need,wake:wake,bed:b.bed,src:b.src,usual:b.usual,h:b.h,debt:r1(debt),why:why};
   });
 };
 /* tomorrow's recovery if you sleep h hours, by the same rule that will score it in the morning */

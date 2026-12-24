@@ -19,22 +19,80 @@ const q15=m=>Math.round(m/15)*15;
 
 /* ======================== last night, from the phone ======================== */
 /* called when the app comes back: `away` is when it was last left (S().seen). A night is an evening leave (7 pm to 4:30 am), three to fourteen hours away,
-   and a morning return (3 am to 1 pm) on the day it belongs to. Falling asleep takes about a quarter of an hour, so bed is the leave plus fifteen minutes.
+   and a morning return (3 am to 1 pm) on the day it belongs to. Falling asleep takes about a quarter of an hour, so bed is the leave plus fifteen minutes (until the owner's own lag is known, E.sleepLag).
    Council round (Luna, Vale): leaving the app is not putting the phone down, so the leave must be 9 pm or later, a night is 11 h at most, and a guess more than
    two hours above the owner's usual night is not offered (the sleep sheet is the place for that). */
 E.SLEEP_LAG=15;
+/* Sleep item: the screen log. While live steps are on, StepsService keeps when the screen went off and on over the last three days ([[ms, 1 on or 0 off], ...]);
+   health.js hands it over (E.screenLog). The night is then the longest dark stretch between leaving the app and coming back, with short looks at the phone
+   (twenty minutes or less, a notification, the time at 3 am) kept inside it: it starts at the screen-off that began it, when that is later than the leave, and
+   ends at the screen-on that ended it, when that is earlier than the return. Without a log (live steps off, the web) nothing changes. */
+let screen=[],tried=null;
+const GLANCE=20*6e4,DARK=180*6e4;
+function screenNight(away,now){
+  const ev=screen.filter(x=>x[0]>away&&x[0]<=now);if(!ev.length)return null;
+  const dark=[];let off=null;
+  ev.forEach(x=>{if(x[1]===0){if(off==null)off=x[0]}else if(off!=null){dark.push({a:off,b:x[0],open:false});off=null}});
+  if(off!=null)dark.push({a:off,b:now,open:true});
+  const blocks=[];dark.forEach(d=>{const l=blocks[blocks.length-1];if(l&&d.a-l.b<=GLANCE){l.b=d.b;l.open=d.open}else blocks.push(Object.assign({},d))});
+  let best=null;blocks.forEach(x=>{if(!best||x.b-x.a>best.b-best.a)best=x});
+  return best&&best.b-best.a>=DARK?{down:best.a,up:best.open?null:best.b}:null;
+}
+E.screenLog=function(a){
+  if(a===null){screen=[];tried=null;return false}   /* forget the log and the last return (a fresh start) */
+  const v=(Array.isArray(a)?a:[]).filter(x=>Array.isArray(x)&&x.length>=2&&typeof x[0]==='number'&&isFinite(x[0])&&x[0]>0&&(x[1]===0||x[1]===1)).map(x=>[x[0],x[1]]).sort((p,q)=>p[0]-q[0]);
+  if(v.length===screen.length&&v.every((x,i)=>x[0]===screen[i][0]&&x[1]===screen[i][1]))return false;
+  screen=v;if(!tried)return false;
+  const was=JSON.stringify(S().guess);E.noteReturn(tried[0],tried[1]);return JSON.stringify(S().guess)!==was;
+};
+/* how long falling asleep takes: the middle of the owner's own samples (five at least, 0 to 60 minutes), a quarter of an hour until then */
+E.sleepLag=function(){const a=S().latency.s.map(x=>x[1]).slice(-14).sort((x,y)=>x-y);if(a.length<5)return E.SLEEP_LAG;const n=a.length,m=n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;return clamp(Math.round(m/5)*5,0,60)};
+/* a night's phone-down and wake minutes, kept a week, so the real start of sleep can be compared with them once it is known */
+function mark(k,m,w){
+  const L=S().latency,o=L.dn[k],x={m:m,w:w,gh:o?o.gh:null,gb:o?o.gb:null};
+  if(o&&o.m===m&&o.w===w)return;
+  L.dn[k]=x;const ks=Object.keys(L.dn).sort();ks.slice(0,Math.max(0,ks.length-7)).forEach(q=>{delete L.dn[q]});E.persist();
+}
+/* a sample is the gap between the phone going down and sleep beginning: Samsung's own start of the night, or a guess the owner corrected (the hours they set,
+   counted back from the wake). A guess taken as it was teaches nothing (it would only repeat the lag it was made with). Gaps outside 0 to 120 minutes are
+   left out (a night with the watch off, a late film). The newest answer for a night replaces an older one. */
+const nm=m=>m<720?m+1440:m;   /* minutes counted on from noon */
+E.sleepLearn=function(){
+  const s=S(),L=s.latency;let ch=false;
+  Object.keys(L.dn).forEach(k=>{
+    const x=L.dn[k],d=s.days[k];if(!d)return;let st=null;
+    if(d.hSleep!=null&&typeof d.bed==='number'&&d.bed!==x.gb)st=d.bed;
+    else if(d.hSleep==null&&typeof d.sleep==='number'&&x.gh!=null&&Math.abs(d.sleep-x.gh)>=.25)st=((Math.round(x.w-d.sleep*60))%1440+1440)%1440;
+    if(st==null)return;
+    const gap=Math.round(nm(st)-nm(x.m));if(!(gap>=0&&gap<=120))return;
+    const i=L.s.findIndex(y=>y[0]===k);if(i>=0&&L.s[i][1]===gap)return;
+    if(i>=0)L.s.splice(i,1);L.s.push([k,gap]);L.s.sort((p,q)=>p[0]<q[0]?-1:p[0]>q[0]?1:0);if(L.s.length>14)L.s.splice(0,L.s.length-14);ch=true;
+  });
+  if(ch)E.persist();return ch;
+};
+E.on&&E.on('sleep',()=>{try{E.sleepLearn()}catch(e){}});
 E.noteReturn=function(away,now){
   now=now||Date.now();if(!(away>0)||now<=away)return null;
-  const gone=(now-away)/6e4,a=minOf(away),b=minOf(now),k=dkey();
+  const gone=(now-away)/6e4,k=dkey();
   if(gone<180||gone>840)return null;
+  tried=[away,now];   /* kept so a screen log that arrives a moment later can sharpen the same night */
+  const sn=screenNight(away,now),down=sn?sn.down:away,up=sn&&sn.up!=null&&minOf(sn.up)>=180?sn.up:now;
+  const a=minOf(down),b=minOf(up);
   if(!(a>=1260||a<270))return null;
-  if(b<180||b>780||calKey(now)!==k)return null;
-  if(E.sleepOf(k).h!=null)return null;
-  const s=S();if(s.guess&&s.guess.k===k)return s.guess;
-  const bed=q15(a+E.SLEEP_LAG)%1440,wake=q15(b),h=Math.round(((wake-bed+1440)%1440)/60*4)/4;
-  if(h<3||h>11)return null;
-  const us=E.usualSleep();if(us!=null&&h>us+2)return null;
-  s.guess={k:k,bed:bed,wake:wake,h:h,no:false};E.persist();return s.guess;
+  if(minOf(now)<180||minOf(now)>780||calKey(now)!==k)return null;
+  mark(k,a,q15(b)%1440);   /* the wake as the question shows it, so hours the owner sets are counted back from the same minute */
+  if(E.sleepOf(k).h!=null){E.sleepLearn();return null}
+  const s=S(),g0=s.guess&&s.guess.k===k?s.guess:null;
+  if(g0&&(g0.no||!sn))return g0;
+  const bed=q15(a+E.sleepLag())%1440,wake=q15(b),h=Math.round(((wake-bed+1440)%1440)/60*4)/4;
+  const us=E.usualSleep(),bad=h<3||h>11||(us!=null&&h>us+2);
+  if(g0){
+    if(bad){s.guess=null;E.persist();return null}
+    if(g0.bed!==bed||g0.wake!==wake||g0.h!==h){g0.bed=bed;g0.wake=wake;g0.h=h;E.persist()}
+    s.latency.dn[k].gh=h;return g0;
+  }
+  if(bad)return null;
+  s.guess={k:k,bed:bed,wake:wake,h:h,no:false};s.latency.dn[k].gh=h;E.persist();return s.guess;
 };
 /* the owner's usual night: the median of the last fourteen known nights (five at least) */
 E.usualSleep=function(){const k=dkey(),a=[];for(let i=1;i<=14;i++){const h=E.sleepOf(addDays(k,-i)).h;if(h!=null)a.push(h)}if(a.length<5)return null;a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
@@ -48,7 +106,7 @@ E.answerGuess=function(a){
   const s=S(),g=s.guess;if(!g||g.k!==dkey())return false;
   if(a==='no'){g.no=true;E.persist();return true}
   const h=typeof a==='number'&&isFinite(a)?clamp(Math.round(a*2)/2,0,14):g.h,d=E.day();
-  if(d.bed==null)d.bed=g.bed;if(d.wake==null&&g.wake>=180&&g.wake<=780)d.wake=g.wake;
+  if(d.bed==null){d.bed=g.bed;const x=s.latency.dn[g.k];if(x)x.gb=g.bed}if(d.wake==null&&g.wake>=180&&g.wake<=780)d.wake=g.wake;
   s.guess=null;E.logSleep(h);return true;
 };
 

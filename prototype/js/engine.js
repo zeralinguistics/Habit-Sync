@@ -40,7 +40,8 @@ const blank=()=>({v:SCHEMA,cfg:Object.assign({},CFG0),aura:0,stats:{STR:0,VIT:0,
   rehab:{confirmed:false,next:0},routine:clone(HS.ROUTINE_DEFAULT),last:{},pr:{},fatigue:null,pass:{wk:'',used:false},missStreak:0,swept:{},
   equip:Object.assign({},HS.EQUIP_DEFAULT),owned:{},realm:'r1',realmSeen:1,claimed:{},counters:{pr:0,comeback:0,goals:0,bonus:0},prWeeks:{},camp:null,bestStreak:0,
   lastBackup:0,lastAutoBak:'',reviewSeen:'',welcomed:false,newItems:[],health:{on:false,last:0},remind:{on:false},picks:{},meals:[],insight:{},rhythm:{hours:null,n:0},mob:{checks:[]},coach:{seen:{},off:{}},foodLink:{on:false,app:'',last:0,gone:{}},quote:{on:true,day:'',dk:'',id:'',seen:[],fav:[]},stepsAsked:false,mv:{},nudge:{},day5:true,woke:null,seen:0,nud:{plan:{},log:[]},fc:{p:[],w:[],k:[],a:[],s:[],r:[],b:[]},wmove:'full',guess:null,proph:{n:0,hit:0,pn:0,e:0,pe:0,errs:[],last:null},story:{p:0,day:'',read:''},capPlan:{},autoSave:{on:true,at:0,day:'',days:0,name:'',files:[],err:0},
-  wcopy:{}   /* Predictions: the dates whose weigh-in was saved without changing the number offered */
+  wcopy:{},   /* Predictions: the dates whose weigh-in was saved without changing the number offered */
+  latency:{s:[],dn:{}}   /* sleep: how long falling asleep takes ([day, minutes] samples) and each night's phone-down and wake minutes */
 });
 /* bring any saved state up to the current schema without losing anything */
 const DAY0=()=>({items:[],done:{},skip:{},workout:null,sess:null,plan:null,supp:{},spark:false,cardio:false,pain:null,burn:0,mins:null,cardioDet:null,runFree:null,reh:null,lift:{},weighed:false,pAward:false,pPaid:false,wPaid:false,aPaid:false,closed:false,calOk:false,delta:0,sugarPen:0,score:0,steps:'',stepsAward:false,water:0,waterHit:false,sleep:null,chest:null,mob:null,fd:null});
@@ -114,6 +115,10 @@ function migrate(p){
    if(st.proph.hit>st.proph.n)st.proph.hit=st.proph.n;if(st.proph.pn>st.proph.n)st.proph.pn=st.proph.n;
    {const c=st.capPlan;st.capPlan={};if(c&&typeof c==='object'&&!Array.isArray(c))Object.keys(c).filter(k=>D.test(k)).sort().slice(-16).forEach(k=>{if(Array.isArray(c[k]))st.capPlan[k]=c[k].filter(x=>typeof x==='string'&&/^[a-z]+$/.test(x)).slice(0,12)})}
    const y=st.story&&typeof st.story==='object'&&!Array.isArray(st.story)?st.story:{};st.story={p:N(y.p)&&y.p>=0?Math.floor(y.p):0,day:typeof y.day==='string'&&D.test(y.day)?y.day:'',read:typeof y.read==='string'&&D.test(y.read)?y.read:''}}
+  /* sleep: the falling-asleep samples (0 to 120 minutes, the last 14) and the phone-down and wake minutes of the last nights; nonsense is dropped */
+  {const D=/^\d{4}-\d\d-\d\d$/,N=x=>typeof x==='number'&&isFinite(x),M=x=>N(x)&&x>=0&&x<1440,l=st.latency&&typeof st.latency==='object'&&!Array.isArray(st.latency)?st.latency:{},dn=l.dn&&typeof l.dn==='object'&&!Array.isArray(l.dn)?l.dn:{},o={};
+   Object.keys(dn).filter(k=>D.test(k)).sort().slice(-7).forEach(k=>{const x=dn[k];if(x&&typeof x==='object'&&M(x.m)&&M(x.w))o[k]={m:x.m,w:x.w,gh:N(x.gh)&&x.gh>=3&&x.gh<=14?x.gh:null,gb:M(x.gb)?x.gb:null}});
+   st.latency={s:(Array.isArray(l.s)?l.s:[]).filter(x=>Array.isArray(x)&&x.length===2&&D.test(x[0])&&N(x[1])&&x[1]>=0&&x[1]<=120).map(x=>[x[0],x[1]]).slice(-14),dn:o}}
   st.autoSave=Object.assign({},d.autoSave,st.autoSave&&typeof st.autoSave==='object'&&!Array.isArray(st.autoSave)?st.autoSave:{});   /* the daily copy on the phone (0.15) */
   {const a=st.autoSave;a.on=a.on!==false;a.at=a.at>0&&isFinite(a.at)?Math.min(+a.at,Date.now()):0;a.files=Array.isArray(a.files)?a.files.filter(x=>typeof x==='string'&&/^habit-sync-[\w-]+\.json$/.test(x)).slice(-7):[]}
   ['used','checked'].forEach(k=>{if(!st.shield[k]||typeof st.shield[k]!=='object')st.shield[k]={}});
