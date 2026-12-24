@@ -14,10 +14,10 @@ jobs:
           node-version: 22
       - name: Rules, forecasts, food table, sounds and motions
         run: |
-          for t in calories insight predict mood sound brand world mobility coach verdict move foodlink next loop static; do echo "== $t"; node prototype/test/$t.js; done
-          node prototype/tools/widgets/build-motion.js --check && node prototype/tools/brand/build-knight.js --check
+          for t in calories insight predict mood sound brand world mobility coach verdict move foodlink next loop static hunter; do echo "== $t"; node prototype/test/$t.js; done
+          node prototype/tools/widgets/build-motion.js --check
   e2e:
-    # the browser suite in four parts at once; the first part also checks offline use, the second runs the stress test
+    # the browser suite in four parts at once; the first part also checks offline use, the second runs the stress test, the third looks at the living hunter
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -41,6 +41,9 @@ jobs:
       - name: Stress test
         if: matrix.part == 2
         run: node prototype/test/stress.js
+      - name: The living hunter
+        if: matrix.part == 3
+        run: node prototype/test/alive.js /tmp/shot/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

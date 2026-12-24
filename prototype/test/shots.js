@@ -45,14 +45,15 @@ const SCREENS = [
   ['jointcheck', `HS.ui.tab='home';HS.ui.render();HS.ui.act.mobCheck()`],
   ['more', `HS.ui.tab='home';HS.ui.render();HS.ui.act.more()`],
   ['foodlink', `HS.ui.tab='home';HS.ui.render();HS.ui.act.foodLink()`],
-  ['widgets', `HS.ui.tab='home';HS.ui.render();HS.ui.settingSheet('widgets')`]
+  ['widgets', `HS.ui.tab='home';HS.ui.render();HS.ui.settingSheet('widgets')`],
+  ['quote', `HS.ui.tab='home';HS.ui.render();HS.ui.act.quote()`]
 ];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--allow-file-access-from-files'] });
   let errs = 0;
   for (const [w, h] of SIZES) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
-    await ctx.addInitScript(pin, '2026-12-14T13:20:00');
+    await ctx.addInitScript(pin, '2026-12-14T13:20:00'); await ctx.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { if (window.HS && HS.ui) HS.ui.quoteMorning = () => false; }));   /* the morning quote would lie over every picture */
     const pg = await ctx.newPage();
     pg.on('pageerror', e => { errs++; console.log('PAGEERR', e.message); });
     await pg.goto(url); await pg.waitForTimeout(700);
@@ -63,7 +64,7 @@ const SCREENS = [
       HS.ui.clearCele(); document.getElementById('ov').className = ''; document.getElementById('sys').className = '';
     });
     for (const [name, js, full] of SCREENS) {
-      await pg.evaluate(() => { if (HS.ui.sh) HS.ui.closeSheetQuiet(); HS.ui.clearCele(); document.getElementById('ov').className = ''; });
+      await pg.evaluate(() => { if (HS.ui.sh) HS.ui.closeSheetQuiet(); if (document.querySelector('#qt')) HS.ui.act.qtClose(); HS.ui.clearCele(); document.getElementById('ov').className = ''; });
       await pg.evaluate(js); await pg.waitForTimeout(900);
       const fit = await pg.evaluate(() => {
         const sc = document.getElementById('screen'), dock = document.getElementById('dock').getBoundingClientRect();

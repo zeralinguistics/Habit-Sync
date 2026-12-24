@@ -24,7 +24,7 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--allow-file-access-from-files'] });
   const mk = async (init, iso) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-    await ctx.addInitScript(pin, iso || '2026-10-05T12:30:00'); await ctx.addInitScript(noQuote);
+    await ctx.addInitScript(pin, iso || '2026-10-05T12:30:00'); await ctx.addInitScript(noQuote); await ctx.addInitScript(() => { if (!window.HS) window.HS = { no3d: 1 }; });   /* the living hunter has checks of his own: test/alive.js */
     if (init) await ctx.addInitScript(init);
     const pg = await ctx.newPage();
     pg.setDefaultTimeout(4000);
@@ -82,7 +82,8 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
   await pg.click('.hn-hero'); await pg.waitForSelector('#qt blockquote', { timeout: 20000 }); await pg.waitForTimeout(900);
   const QT = await pg.evaluate(() => ({ on: !!document.querySelector('#qt'), w: document.querySelector('#qt blockquote').textContent, by: document.querySelector('#qt cite').textContent, id: HS.E.S().quote.id, cv: document.querySelector('#qt canvas').width > 300 }));
   const Q0 = await pg.evaluate(id => HS.QUOTES.find(q => q.id === id), QT.id); ok(QT.on && QT.w === Q0.t && QT.by === Q0.by && QT.cv, 'tapping him there opens the quote scene with the quote of the day ' + JSON.stringify(QT));
-  const lit = await pg.evaluate(() => { const c = document.querySelector('#qt canvas'), d = c.getContext('2d').getImageData(0, Math.round(c.height * .45), c.width, Math.round(c.height * .4)).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] > 90) n++; return n / (d.length / 16); }); ok(lit > .04, 'the figure is really drawn (' + (lit * 100).toFixed(0) + '% of the middle)');
+  /* 3D graphics are off here, so the still stands in (test/alive.js looks at the living one) */
+  const lit = await pg.evaluate(() => { const c = document.querySelector('#qt .kv canvas'), r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(c.width * .3, c.height * .3, c.width * .4, c.height * .5).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) n++; return { part: n / (d.length / 16), feet: r.top + r.height * .925, foot: innerHeight - 104, head: r.top + r.height * .07 }; }); ok(lit.part > .4 && Math.abs(lit.feet - lit.foot) < 6 && lit.head > 200, 'without 3D graphics the still stands in the scene, his feet on the ground ' + JSON.stringify(lit));
   await pg.click('#qt .qt-n'); await pg.waitForTimeout(900); ok(await pg.evaluate(w => document.querySelector('#qt blockquote').textContent !== w, QT.w), 'Next brings another one');
   await pg.click('#qt [data-a="qtFav"]'); ok(await pg.evaluate(() => HS.E.S().quote.fav.length === 1 && document.querySelector('#qt [data-a="qtFav"]').getAttribute('aria-pressed') === 'true'), 'the heart keeps it');
   const PIC = await pg.evaluate(async () => { const c = await HS.ui.quotePicture(HS.QUOTES.find(q => q.id === 'doubts')); return [c.width, c.height, c.toDataURL('image/jpeg', .8).length > 60000].join(); }); ok(PIC === '1080,1920,true', 'the picture to share is a full phone screen (' + PIC + ')');
@@ -1526,12 +1527,10 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
     ok(/^Did you have dinner yesterday\?/.test(N16.ask) && N16.btn.length === 2 && N16.fit && N16.gone && N16.undo, 'a missing meal is one question with two answers, and Undo ' + JSON.stringify(N16));
     ok(N16.h === 'Closes your protein' && N16.meal === 'dinner' && N16.added && N16.stays, 'the protein line opens the dinner plate with what closes it on top, one tap adds it'); ok(N16.quick, 'the rehab line opens the version it speaks of');
     await hm.evaluate(() => { HS.ui.tab = 'home'; HS.ui.render(true); }); await hm.waitForTimeout(400);
-    /* the 3D hunter: eleven views that only fade, so he turns; always one that is solid, so he never turns glassy */
-    await hm.waitForFunction(() => document.querySelectorAll('.td-hero .kn.go .kv canvas').length === 11, null, { timeout: 25000 }).catch(() => {});
-    const KN = await hm.evaluate(() => { const K = HS.knight; let low = 9, jump = 0, last = null; for (let p = 0; p <= 10; p += .05) { const w = Array.from({ length: 11 }, (x, j) => K.weight(j, p)); low = Math.min(low, Math.max(...w)); if (last) jump = Math.max(jump, ...w.map((v, j) => Math.abs(v - last[j]))); last = w; }
-      const cv = [...document.querySelectorAll('.td-hero .kv canvas')], lit = cv.every(c => { const d = c.getContext('2d').getImageData(c.width / 2 - 60, c.height * .3, 120, 40).data; let a = 0; for (let i = 3; i < d.length; i += 4) a += d[i]; return a / (d.length / 4) > 200; });
-      const same = document.querySelector('.td-hero .kn'); HS.ui.render(); return { n: cv.length, lit, low, jump, stays: same === document.querySelector('.td-hero .kn'), run: document.getAnimations().filter(a => /^kv\d/.test(a.animationName)).length }; });
-    ok(KN.n === 11 && KN.lit && KN.low === 1 && KN.jump < .11 && KN.stays && KN.run === 11, 'the 3D hunter stands on Today and turns through eleven views, always solid ' + JSON.stringify(KN));
+    /* without 3D graphics the hunter is a still; the living one is checked in test/alive.js */
+    const KN = await hm.evaluate(() => { const cv = [...document.querySelectorAll('.td-hero .kv canvas')], c = cv[0], d = c.getContext('2d').getImageData(c.width / 2 - 60, c.height * .3, 120, 40).data; let a = 0; for (let i = 3; i < d.length; i += 4) a += d[i];
+      const r = c.getBoundingClientRect(), h = document.querySelector('.td-hero .kn').getBoundingClientRect(), same = document.querySelector('.td-hero .kn'); HS.ui.render(); return { n: cv.length, lit: a / (d.length / 4) > 200, stays: same === document.querySelector('.td-hero .kn') && c.isConnected, on: HS.knight.on(), tall: r.height / h.height }; });
+    ok(KN.n === 1 && KN.lit && KN.stays && !KN.on && KN.tall > .9 && KN.tall < 1.05, 'without 3D graphics the hunter still stands on Today ' + JSON.stringify(KN));
     ok(await hm.evaluate(async () => { const S = HS.E.S(); document.querySelector('.td-hero .hn-q').click(); await new Promise(r => setTimeout(r, 500)); const a = !!document.querySelector('#qt'); history.back(); await new Promise(r => setTimeout(r, 700)); return a && !document.querySelector('#qt') && HS.ui.tab === 'home'; }), 'the words under him open the quote scene, Back returns to Today');
     /* every window, read for caveats: the app stays plain */
     const BAD = /estimate|draft|not medical|medical advice|diagnos|accura|tentative|approximate|ask your doctor|IFCT|REPORT\.md|not a prescription|where the numbers|physio confirmed/i;

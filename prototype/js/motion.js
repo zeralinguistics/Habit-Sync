@@ -90,7 +90,7 @@ const MV={hop:[HOP,560],nod:[[{transform:'none'},{transform:'translateY(5px) sca
   gulp:[[{transform:'none'},{transform:'scale(.98,1.035)',offset:.3},{transform:'scale(1.03,.98)',offset:.6},{transform:'none'}],520],
   power:[[{transform:'none'},{transform:'scale(1.05,.94)',offset:.25},{transform:'scale(1.1)',offset:.55},{transform:'none'}],820],
   stretch:[[{transform:'none'},{transform:'scale(.96,1.06)',offset:.45},{transform:'none'}],900]};
-U.hero=function(k){const h=document.querySelector('.td-hero .avl'),m=MV[k]||MV.hop;if(h)U.play(h,m[0],m[1],'cubic-bezier(.3,.1,.3,1)')};
+U.hero=function(k,does){if(HS.knight&&HS.knight.does(does||k))return;const h=document.querySelector('.td-hero .avl'),m=MV[k]||MV.hop;if(h)U.play(h,m[0],m[1],'cubic-bezier(.3,.1,.3,1)')};
 /* a light travels in an arc from a to b */
 function orb(a,b,col,done){
   if(calm()){done&&done();return}
@@ -100,7 +100,7 @@ function orb(a,b,col,done){
   const fin=()=>{if(!o.isConnected)return;o.remove();done&&done()};w.onfinish=fin;setTimeout(fin,ms+200);
 }
 const mid=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
-const TAKE={meal:['#ffb86b','gulp'],water:['#4fb4ff','gulp'],workout:['#ff9a7a','power'],rehab:['#7be0a8','stretch'],mobility:['#7be0a8','stretch'],weigh:['#b48cff','nod'],activity:['#35e0ff','hop']};
+const TAKE={meal:['#ffb86b','gulp','meal'],water:['#4fb4ff','gulp','drink'],workout:['#ff9a7a','power'],rehab:['#7be0a8','stretch'],mobility:['#7be0a8','stretch'],weigh:['#b48cff','nod'],activity:['#35e0ff','hop']};
 let queue=[],qt=null;
 /* what was logged while a sheet was open is given to the hunter once Today is in view again */
 function flush(){
@@ -110,9 +110,11 @@ function flush(){
   const q=queue.filter((x,i,l)=>l.indexOf(x)===i).slice(0,3);queue=[];
   q.forEach((k,i)=>setTimeout(()=>{
     const h=document.querySelector('.td-hero .avl'),go=$('.td-go');if(!h||!go||U.sh)return;const b=mid(h);b.y-=h.getBoundingClientRect().height*.08;
-    orb({x:b.x+(i%2?-60:60),y:mid(go).y},b,TAKE[k][0],()=>U.hero(TAKE[k][1]));
+    orb({x:b.x+(i%2?-60:60),y:mid(go).y},b,TAKE[k][0],()=>U.hero(TAKE[k][1],TAKE[k][2]));
   },140+i*260));
 }
+/* the day is lit: he takes up his sword and holds it to the sky */
+E.on('spark',()=>setTimeout(()=>{const f=()=>{if(U.tab!=='home')return;if(U.sh||document.hidden)return setTimeout(f,400);U.hero('power','raise')};f()},900));
 const take=k=>{queue.push(k);clearTimeout(qt);qt=setTimeout(flush,120)};
 E.on('meal',()=>take('meal'));E.on('water',w=>{if(!w||w.ml==null||w.ml>0)take('water')});E.on('workout',()=>take('workout'));E.on('rehab',()=>take('rehab'));E.on('mobility',()=>take('mobility'));E.on('activity',()=>take('activity'));E.on('weigh',()=>take('weigh'));
 U._motion={spring:spring,queue:()=>queue.slice()};

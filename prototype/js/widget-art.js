@@ -183,10 +183,10 @@ function hunter(add,d,mood,m,cx,cy,R,walks,orbits,near){
     add(walks?'walk':'body','body_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'body'}));
     add('eyes','eyes_'+mood,b.x,b.y,b.s,b.s,(k,a)=>B.figure(k,a/2,a*B.BASE_Y,R*1.62,mood,{t:0,part:'eyes'}));return;
   }
-  /* near: on the slim widgets the camera comes closer and shows him down to the hilt. The box is cut so that the eyes always lie a quarter down it: that is
-     where the motion 'eyes' closes them */
-  const kh=R*(near?2.95:2.06),kw=kh*K.ASPECT,kx=cx-kw/2,ky=near?cy-R*.98:cy+R*.94-kh,up=near?0:kh*.12,bh=near?kh*K.EYE_Y*4:kh+up,by=ky-up;
-  add(walks?'walk':'body','kbody_'+(near?'n':'')+(mood==='sleep'||mood==='cold'?'d':'l')+add.tid,kx,by,kw,bh,k=>{k.translate(0,up);K.draw(k,kw,kh,'body',mood,th,near?bh:0)});
+  /* the camera is close: he is shown down to the hilt of his sword, a little closer still on the slim widgets (near). The box is cut so that the eyes always lie a
+     quarter down it: that is where the motion 'eyes' closes them */
+  const kh=R*(near?3.7:3.35),kw=kh*K.ASPECT,kx=cx-kw/2,bh=kh*K.EYE_Y*4,up=0,by=cy-R*(near?1.13:1.06),ky=by;
+  add(walks?'walk':'body','kbody_'+(near?'n':'')+(mood==='sleep'||mood==='cold'?'d':'l')+add.tid,kx,by,kw,bh,k=>{k.translate(0,up);K.draw(k,kw,kh,'body',mood,th,bh)});
   add('eyes','keyes_'+(near?'n':'')+mood+add.tid,kx,by,kw,bh,k=>{k.translate(0,up);K.draw(k,kw,kh,'eyes',mood,th)});
 }
 /* one half of the aura: flames that rise from the figure's feet, tall in the middle, and fade out to all sides */

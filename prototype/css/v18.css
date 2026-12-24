@@ -38,5 +38,3 @@ body.holdstill .lp-b i{animation-play-state:paused!important}
 .td.tod-day::before{background:radial-gradient(120% 70% at 50% 0%,rgba(120,210,255,.10),transparent 70%)}
 .td.tod-eve::before{background:radial-gradient(120% 70% at 15% 0%,rgba(255,120,150,.13),transparent 70%)}
 .td.tod-night::before{background:radial-gradient(120% 70% at 50% 0%,rgba(90,80,200,.14),transparent 70%)}
-/* the hunter breathes (0.18): one breath, in and out, in five and a half seconds instead of the thirteen-second turn */
-body.kn-breath .kn .kv canvas,body.kn-breath .kn.go .kx,body.kn-breath .kn.go .ky{animation-duration:5.5s}

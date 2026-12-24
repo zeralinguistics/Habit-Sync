@@ -33,7 +33,7 @@ U.views.armory=function(){
   U.paint(`<section class="hn${fat?' fat':''}">
     <header class="hn-top rise" style="--i:0"><button class="st-back" data-a="tab:home" aria-label="Back to Today">${IC.chev}</button><div class="hn-id"><h1>${esc(cfg.name||'PLAYER')}</h1><small>« ${esc(title)} »</small></div>
       <div class="hn-rk" role="img" aria-label="Rank ${R.rank}">${badge(R.rank)}</div></header>
-    <button class="hn-hero rise" style="--i:1" data-a="quote" aria-label="Quote of the day: ${esc(q.t)} ${esc(q.by)}">${HS.avatar.live(eq,{mood:E.mood().key==='sleep'?'tired':'idle'})}<span class="hn-q"><q>${esc(q.t)}</q><small>${esc(q.by)}</small></span></button>
+    <button class="hn-hero rise" style="--i:1" data-a="quote" data-key="${esc(JSON.stringify([eq.aura,S.realm,q.id]))}" aria-label="Quote of the day: ${esc(q.t)} ${esc(q.by)}">${HS.knight.html('page')}<span class="hn-q"><q>${esc(q.t)}</q><small>${esc(q.by)}</small></span></button>
     <div class="hn-lv rise" style="--i:2"><div class="hn-lh"><b>Level ${L.L}</b><span class="${L.locked?'lk':''}">${esc(lvLine)}</span></div>
       <div class="hn-bar${L.locked?' lk':''}"><i style="width:${Math.round((L.locked?1:L.pct)*100)}%"></i></div>
       <div class="hn-rl">${esc(rankLine)}</div></div>
@@ -45,6 +45,7 @@ U.views.armory=function(){
     ${chase.length?`<div class="hn-ch rise" style="--i:5"><div class="hn-lt"><b>Next unlocks</b></div>${chase.map(c=>`<button class="hn-nx" data-a="gear:${c.it.slot}" aria-label="${esc(c.it.name)}: ${esc(c.p.text)}, ${c.p.have} of ${c.p.need}"><span class="hn-np">${slotThumb(c.it,eq)}</span>
       <span class="hn-nm"><b>${esc(c.it.name)}</b><em>${esc(c.p.text)}</em></span><span class="hn-pc"><b>${Math.round(c.p.pct*100)}%</b><small>${c.p.have} of ${c.p.need}</small></span><i class="hn-hl"><u style="width:${Math.round(c.p.pct*100)}%"></u></i></button>`).join('')}</div>`:''}
   </section>`);
+  HS.knight.mount();
 };
 /* the four stats, said plainly: what each one is, how far along it is, and what would feed it today */
 U.statSheet=function(sel){

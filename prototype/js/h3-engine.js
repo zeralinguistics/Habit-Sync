@@ -71,7 +71,7 @@ function holdCloth(first){for(const q of CL){const b=B[q.bone],w=W[b],r=R[b],x=X
 let acc=0,time=0;
 function cloth(dt){acc=Math.min(acc+dt,.05);const h=1/90;holdCloth(false);const a=caps(),b=capsU();while(acc>=h){acc-=h;time+=h;coat.step(h,wind[0]*.5,wind[1]*.5,wind[2]*.8,time,a,FL+.06,5);sc1.step(h,wind[0]*5.0,wind[1]*11,wind[2]*.9,time,b,FL+.06,5);sc2.step(h,wind[0]*4.4,wind[1]*9,wind[2]*.8,time+3,b,FL+.06,5);if(!CL[3].off)cape.step(h,wind[0]*.7,wind[1]*2,wind[2]*1.5,time+1,b.concat(a),FL+.06,5)}}
 /* ---------------- light ---------------- */
-const gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opt.keep,powerPreference:'low-power'});if(!gl)return null;
+const gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opt.keep,powerPreference:'low-power',failIfMajorPerformanceCaveat:!opt.soft});if(!gl)return null;
 const v=M.v,nn=M.n,t=M.t,ao=M.ao,mt=M.m,bi=M.bi,bw=M.bw,NV=v.length/3;
 const VS=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aI;layout(location=3)in vec4 aW;layout(location=4)in vec2 aM;
@@ -98,9 +98,9 @@ c+=vec3(1.75,1.8,1.95)*box(r,uK,vec3(0,1,0),vec2(.28,.42),f)*e;c+=uG*2.8*box(r,u
 float sg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
 float li(float d,float w){float f=max(fwidth(d),1e-4);return 1.-smoothstep(w-f*.5,w+f,d);}
 void main(){bool cl=(vM==7||vM==8)&&vR.z>5.;float ed=1.;if(cl){ed=1.-torn(vR)-vR.y;if(ed<0.)discard;}
-float bu=0.;if(uDis>0.){float q=n3(vP*1.15)*.75+n3(vP*3.1)*.25-(uDis*1.1-.05);if(q<0.)discard;bu=smoothstep(.10,0.,q);}
+float bu=0.;if(uDis>0.){float q=n3(vP*1.15)*.75+n3(vP*3.1)*.25-(uDis*1.1-.05);if(q<0.)discard;bu=(1.-smoothstep(0.,.10,q));}
 vec3 N=normalize(vN),V=normalize(uE-vP);bool back=false;if(vM>=7&&vM<=8&&!gl_FrontFacing){N=-N;back=true;}vec4 a=MA[vM],b=MB[vM];
-float fade=1.;if(uMir>.5)fade=.30*smoothstep(${(FL+6.5).toFixed(1)},${FL.toFixed(2)},vP.y);
+float fade=1.;if(uMir>.5)fade=.36*(1.-smoothstep(${FL.toFixed(2)},${(FL+2.6).toFixed(2)},vP.y));
 if(b.z>.5){o=vec4((vR.y>20.?uEy:uG)*(1.5+1.1*uGlow),1.)*fade;return;}
 /* fine wear, so that no surface is perfectly even */
 float w0=n3(vR*vec3(5.,5.,5.)),w1=n3(vR*vec3(17.,17.,17.));vec3 bump=vec3(w1-.5,n3(vR.yzx*17.)-.5,n3(vR.zxy*17.)-.5);N=normalize(N+bump*(vM==2?.012:a.w>.5?.035:cl?.05:vM==12?.42:.10));
@@ -138,7 +138,7 @@ void main(){float r=length(q);vec4 c=vec4(0.);
 if(uKi<.5){float a=pow(max(1.-r,0.),2.4);c=vec4(uCo.rgb*a*uCo.a,0.);}
 else if(uKi<1.5){vec2 p=q;p.y-=p.x*.34;float lid=mix(.015,.34,uP),k=1.-p.x*p.x;float up=lid*k*(.80-.34*p.x),dn=-lid*k*(1.05+.10*p.x);float e=min(up-p.y,p.y-dn);float a=smoothstep(-.02,.09,e)*step(abs(p.x),1.);c=vec4(mix(uCo.rgb,vec3(1.),smoothstep(.04,.24,e)*.9)*a*uCo.a,a);}
 else if(uKi<2.5){float a=pow(max(1.-r,0.),1.7);c=vec4(uCo.rgb*a*uCo.a,0.);}
-else if(uKi<3.5){float a=smoothstep(1.,.1,r)*uCo.a;c=vec4(0.,0.,0.,a);}
+else if(uKi<3.5){float a=(1.-smoothstep(.1,1.,r))*uCo.a;c=vec4(0.,0.,0.,a);}
 else{vec2 p=q*vec2(1.,.5)+vec2(0.,.5);float y=p.y;float w=fb(vec2(p.x*3.+3.,y*3.2-uT*2.1))*.9+fb(vec2(p.x*7.,y*6.-uT*3.4))*.35;p.x+=(fb(vec2(y*2.6-uT*1.7,4.))-.45)*.55*y;float s=1.02-abs(p.x)*(1.25+y*1.35)-y*1.02+w*.78-.42;s*=smoothstep(0.,.10,y+.08*(1.-abs(p.x)));float a=smoothstep(.0,.30,s);vec3 k=mix(vec3(1.,.16,.02),vec3(1.,.78,.30),smoothstep(.1,.65,s));c=vec4(k*a,a*.55)*uCo.a*smoothstep(0.,.06,y);}
 o=c;}`;
 const sh=(ty,s)=>{const x=gl.createShader(ty);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x)+s.slice(0,60));return x};
@@ -183,7 +183,7 @@ function draw(a,c){
   gl.disable(gl.BLEND);main(0);
   /* eyes: painted on the face, with their light in the air */
   G0();const lid=clamp(1-a[x+4],0,1),el=a[x+5]*(.35+.65*lid),ey=c.eye||[.62,.90,1],Hw=W[B.head],Hx=X[B.head],r=[vw[0],vw[4],vw[8]],u=[vw[1],vw[5],vw[9]];
-  for(let i=0;i<2;i++){const s=i?-1:1,q=add(Hx,mv(Hw,sub(EY[i],R[B.head]))),fw=mv(Hw,nrm([s*.34,0,1]));if(dot(fw,nrm(sub(e,q)))<.12)continue;const hx=mv(Hw,nrm([s*.94,0,-.34])),hy=mv(Hw,[0,1,0]);quad(1,add(q,mul(fw,.10)),mul(hx,.36),mul(hy,.36),[...ey,clamp(el*1.1,0,1)],lid);quad(0,add(q,mul(fw,.35)),mul(r,1.15),mul(u,.85),[...ey,.50*el])}
+  if(!c.noeye)for(let i=0;i<2;i++){const s=i?-1:1,q=add(Hx,mv(Hw,sub(EY[i],R[B.head]))),fw=mv(Hw,nrm([s*.34,0,1]));if(dot(fw,nrm(sub(e,q)))<.12)continue;const hx=mv(Hw,nrm([s*.94,0,-.34])),hy=mv(Hw,[0,1,0]);quad(1,add(q,mul(fw,.10)),mul(hx,.36),mul(hy,.36),[...ey,clamp(el*1.1,0,1)],lid);quad(0,add(q,mul(fw,.35)),mul(r,1.15),mul(u,.85),[...ey,.50*el])}
   if(c.glowSword){const sw=B.sword,m=add(X[sw],mv(W[sw],[0,-4.4,0])),d=mv(W[sw],[0,1,0]),sx=perp(sub(e,m),d),w=nrm(crs(d,sx));quad(0,m,mul(w,1.3),mul(d,5.4),[...g,.55*c.glowSword])}
   if(c.core!==0){const q=add(X[B.chest],mv(W[B.chest],sub([0,7.28,2.45],R[B.chest])));if(dot(mv(W[B.chest],[0,0,1]),nrm(sub(e,q)))>.1)quad(0,q,mul(r,1.1),mul(u,1.1),[...g,.40])}
   if(c.fire){quad(4,add(c.fp||[4,-7,5],[0,.55,0]),mul(r,1.9),[0,2.5,0],[1,1,1,c.fire]);quad(0,c.fp||[4,-7,5],mul(r,4.5),mul(u,4.5),[1,.42,.12,.35*c.fire])}

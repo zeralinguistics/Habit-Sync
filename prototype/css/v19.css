@@ -1,0 +1,18 @@
+/* v19.css: the living hunter (knight.js, h3-*.js). The canvas is as wide as its place, so he has room for the fire, the wolf and a raised sword; the light and wind
+   behind him keep their old box in the middle. Nothing here moves by itself. */
+.td-hero .kn,.hn-hero .kn{width:100%;aspect-ratio:auto;height:auto;flex:1 1 0;min-height:0}
+.td-hero .kn{max-height:360px}.hn-hero .kn{max-height:300px}
+.kfx{position:absolute;left:50%;top:0;height:100%;aspect-ratio:160/220;transform:translateX(-50%)}
+.kst,.kst .kv,.kst .kcv{position:absolute;inset:0;width:100%;height:100%}
+.kst .kcv{opacity:0;object-fit:contain;transition:opacity .45s ease-out}
+.kn.live .kcv{opacity:1}
+.kst .kv{transition:opacity .3s ease-in .12s}.kn.live .kv{opacity:0}
+.kv .kp{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.kv .ks{position:absolute;left:50%;transform:translateX(-50%);width:auto}
+.td-hero,.hn-hero{overflow:visible}
+.hn-hero{touch-action:pan-y}
+.td.fat .kn,.hn.fat .kn{opacity:.75}
+/* the quote scene: air behind him, he, air in front */
+#qt canvas{pointer-events:none}#qt .kn{position:absolute;inset:0;height:100%;width:100%;aspect-ratio:auto}
+#qt .kst{inset:0}
+@media (prefers-reduced-motion:reduce){.kst .kcv,.kst .kv{transition:none}}

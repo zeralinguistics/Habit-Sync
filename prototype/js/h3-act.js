@@ -105,8 +105,8 @@ function dressUp(){const D=ACT[act],bare=D.bar||act==='legs'||knife()&&(D.sit||s
 function go(k){if(k===act)return;const a=ACT[act],b=ACT[k],jump=!!a.sit!==!!b.sit||!!a.bar!==!!b.bar||(b.bar&&a.bar);const doIt=()=>{act=k;at=0;shot=null;next=null;fresh=jump;dressUp()};if(jump&&dis<.9){after=doIt;disV=2.9}else doIt()}
 function once(k,o){const q=SHOT[k];if(!q||ACT[act].sit&&!/^(absorb|nod|tilt)$/.test(k)||ACT[act].bar&&!/^(absorb|nod)$/.test(k)||act==='legs'&&!/^(absorb|nod)$/.test(k)||act==='guard'&&/^(yawn|bend|watch|down)$/.test(k))return false;const n={k:k,q:q,t:0,w:0};if(shot&&!(o&&o.now)&&!shot.end){if(shot.k===k&&!q.again)return true;shot.end=true;next=n}else{shot=n;dressUp()}return true}
 const IDLE=['around','down','roll','tilt'];let idleAt=4.2;
-function step(dt){
-  rate+=((hush&&!(shot&&shot.q.len-shot.t>.2)&&dis<.02?0:1)-rate)*(1-Math.exp(-dt*(hush?2.6:9)));if(hush&&rate<.02)rate=0;const h=Math.min(dt,.05)*rate;t+=h;at+=h;
+function step(dt,real){
+  rate+=((hush&&!(shot&&shot.q.len-shot.t>.2)&&dis<.02?0:1)-rate)*(1-Math.exp(-Math.min(real||dt,.5)*(hush?2.6:9)));if(hush&&rate<.02)rate=0;const h=Math.min(dt,.05)*rate;t+=h;at+=h;
   if(disV){dis=clamp(dis+disV*h,0,1);if(disV>0&&dis>=1){disV=-2.1;if(after){const f=after;after=null;f();flare=0}}else if(disV<0&&dis<=0)disV=0}
   if(fresh){begin();dressUp()}
   pulse*=Math.exp(-h*3.2);flare*=Math.exp(-h*4);glow+=((ACT[act].glow||0)-glow)*(1-Math.exp(-h*2.2));
@@ -131,10 +131,12 @@ function step(dt){
   H.solve(P);if(h>0)H.cloth(h);cur=P;
 }
 let cur=null;
-function draw(o){o=o||{};const D=ACT[act],c=col;H.draw(cur,Object.assign({at:cam.at,fov:cam.fov,yaw:turn+cam.yaw,g:c.g,g2:c.g2,eye:c.eye,sc:c.sc,lin:c.lin,trim:c.trim,glow:glow,pulse:pulse,glowSword:Math.max(glow*.7,flare),dis:dis,fire:D.fire?D.fire*(.86+.14*sin(t*9.1)+.08*sin(t*23)):0,fp:FIRE},o))}
+const T0=Math.tan(CAM.far.fov/2);
+/* view: how the page frames him. k: how much more of the world fits in the height, y: how far the middle lies above his own (both seen from the far camera) */
+function draw(o){o=o||{};const D=ACT[act],c=col,vw=o.view||{k:1,y:0},tf=Math.tan(cam.fov/2),at=vw.y?[cam.at[0],cam.at[1]+vw.y*tf/T0,cam.at[2]]:cam.at;if(!cur)step(0);H.draw(cur,Object.assign({at:at,fov:2*Math.atan(tf*vw.k),yaw:turn+cam.yaw,g:c.g,g2:c.g2,eye:c.eye,sc:c.sc,lin:c.lin,trim:c.trim,glow:glow,pulse:pulse,glowSword:Math.max(glow*.7,flare),dis:dis,fire:D.fire?D.fire*(.86+.14*sin(t*9.1)+.08*sin(t*23)):0,fp:FIRE},o))}
 return{step,draw,go,once,
   gear:x=>{let d=false;for(const k in x)if(g[k]!==x[k]){g[k]=x[k];d=true}if(d&&!fresh){dressUp();if(dis<.05){dis=.55;disV=-1.5}flare=.6}return d},
   colours:x=>{Object.assign(col,x)},look:(x,y,s)=>{look.x=clamp(x,-1.1,1.1);look.y=clamp(y,-.7,.8);look.until=t+(s||1.6)},
-  turn:(d,v)=>{drag=v==null;if(drag)turn+=d;else turnV=clamp(v,-9,9)},hush:v=>{hush=v},still:()=>hush&&rate===0,enter:()=>{dis=1;disV=-1.35;fresh=true},shown:()=>{dis=0;disV=0},
+  turn:(d,v)=>{drag=v==null;if(drag)turn+=d;else turnV=clamp(v,-9,9)},hush:v=>{hush=v},still:()=>hush&&rate===0,get waiting(){return next&&next.k},enter:()=>{dis=1;disV=-1.35;fresh=true},shown:()=>{dis=0;disV=0},put:k=>{dressUp();cur=A[k].slice();H.solve(cur);H.holdCloth(true);for(let i=0;i<260;i++)H.cloth(1/60);dis=0;return cur},
   get act(){return act},get shot(){return shot&&shot.k},get t(){return t},get dis(){return dis},ACT,SHOT,clip,state:()=>S,g};
 }

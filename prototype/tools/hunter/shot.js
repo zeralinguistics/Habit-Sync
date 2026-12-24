@@ -6,7 +6,7 @@ async function bench(w,h){
   const b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium',args:GPU}),p=await b.newPage({viewport:{width:w||1200,height:h||900},deviceScaleFactor:1});
   p.on('console',m=>/GL Driver/.test(m.text())||console.log('>',m.text()));p.on('pageerror',e=>console.log('ERR',e.stack||e.message));
   await p.setContent('<body style="margin:0;background:#000;display:flex;flex-wrap:wrap"></body>');
-  for(const f of ['hunter-mesh.js','h3-mesh.js','h3-cloth.js','h3-engine.js','h3-act.js'])if(fs.existsSync(path.join(J,f)))await p.addScriptTag({content:fs.readFileSync(path.join(J,f),'utf8')});
+  for(const f of ['hunter-mesh.js','h3-mesh.js','h3-cloth.js','h3-engine.js','h3-act.js','h3-worker.js'])if(fs.existsSync(path.join(J,f)))await p.addScriptTag({content:fs.readFileSync(path.join(J,f),'utf8')});
   await p.evaluate(async()=>{window.MODEL=await H3Mesh(HS.hunterMesh)});return{b,p};
 }
 module.exports={bench,GPU};

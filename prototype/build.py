@@ -2,14 +2,14 @@
 """Bundle the prototype.
 
   python3 build.py                 dist/habit-sync.html (full page) + habit-sync.fragment.html (no html/head/body wrapper, for sandboxed hosts)
-  python3 build.py --pages DIR     a static PWA site (index, foods-world.js, hero3d.js, manifest, service worker, icons) for GitHub Pages
+  python3 build.py --pages DIR     a static PWA site (index, foods-world.js, hunter-mesh.js, manifest, service worker, icons) for GitHub Pages
   python3 build.py --native DIR [--build N]
                                    index.html + privacypolicy.html for the Android shell (www folder). N is the CI run number,
                                    baked in so the app can tell when a newer build is published.
 """
 import hashlib, os, re, shutil, sys
 root = os.path.dirname(os.path.abspath(__file__))
-SIDE = ['foods-world.js', 'hero3d.js', 'knight-idle.js']
+SIDE = ['foods-world.js', 'hunter-mesh.js']
 read = lambda p: open(os.path.join(root, p), encoding='utf-8').read()
 
 def bundle(for_fragment=False, build=0):
@@ -31,7 +31,7 @@ def write(path, text):
     open(path, 'w', encoding='utf-8').write(text)
 
 def side_files(out):
-    # loaded only when they are needed (a food is searched for, the quote scene opens), so they stay beside the page instead of inside it
+    # loaded only when they are needed (a food is searched for, the living hunter wakes), so they stay beside the page instead of inside it
     for f in SIDE:
         shutil.copy(os.path.join(root, 'js', f), os.path.join(out, f))
 
