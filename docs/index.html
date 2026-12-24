@@ -11051,7 +11051,7 @@ function draw(o){o=o||{};const D=ACT[act],c=col,vw=o.view||{k:1,y:0},tf=Math.tan
 return{step,draw,go,once,
   gear:x=>{let d=false;for(const k in x)if(g[k]!==x[k]){g[k]=x[k];d=true}if(d&&!fresh){dressUp();if(dis<.05){dis=.55;disV=-1.5}flare=.6}return d},
   colours:x=>{Object.assign(col,x)},look:(x,y,s)=>{look.x=clamp(x,-1.1,1.1);look.y=clamp(y,-.7,.8);look.until=t+(s||1.6)},
-  air:(p,q)=>{const n=p||'';if(n!==place&&n==='scene')scene0=0;place=n;hot=!!q},turn:(d,v)=>{drag=v==null;if(drag)turn+=d;else turnV=clamp(v,-9,9)},hush:v=>{hush=v},fidget:v=>{idleAt=v?t+4.2:1/0},still:()=>hush&&rate===0,get settled(){return!after&&!shot&&dis===0&&at>1.4},get waiting(){return next&&next.k},enter:()=>{dis=1;disV=-1.35;fresh=true},shown:()=>{dis=0;disV=0;airStep(9)},get wind(){return+airF.toFixed(3)},put:k=>{dressUp();cur=A[k].slice();H.solve(cur);H.holdCloth(true);for(let i=0;i<260;i++)H.cloth(1/60);dis=0;return cur},
+  air:(p,q)=>{const n=p||'';if(n!==place&&n==='scene')scene0=0;place=n;hot=!!q},turn:(d,v)=>{drag=v==null;if(drag)turn+=d;else turnV=clamp(v,-9,9)},hush:v=>{hush=v},fidget:v=>{idleAt=v?t+4.2:1/0},still:()=>hush&&rate===0,get settled(){return!after&&!shot&&dis===0&&at>1.4},get waiting(){return next&&next.k},/* a change of scene or a move that waits is lived through at once, unseen: the picture to share never shows half of him */whole:()=>{for(let i=0;i<300&&(dis>0||after||next);i++)step(1/60)},enter:()=>{dis=1;disV=-1.35;fresh=true},shown:()=>{dis=0;disV=0;airStep(9)},get wind(){return+airF.toFixed(3)},put:k=>{dressUp();cur=A[k].slice();H.solve(cur);H.holdCloth(true);for(let i=0;i<260;i++)H.cloth(1/60);dis=0;return cur},
   get act(){return act},get shot(){return shot&&shot.k},get t(){return t},get dis(){return dis},ACT,SHOT,clip,state:()=>S,g};
 }
 
@@ -11123,6 +11123,7 @@ function H3Worker(){
     }else if(m.k==='once'){if(calm)return;A.once(m.s,m.o);if(run&&stopped)go()}
     else if(m.k==='look')A.look(m.x,m.y,m.s);
     else if(m.k==='turn'){A.turn(m.d,m.v);if(calm&&run){A.step(1/60);paint()}else if(run&&stopped)go()}
+    else if(m.k==='whole')A.whole();
     else if(m.k==='snap'){   /* one big picture: drawn, copied and the screen's size put back before anything is shown */
       const w=cv.width,h=cv.height;let p=null;try{size(m.w,m.h);A.draw({view:m.view||view,noair:true});p=createImageBitmap(cv)}catch(x){}size(w,h);A.draw({view:view});skip=Math.max(skip,16);
       Promise.resolve(p).then(b=>say('snap',{id:m.id,b:b},b?[b]:[])).catch(()=>say('snap',{id:m.id}));
@@ -11243,8 +11244,8 @@ K.once=(s,o)=>{if(K.live())post({k:'once',s:s,o:o})};
 K.look=(x,y,s)=>{if(K.live())post({k:'look',x:x,y:y,s:s})};
 K.turn=(d,v)=>{if(K.live())post({k:'turn',d:d,v:v})};
 K.stat=()=>ask({k:'stat'});
-/* for a picture of him: wait until he stands there whole (under a second on a phone; a very slow one is given six) */
-K.composed=async function(){for(let i=0;i<60;i++){const s=await K.stat();if(!s||s.dis===0&&!s.wait&&/^(stand|lit)$/.test(s.act))return;await new Promise(r=>setTimeout(r,100))}};
+/* for a picture of him: wait until he stands there whole (under a second on a phone); where that takes longer than two and a half he finishes unseen */
+K.composed=async function(){const t=Date.now();while(Date.now()-t<8000){const s=await K.stat();if(!s||s.dis===0&&!s.wait&&/^(stand|lit)$/.test(s.act))return;if(Date.now()-t>2500)post({k:'whole'});await new Promise(r=>setTimeout(r,100))}};
 /* a big picture of him, as he stands now */
 K.snap=(w,h,v)=>ask({k:'snap',w:w,h:h,view:v});
 /* what the owner logs reaches him */
