@@ -197,4 +197,34 @@ E.nudgeKeep=function(list){
   list.forEach(x=>{(p[x.k]=p[x.k]||{})[x.s]=[x.min,x.arm,x.word]});
   n.plan=p;E.persist();
 };
+/* ======================== when the phone is usually picked up (Reminders) ========================
+   Each day keeps the half hours (0 to 47, by the clock) in which the app was opened, for the last 28 days (S.opens). A half hour counts once a day, however often
+   the app is opened in it, so one busy evening cannot outweigh a habit. A half hour is "usual" when the app was opened in it on at least 40% of the days that have
+   any open, and on five days at least; nothing is said before ten such days. Today is left out, so a day's reminder times do not move while it is lived. */
+E.OPEN_DAYS=28;E.OPEN_MIN_DAYS=10;
+E.noteOpen=function(t){
+  const s=S();if(!s)return false;
+  const k=E.dayOf?E.dayOf(t):dkey();if(!/^\d{4}-\d\d-\d\d$/.test(k))return false;
+  const x=new Date(t),h=Math.floor((x.getHours()*60+x.getMinutes())/30);
+  const o=s.opens&&typeof s.opens==='object'&&!Array.isArray(s.opens)?s.opens:(s.opens={}),a=Array.isArray(o[k])?o[k]:(o[k]=[]);
+  if(a.indexOf(h)>=0)return false;
+  a.push(h);a.sort((p,q)=>p-q);
+  const old=addDays(dkey(),-E.OPEN_DAYS);Object.keys(o).forEach(q=>{if(q<old)delete o[q]});
+  E.persist();return true;
+};
+/* {days, count[48]} over the finished days of the last four weeks */
+E.openHist=function(){
+  const o=S().opens||{},td=dkey(),old=addDays(td,-E.OPEN_DAYS),c=new Array(48).fill(0);let n=0;
+  Object.keys(o).forEach(k=>{if(k>=td||k<old||!Array.isArray(o[k])||!o[k].length)return;n++;o[k].forEach(h=>{if(h>=0&&h<48)c[h]++})});
+  return{days:n,count:c};
+};
+/* the start (minute of the day) of the usual half hour nearest to `base` inside [lo, hi], or null. When `base` already lies in a usual half hour it stays. */
+E.openNear=function(base,lo,hi){
+  const H=E.openHist();if(H.days<E.OPEN_MIN_DAYS||!(lo<=hi))return null;
+  const need=Math.max(5,Math.ceil(H.days*.4)),ok=h=>H.count[h]>=need;
+  const bh=Math.floor(base/30);if(bh>=0&&bh<48&&ok(bh))return base;
+  let best=null;
+  for(let h=0;h<48;h++){if(!ok(h))continue;const m=h*30;if(m<lo||m>hi)continue;const dist=Math.abs(m-base);if(!best||dist<best.d||(dist===best.d&&H.count[h]>best.c))best={m:m,d:dist,c:H.count[h]}}
+  return best?best.m:null;
+};
 })();
