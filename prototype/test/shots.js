@@ -66,6 +66,7 @@ const SCREENS = [
     for (const [name, js, full] of SCREENS) {
       await pg.evaluate(() => { if (HS.ui.sh) HS.ui.closeSheetQuiet(); if (document.querySelector('#qt')) HS.ui.act.qtClose(); HS.ui.clearCele(); document.getElementById('ov').className = ''; });
       await pg.evaluate(js); await pg.waitForTimeout(900);
+      for (let i = 0; i < 20 && /^(home|hunter|quote)$/.test(name); i++) { const a = await pg.evaluate(() => HS.knight.stat && HS.knight.on() ? HS.knight.stat() : null); if (!a || a.dis === 0) break; await pg.waitForTimeout(250); }   /* he steps out of the sparks first */
       const fit = await pg.evaluate(() => {
         const sc = document.getElementById('screen'), dock = document.getElementById('dock').getBoundingClientRect();
         let low = 0; sc.querySelectorAll('*').forEach(el => { const r = el.getBoundingClientRect(); if (r.height && r.bottom > low) low = r.bottom; });

@@ -3,7 +3,7 @@
    The loop runs only while he moves: when the page says hush he slows down, stands still, and nothing is drawn until the next message. */
 'use strict';
 function H3Worker(){
-  let cv=null,H=null,A=null,run=false,calm=false,hush=false,W=300,Y=300,q=1,last=0,raf=0,frames=0,first=false,sum=0,n=0,skip=0,dirty=true,view={k:1,y:0},stopped=true,poster=null,bad=0,soft=false;
+  let cv=null,H=null,A=null,run=false,calm=false,hush=false,W=300,Y=300,q=1,last=0,raf=0,frames=0,first=false,sum=0,n=0,skip=0,dirty=true,view={k:1,y:0},stopped=true,poster=null,col='',bad=0,soft=false;
   const say=(k,o,t)=>self.postMessage(Object.assign({k:k},o),t||[]),now=()=>performance.now();
   const next=f=>self.requestAnimationFrame?self.requestAnimationFrame(f):setTimeout(()=>f(now()),16);
   const size=(w,h)=>{w=Math.max(2,Math.round(w));h=Math.max(2,Math.round(h));if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h};
@@ -19,7 +19,7 @@ function H3Worker(){
     if(hush&&A.still()){halt();return}
     raf=next(tick);
   };
-  const go=()=>{if(!A||!run)return;if(calm){for(let i=0;i<100;i++)A.step(1/30);A.shown();A.step(1/60);paint();halt();return}if(!raf){stopped=false;skip=0;last=0;raf=next(tick)}};
+  const go=()=>{if(!A||!run)return;if(calm){if(!dirty)return;/* animations removed: one picture, a new one only when something about him changed */for(let i=0;i<100;i++)A.step(1/30);A.shown();A.step(1/60);paint();halt();return}if(!raf){stopped=false;skip=0;last=0;raf=next(tick)}};
   self.onmessage=e=>{
     const m=e.data;
     if(m.k==='init'){
@@ -28,12 +28,12 @@ function H3Worker(){
     }
     if(!A)return;
     if(m.k==='set'){
-      if(m.w){W=m.w;Y=m.h;dirty=true}if(m.view){view=m.view;dirty=true}if(m.gear&&A.gear(m.gear))dirty=true;if(m.col){A.colours(m.col);dirty=true}if('calm' in m)calm=m.calm;if(m.act&&m.act!==A.act){A.go(m.act);dirty=true}
+      if(m.w&&(m.w!==W||m.h!==Y)){W=m.w;Y=m.h;dirty=true}if(m.view&&(m.view.k!==view.k||m.view.y!==view.y)){view=m.view;dirty=true}if(m.gear&&A.gear(m.gear))dirty=true;if(m.col&&JSON.stringify(m.col)!==col){col=JSON.stringify(m.col);A.colours(m.col);dirty=true}if('calm' in m&&m.calm!==calm){calm=m.calm;A.fidget(!calm);dirty=true}if(m.act&&m.act!==A.act){A.go(m.act);dirty=true}
       if(m.shown)A.shown();if(m.enter)A.enter();if('poster' in m)poster=m.poster;
       if('hush' in m&&m.hush!==hush){hush=m.hush;A.hush(hush)}
       if('run' in m){run=m.run;if(!run&&raf){if(self.cancelAnimationFrame)self.cancelAnimationFrame(raf);raf=0;halt()}}   /* off the screen or into the background: at once, no picture more */
       if(run&&(dirty||!hush||m.enter)&&(stopped||calm))go();   /* still, but something changed: move for a moment and come to rest again */
-    }else if(m.k==='once'){A.once(m.s,m.o);if(run&&stopped)go()}
+    }else if(m.k==='once'){if(calm)return;A.once(m.s,m.o);if(run&&stopped)go()}
     else if(m.k==='look')A.look(m.x,m.y,m.s);
     else if(m.k==='turn'){A.turn(m.d,m.v);if(calm&&run){A.step(1/60);paint()}}
     else if(m.k==='snap'){   /* one big picture: drawn, copied and the screen's size put back before anything is shown */

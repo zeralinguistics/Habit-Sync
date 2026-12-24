@@ -137,6 +137,6 @@ function draw(o){o=o||{};const D=ACT[act],c=col,vw=o.view||{k:1,y:0},tf=Math.tan
 return{step,draw,go,once,
   gear:x=>{let d=false;for(const k in x)if(g[k]!==x[k]){g[k]=x[k];d=true}if(d&&!fresh){dressUp();if(dis<.05){dis=.55;disV=-1.5}flare=.6}return d},
   colours:x=>{Object.assign(col,x)},look:(x,y,s)=>{look.x=clamp(x,-1.1,1.1);look.y=clamp(y,-.7,.8);look.until=t+(s||1.6)},
-  turn:(d,v)=>{drag=v==null;if(drag)turn+=d;else turnV=clamp(v,-9,9)},hush:v=>{hush=v},still:()=>hush&&rate===0,get waiting(){return next&&next.k},enter:()=>{dis=1;disV=-1.35;fresh=true},shown:()=>{dis=0;disV=0},put:k=>{dressUp();cur=A[k].slice();H.solve(cur);H.holdCloth(true);for(let i=0;i<260;i++)H.cloth(1/60);dis=0;return cur},
+  turn:(d,v)=>{drag=v==null;if(drag)turn+=d;else turnV=clamp(v,-9,9)},hush:v=>{hush=v},fidget:v=>{idleAt=v?t+4.2:1/0},still:()=>hush&&rate===0,get waiting(){return next&&next.k},enter:()=>{dis=1;disV=-1.35;fresh=true},shown:()=>{dis=0;disV=0},put:k=>{dressUp();cur=A[k].slice();H.solve(cur);H.holdCloth(true);for(let i=0;i<260;i++)H.cloth(1/60);dis=0;return cur},
   get act(){return act},get shot(){return shot&&shot.k},get t(){return t},get dis(){return dis},ACT,SHOT,clip,state:()=>S,g};
 }
