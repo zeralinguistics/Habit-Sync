@@ -98,6 +98,9 @@ HS.native = { native: () => true, plugin: () => ({ checkPermissions: async () =>
   ok(types && types.types.some(t => t.id === 'hs-water' && t.actions[0].title === '+250 ml') && types.types.some(t => t.id === 'hs-meal'), 'buttons are registered with the phone');
   ok(sent.filter(n => /water/.test(n.extra.slot)).every(n => n.actionTypeId === 'hs-water') && sent.filter(n => /lunch|dinner|breakfast/.test(n.extra.slot)).every(n => n.actionTypeId === 'hs-meal'), 'water and meal reminders carry their buttons');
   ok(sent.every(n => n.body && !/\{[nst]\}/.test(n.body)), 'every body is filled in');
+  s.proph.last = { k: T1, w: 78, lo: 77.5, hi: 78.5, rec: null, told: false, judged: false, hit: false }; const mo = N.ahead().filter(x => x.slot === 'morning');
+  ok(mo.length === 1 && mo[0].day === 1 && mo[0].body && !/\{n\}/.test(mo[0].body), 'the morning after a prophecy has its own reminder: ' + (mo[0] && mo[0].body));
+  s.proph.last.judged = true; ok(!N.ahead().some(x => x.slot === 'morning'), 'not once it is judged'); s.proph.last = null;
   /* the buttons */
   at(16, T); const w0 = E.day().water || 0; ok(/\+250 ml/.test(N.act('w250', { slot: 'water', k: T })) && E.day().water === w0 + 250, '+250 ml from the reminder adds water');
   ok(N.act('w250', { slot: 'water', k: Y }) === null && E.day().water === w0 + 250, 'yesterday\u2019s reminder adds nothing today');

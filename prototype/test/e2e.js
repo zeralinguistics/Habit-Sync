@@ -455,7 +455,8 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
     } } };
   });
   await np.goto(url); await np.waitForTimeout(800);
-  await np.evaluate(() => { HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.act.tab('forge'); HS.ui.act.set_('remind'); }); await np.waitForTimeout(500);
+  /* every slot, its sound and its id are checked here with the daily cap lifted; four a day (0.18) is checked at the end of this block and in test/loop.js */
+  await np.evaluate(() => { HS.E.NUDGE_CAP = 99; HS.E.S().welcomed = true; HS.ui.closeSheet(); HS.ui.act.tab('forge'); HS.ui.act.set_('remind'); }); await np.waitForTimeout(500);
   await np.click('[data-a="remind:1"]'); await np.waitForTimeout(900);
   const sc = await np.evaluate(() => ({ n: window.__sched.length ? window.__sched[window.__sched.length - 1].length : 0, first: window.__sched.length ? window.__sched[window.__sched.length - 1][0] : null, on: HS.E.S().remind.on }));
   ok(sc.on && sc.n >= 60 && sc.first && sc.first.isExactNotification === false, 'reminders schedule ' + sc.n + ' friendly nudges over 14 days, inexact so no special permission is needed');
@@ -483,6 +484,8 @@ const noQuote = () => document.addEventListener('DOMContentLoaded', () => { if (
   ok(NS.del0.includes('hs-nudges') && NS.del0.includes('hs-system-meal') && !NS.del0.some(x => /^hs-own-/.test(x)), 'the channels of older versions are removed, the ones in use are kept ' + JSON.stringify(NS.del0.slice(0, 5)));
   ok(NS.del.includes('hs-own-meal') && NS.del.includes('hs-own-train') && !NS.del.includes('hs-own-water') && !NS.del.includes('hs-koto-meal'), 'after a change only the channels nobody uses any more go ' + JSON.stringify(NS.del.slice(0, 5)));
   ok(NS.gymDays <= 3 && Math.max(...NS.ids) < 1140 && new Set(NS.ids).size === NS.ids.length, 'the session reminder covers a few days, and reminder ids never collide (' + NS.gymDays + ' gym days)');
+  const CAP = await np.evaluate(async () => { HS.E.NUDGE_CAP = 4; await HS.notify.schedule(); const by = {}; (window.__sched[window.__sched.length - 1] || []).forEach(n => { const k = n.extra.k; by[k] = (by[k] || 0) + 1; }); return { days: Object.keys(by).length, max: Math.max(...Object.values(by)), water: (window.__sched[window.__sched.length - 1] || []).filter(n => n.extra.slot === 'water').every(n => n.actionTypeId === 'hs-water') }; });
+  ok(CAP.days >= 13 && CAP.max <= 4 && CAP.water, 'with the cap: four reminders a day at most, water ones carry the +250 ml button ' + JSON.stringify(CAP));
   ok(np.errs.length === 0, 'no console errors with reminders ' + JSON.stringify(np.errs));
 
   /* ---------- bonus quests: three small optional extras a day ---------- */

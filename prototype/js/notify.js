@@ -12,8 +12,8 @@ const SLOTS=['weigh','lunch','dinner','rehab','spark','clear','water','breakfast
 const TITLE={weigh:'Morning weigh-in',lunch:'Log your lunch',dinner:'Log your dinner',rehab:'Rehab time',spark:'Keep your streak',clear:'Finish your day',water:'Drink some water',breakfast:'Log your breakfast',gym:'Gym time',midwater:'Water check'};
 const ICON={weigh:'ic_stat_weigh',lunch:'ic_stat_meal',dinner:'ic_stat_meal',rehab:'ic_stat_rehab',spark:'ic_stat_flame',clear:'ic_stat_day',water:'ic_stat_water',breakfast:'ic_stat_meal',gym:'ic_stat_gym',midwater:'ic_stat_water'};
 /* looking ahead: a bedtime that fits tomorrow, and the evening before the weekday that usually slips. Their ids start at 2000 (one row of ten is full). */
-Object.assign(TITLE,{bed:'Wind down',weak:'Tomorrow needs a plan'});Object.assign(ICON,{bed:'ic_stat_hunter',weak:'ic_stat_flame'});
-const AHEAD=['bed','weak'],AMOOD={bed:'sleep',weak:'risk'};
+Object.assign(TITLE,{bed:'Wind down',weak:'Tomorrow needs a plan',morning:'The prophecy'});Object.assign(ICON,{bed:'ic_stat_hunter',weak:'ic_stat_flame',morning:'ic_stat_weigh'});
+const AHEAD=['bed','weak','morning'],AMOOD={bed:'sleep',weak:'risk',morning:'calm'};   /* 0.18: the morning after a prophecy, a line to step on the scale and see it judged */
 /* when a habit's reminder rings: the time the owner set by hand; else, once the app knows the owner's own hours, shortly after they usually do it
    (so it only speaks up on a late day) or, for the session, just before they usually start; else the standard time. */
 const FOLLOW={weigh:['weigh',20,300,690],breakfast:['breakfast',25,360,690],lunch:['lunch',25,690,990],dinner:['dinner',25,1110,1410],rehab:['rehab',15,300,1380],gym:['start',-10,300,1320]};
@@ -37,6 +37,8 @@ N.ahead=function(){
       out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+t.need+' hours.'});
       const b=wake.min+1440-460;out.push({slot:'bed',day:1,min:b-30,body:'Asleep by '+E.clock(b)+' gives you 7.5 hours.'});
     }
+    const pr=E.S().proph&&E.S().proph.last,lvl=E.S().cfg.roast==='off'?'nice':E.S().cfg.roast,ml=HS.LINES&&HS.LINES.morning&&(HS.LINES.morning[lvl]||HS.LINES.morning.nice);
+    if(pr&&!pr.judged&&ml&&ml.length){const d=E.daysBetween(E.dkey(),pr.k);if(d===0||d===1)out.push({slot:'morning',day:d,min:wake.min+10,body:ml[hash(pr.k)%ml.length].replace('{n}',E.S().cfg.name||'Hunter')})}
     for(let i=0;i<7;i++){const w=E.slipDay(i+1);if(w)out.push({slot:'weak',day:i,min:1230,body:w.name+'s are your hardest day: '+w.lit+' of '+w.n+' lit. Pick one thing to do before noon.'})}
   }catch(e){}
   return out;
@@ -203,6 +205,7 @@ N.open=function(slot){
     else if(slot==='gym')U.gymSheet();
     else if(slot==='rehab'&&U.act.cooldown)U.act.cooldown(E.rehabPlan?E.rehabPlan().mode:'full');
     else if(slot==='bed'||slot==='weak')U.act.ahead&&U.act.ahead();
+    else if(slot==='morning')(E.reveal&&E.reveal()&&U.act.reveal)?U.act.reveal():U.weighSheet();
     else if(slot==='spark')U.act.streaks&&U.act.streaks();
     else if(slot==='clear'&&E.chestReady&&E.chestReady()&&U.act.chestOpen)U.act.chestOpen();
     else if((slot==='water'||slot==='midwater'))U.act.plus('water');

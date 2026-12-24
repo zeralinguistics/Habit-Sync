@@ -68,9 +68,10 @@ const SCREENS = [
       const fit = await pg.evaluate(() => {
         const sc = document.getElementById('screen'), dock = document.getElementById('dock').getBoundingClientRect();
         let low = 0; sc.querySelectorAll('*').forEach(el => { const r = el.getBoundingClientRect(); if (r.height && r.bottom > low) low = r.bottom; });
-        return { sh: sc.scrollHeight, ch: sc.clientHeight, over: sc.scrollHeight - sc.clientHeight, lowest: Math.round(low), dockTop: Math.round(dock.top), wide: document.documentElement.scrollWidth > innerWidth };
+        return { sh: sc.scrollHeight, ch: sc.clientHeight, over: sc.scrollHeight - sc.clientHeight, lowest: Math.round(low), dockTop: Math.round(dock.top), wide: document.documentElement.scrollWidth > innerWidth, cut: [...document.querySelectorAll('.td-go b,.td-go small')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };
       });
       console.log(JSON.stringify(Object.assign({ screen: name, size: w + 'x' + h }, fit)));
+      if (fit.cut.length) { errs++; console.log('CUT the big button on Today cuts its words off: ' + JSON.stringify(fit.cut)); }   /* 0.18: '3 more pillars to light today. Easi…' */
       const snap = async f => { await pg.screenshot({ path: out + f + '.png' }); if (process.env.SHOTLOG) console.log('SHOT ' + f + ' ' + (await pg.screenshot({ type: 'jpeg', quality: 55, scale: 'css' })).toString('base64')); };
       if (!full) await snap(name + '-' + w + 'x' + h);
       else for (let i = 0; i * fit.ch < fit.sh && i < 5; i++) {

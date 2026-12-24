@@ -56,11 +56,11 @@ jobs:
         with:
           name: habit-sync-apk
           path: out/habit-sync.apk
-      - name: Publish to the android-latest release
+      - name: Publish to the android-latest release (other branches publish to android-preview, so the usual link keeps the released build)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-latest
-          name: Habit Sync for Android (build ${{ github.run_number }})
+          tag_name: ${{ (github.ref_name == 'claude/cool-babbage-2ak77i' || github.ref_name == 'main') && 'android-latest' || 'android-preview' }}
+          name: Habit Sync for Android (${{ (github.ref_name == 'claude/cool-babbage-2ak77i' || github.ref_name == 'main') && 'build' || 'preview build' }} ${{ github.run_number }})
           body: |
             Latest build of the Android app. Download habit-sync.apk on your phone and open it.
             Every build uses the same signing key, so it installs over the previous one and keeps your data.

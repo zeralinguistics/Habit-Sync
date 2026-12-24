@@ -81,7 +81,7 @@ U.nextMove=function(){
     const pil=E.pillarsFor(),need=E.sparkGoal()-pil.filter(p=>p.met).length,easy=['check','water','fuel','rehab','protein','move'].map(id=>pil.find(p=>p.id===id)).find(p=>!p.met);
     if(easy&&need>0){
       const to={check:'weigh',water:'water',fuel:U.mealNow()==='snack'?'dinner':U.mealNow(),rehab:'rehab',protein:'protein',move:'gym'}[easy.id];
-      return mk(to,'flame','Keep your '+si.n+'-day flame',need+' more pillar'+(need>1?'s':'')+' to light today. Easiest: '+easy.t.toLowerCase(),'');
+      return mk(to,'flame',si.n+'-day flame',need+' more today. Try '+easy.t.toLowerCase(),'');   /* 0.18: short enough for the big button on a 320 px phone (it was cut off) */
     }
   }
   if(!d.weighed&&m<720)return mk('weigh','scale','Step on the scale','Before food, then log your sleep','+15');
