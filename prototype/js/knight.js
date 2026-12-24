@@ -107,8 +107,8 @@ K.once=(s,o)=>{if(K.live())post({k:'once',s:s,o:o})};
 K.look=(x,y,s)=>{if(K.live())post({k:'look',x:x,y:y,s:s})};
 K.turn=(d,v)=>{if(K.live())post({k:'turn',d:d,v:v})};
 K.stat=()=>ask({k:'stat'});
-/* for a picture of him: wait until he stands there whole (under a second on a phone; a very slow one is given six) */
-K.composed=async function(){for(let i=0;i<60;i++){const s=await K.stat();if(!s||s.dis===0&&!s.wait&&/^(stand|lit)$/.test(s.act))return;await new Promise(r=>setTimeout(r,100))}};
+/* for a picture of him: wait until he stands there whole (under a second on a phone); where that takes longer than two and a half he finishes unseen */
+K.composed=async function(){const t=Date.now();while(Date.now()-t<8000){const s=await K.stat();if(!s||s.dis===0&&!s.wait&&/^(stand|lit)$/.test(s.act))return;if(Date.now()-t>2500)post({k:'whole'});await new Promise(r=>setTimeout(r,100))}};
 /* a big picture of him, as he stands now */
 K.snap=(w,h,v)=>ask({k:'snap',w:w,h:h,view:v});
 /* what the owner logs reaches him */

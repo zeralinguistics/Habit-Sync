@@ -64,6 +64,7 @@ function H3Worker(){
     }else if(m.k==='once'){if(calm)return;A.once(m.s,m.o);if(run&&stopped)go()}
     else if(m.k==='look')A.look(m.x,m.y,m.s);
     else if(m.k==='turn'){A.turn(m.d,m.v);if(calm&&run){A.step(1/60);paint()}else if(run&&stopped)go()}
+    else if(m.k==='whole')A.whole();
     else if(m.k==='snap'){   /* one big picture: drawn, copied and the screen's size put back before anything is shown */
       const w=cv.width,h=cv.height;let p=null;try{size(m.w,m.h);A.draw({view:m.view||view,noair:true});p=createImageBitmap(cv)}catch(x){}size(w,h);A.draw({view:view});skip=Math.max(skip,16);
       Promise.resolve(p).then(b=>say('snap',{id:m.id,b:b},b?[b]:[])).catch(()=>say('snap',{id:m.id}));
