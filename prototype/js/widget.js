@@ -101,7 +101,8 @@ W.consume=async function(){
 };
 W.go=function(go){
   const U=HS.ui;if(!U)return;
-  try{if(U.sh&&U.closeSheetQuiet)U.closeSheetQuiet();if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
+  try{if(U.sh||U.scene)return;   /* a sheet already open (the welcome, a plate) is never closed under the owner's hands */
+    if(U.tab!=='home'&&U.act.tab)U.act.tab('home');
     if(go==='meal')U.plateSheet(U.mealOpen?U.mealOpen():(U.mealNow&&U.mealNow()!=='snack'?U.mealNow():'lunch'));else if(go==='weigh')U.weighSheet()}catch(e){}
 };
 W.start=async function(){
@@ -109,5 +110,7 @@ W.start=async function(){
   await W.consume();W.push();
   const prev=E.afterSave;E.afterSave=function(){if(prev)prev();W.schedule()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)W.push(true);else W.consume().then(()=>W.push())});
+  /* the quick-settings tile is tapped with the app still open behind the shade: no visibilitychange, but the window gets its focus back (0.18) */
+  window.addEventListener('focus',()=>{W.consume().then(ml=>{if(ml)W.push()})});
 };
 })();

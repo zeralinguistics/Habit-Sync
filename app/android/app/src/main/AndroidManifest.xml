@@ -31,6 +31,15 @@
 
         </activity>
 
+        <!-- 0.18: the launcher shortcuts land here first: no screen, no history, its own task, so the app is brought forward and never restarted -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="app.habitsync.hunter.shortcut"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- 0.18: the quick-settings tile, +250 ml of water -->
         <service
             android:name=".WaterTile"

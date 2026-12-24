@@ -1,6 +1,5 @@
 package app.habitsync.hunter;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,27 +17,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(FoodLinkPlugin.class);
         super.onCreate(savedInstanceState);
         fastestScreen();
-        shortcut(getIntent());
-    }
-
-    @Override
-    public void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        shortcut(intent);
-    }
-
-    // 0.18: a launcher shortcut (res/xml/shortcuts.xml). Water is queued like the widget's button; the others are kept for the web app to open
-    // (HabitWidget.consume returns them once).
-    private void shortcut(Intent i) {
-        try {
-            String go = i == null ? null : i.getStringExtra("go");
-            if (go == null) return;
-            i.removeExtra("go");
-            if ("water".equals(go)) WidgetData.addWater(this, 250);
-            else if ("meal".equals(go) || "weigh".equals(go)) WidgetData.putGo(this, go);
-        } catch (Exception ignored) {
-            // the app opens as usual
-        }
     }
 
     private static final int FAST_MS = 5000;
