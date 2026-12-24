@@ -29,6 +29,7 @@ const cv = { width: 300, height: 300, getContext: () => gl };
   }
   const A = L.H3Acts(H, M); A.gear({ weapon: 'blade' }); A.shown(); const s = { nan: 0, v: 0, low: 9 }; run(A, 2, s); A.hush(true); let n = 0; while (!A.still() && n < 600) { A.step(1 / 60); n++; } const t = A.t; for (let i = 0; i < 60; i++) A.step(1 / 60);
   ok(A.still() && n < 260 && A.t === t, 'told to be quiet he slows down and stands still after ' + (n / 60).toFixed(1) + ' s, and time stops for him'); A.hush(false); run(A, 1, s); ok(A.t > t + .5, 'and wakes again');
+  { A.once('drink'); run(A, .8, s); const was = A.shot; A.hush(true); let k = 0; while (!A.still() && k < 200) { A.step(.05, .15); k++; } ok(was === 'drink' && A.still() && k < 40, 'told to be quiet while he drinks, on a phone that needs 150 ms a picture, he stops after ' + k + ' pictures'); A.hush(false); run(A, 1, s); }   /* 0.19: under a sheet he went on for twelve seconds */
   A.go('fire'); run(A, 2, s); ok(A.once('drink') === false && A.once('absorb') === true, 'by the fire he takes in what is logged and does not get up for it');
   /* any stutter of the phone: long and short pictures mixed */
   const st = { nan: 0 }; A.go('stand'); for (let i = 0; i < 900; i++) { A.step([1 / 120, 1 / 60, .05, .05, 1 / 30][i % 5]); for (const b of HAND) for (const v of H.X[b]) if (!Number.isFinite(v)) st.nan++; } A.draw({ view: { k: 1.6, y: 4 } }); ok(!st.nan, 'an uneven phone does not upset him');

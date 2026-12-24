@@ -36,7 +36,7 @@ const ACT={
 /* ---------------- what he is doing ---------------- */
 const g={hood:'mask',body:'armor',weapon:'blade',aura:'none',pet:'none'};
 let act='stand',t=0,at=0,T=new Float32Array(NP),S=new Float32Array(NP),V=new Float32Array(NP),fresh=true;
-let shot=null,next=null,dis=1,disV=-1.35,after=null,pulse=0,glow=0,rate=1,hush=false,flare=0;
+let shot=null,next=null,dis=1,disV=-1.35,after=null,pulse=0,glow=0,rate=1,hush=false,quietT=0,flare=0;
 const cam={at:[0,1.25,0],fov:.335,yaw:0,pitch:0,yv:0},look={x:0,y:0,w:0,until:0},sac={x:0,y:0,at:1.2},bl={at:1.8,t:-1,two:false};
 let turn=0,turnV=0,drag=null,col={g:[.21,.88,1],g2:[.50,.40,1],eye:[.62,.90,1],sc:[.05,.014,.09],lin:[.060,.018,.115],trim:[.42,.38,.46]};
 /* how fast each part follows: heavy hips, quick hands */
@@ -106,6 +106,7 @@ function go(k){if(k===act)return;const a=ACT[act],b=ACT[k],jump=!!a.sit!==!!b.si
 function once(k,o){const q=SHOT[k];if(!q||ACT[act].sit&&!/^(absorb|nod|tilt)$/.test(k)||ACT[act].bar&&!/^(absorb|nod)$/.test(k)||act==='legs'&&!/^(absorb|nod)$/.test(k)||act==='guard'&&/^(yawn|bend|watch|down)$/.test(k))return false;const n={k:k,q:q,t:0,w:0};if(shot&&!(o&&o.now)&&!shot.end){if(shot.k===k&&!q.again)return true;shot.end=true;next=n}else{shot=n;dressUp()}return true}
 const IDLE=['around','down','roll','tilt'];let idleAt=4.2;
 function step(dt,real){
+  if(hush){quietT+=real||dt;if(shot&&quietT>1.4)shot.end=true}else quietT=0;   /* told to be quiet in the middle of a move: he lets it go instead of finishing it unseen */
   rate+=((hush&&!(shot&&shot.q.len-shot.t>.2)&&dis<.02?0:1)-rate)*(1-Math.exp(-Math.min(real||dt,.5)*(hush?2.6:9)));if(hush&&rate<.02)rate=0;const h=Math.min(dt,.05)*rate;t+=h;at+=h;
   if(disV){dis=clamp(dis+disV*h,0,1);if(disV>0&&dis>=1){disV=-2.1;if(after){const f=after;after=null;f();flare=0}}else if(disV<0&&dis<=0)disV=0}
   if(fresh){begin();dressUp()}
