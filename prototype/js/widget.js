@@ -42,7 +42,7 @@ W.ahead=function(){
   else if(g&&g.next)n.push({k:g.next.kg+' kg gate',v:g.next.say});
   return{rec:w.recovery.v,light:L(w.recovery.zone),strain:w.strain.v,sleep:w.sleep.h,sleepT:E.SLEEP_NEED,next:n};
 };
-let last='',t=null,fontsReady=false,busy=false,again=false;
+let last='',lastAt=0,t=null,fontsReady=false,busy=false,again=false;
 /* Each widget is a scene (widget-art.js): one sharp still picture plus a few small layers that the phone itself moves. Every mood still to come today
    gets its scene, and the native side swaps them at the times in the timeline, even while the app is closed. A picture is named after what is on it,
    and only pictures the phone does not have yet are sent: a glass of water sends one small still per widget and mood, never the figure again. */
@@ -83,7 +83,7 @@ W.push=async function(force){
       }
     }
     await P().update({images:chunk,commit:true,motion:E.S().wmove||'full',day:E.dkey(),dayStart:cfg.dayStart==null?5:cfg.dayStart,steps:JSON.stringify(Object.assign({goal:data.stepGoal,act:data.act?Object.assign({day:E.dkey()},data.act):undefined,days:data.stepDays.reduce((a,x)=>(a[x.k]=x.n,a),{})},W.stepRule(data.stepDays))),timeline:JSON.stringify(pl.timeline),mood:pl.moods[0],moods:pl.moods,scenes:scenes});
-    last=key;return true;
+    last=key;lastAt=Date.now();return true;
   }catch(e){return false}
   finally{busy=false;if(again){again=false;W.schedule()}}
 };
@@ -109,7 +109,9 @@ W.start=async function(){
   if(!W.available())return;
   await W.consume();W.push();
   const prev=E.afterSave;E.afterSave=function(){if(prev)prev();W.schedule()};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)W.push(true);else W.consume().then(()=>W.push())});
+  /* 0.18: leaving the app redraws every widget scene only when something on them changed, or half an hour after the last full drawing; before, each leave drew
+     and encoded every scene of every mood again although the phone already had them */
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)W.push(Date.now()-lastAt>18e5);else W.consume().then(()=>W.push())});
   /* the quick-settings tile is tapped with the app still open behind the shade: no visibilitychange, but the window gets its focus back (0.18) */
   window.addEventListener('focus',()=>{W.consume().then(ml=>{if(ml)W.push()})});
 };
