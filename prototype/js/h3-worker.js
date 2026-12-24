@@ -69,6 +69,6 @@ function H3Worker(){
       Promise.resolve(p).then(b=>say('snap',{id:m.id,b:b},b?[b]:[])).catch(()=>say('snap',{id:m.id}));
     }else if(m.k==='lose'){const x=H.gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}   /* only the checks ask for this */
     else if(m.k==='boom')throw new Error('a check')
-    else if(m.k==='stat')say('stat',{id:m.id,frames:frames,stopped:stopped,act:A.act,shot:A.shot,q:q,half:half,w:cv.width,h:cv.height,t:A.t,dis:A.dis,gear:Object.assign({},A.g),wait:A.waiting,air:A.wind});
+    else if(m.k==='stat')say('stat',{id:m.id,frames:frames,stopped:stopped,act:A.act,shot:A.shot,q:q,half:half,w:cv.width,h:cv.height,t:A.t,dis:A.dis,gear:Object.assign({},A.g),wait:A.waiting,air:A.wind,settled:A.settled});
   };
 }

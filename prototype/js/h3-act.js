@@ -103,7 +103,10 @@ function want(a){
 }
 /* ---------------- one step ---------------- */
 function begin(){fresh=false;want(T);S.set(T);V.fill(0);sd0=nrm([S[OF.sd],S[OF.sd+1],S[OF.sd+2]]);sv[0]=sv[1]=sv[2]=0;H.solve(S);H.holdCloth(true);const D=ACT[act];cam.at=D.cam.at.slice();cam.fov=D.cam.fov;cam.yaw=D.cam.yaw||0;cv6.fill(0);for(let i=0;i<150;i++)H.cloth(1/60)}
-function dressUp(){const D=ACT[act],bare=D.bar||act==='legs'||knife()&&(D.sit||shot&&/^(wave|yawn|bend|watch|drink|empty)$/.test(shot.k)),pt={hood:g.hood,body:g.body,weapon:bare?'none':g.weapon,pet:g.pet,item:D.bar?'bar':D.fire?'logs':shot&&(shot.k==='drink'||shot.k==='empty')?'flask':''};H.dress(pt);H.logs([FIRE[0],-9.0,FIRE[2]]);
+/* where he needs his hands the weapon goes back into the shadow and comes out of it again: ws 1 all there, 0 gone */
+let ws=1;const away=()=>act==='legs'||knife()&&(!!ACT[act].sit||!!shot&&/^(wave|yawn|bend|watch|drink|empty)$/.test(shot.k));
+function sheath(h){const b=away(),was=ws;ws=dis>.9||ACT[act].sit||ACT[act].bar?+!b:clamp(ws+(b?-h/.20:h/.28),0,1);H.sheath(ss(0,1,ws));if(ws!==was&&(ws===0||was===0))dressUp()}
+function dressUp(){const D=ACT[act],bare=D.bar||ws===0,pt={hood:g.hood,body:g.body,weapon:bare?'none':g.weapon,pet:g.pet,item:D.bar?'bar':D.fire?'logs':shot&&(shot.k==='drink'||shot.k==='empty')?'flask':''};H.dress(pt);H.logs([FIRE[0],-9.0,FIRE[2]]);
   const P=H.pet;if(g.pet==='wolf'){P.p=D.sit?[-5.0,-9.15,-1.2]:[g.weapon==='scythe'?5.0:4.7,-9.15,-.6];P.yaw=D.sit?.45:-.25}else if(g.pet==='drake'){P.p=D.sit?[5.3,3.6,-6.2]:[5.3,3.4,-.9];P.yaw=D.sit?.35:-.5}else P.yaw=-.4}
 function go(k){if(k===act){if(after){after=null;disV=-2.1}return}const a=ACT[act],b=ACT[k],jump=!!a.sit!==!!b.sit||!!a.bar!==!!b.bar||(b.bar&&a.bar);const doIt=()=>{act=k;at=0;shot=null;next=null;fresh=jump;dressUp()};if(jump&&dis<.9){after=doIt;disV=2.9}else doIt()}
 function once(k,o){const q=SHOT[k];if(!q||ACT[act].sit&&!/^(absorb|nod|tilt)$/.test(k)||ACT[act].bar&&!/^(absorb|nod)$/.test(k)||act==='legs'&&!/^(absorb|nod)$/.test(k)||act==='guard'&&/^(yawn|bend|watch|down)$/.test(k))return false;const n={k:k,q:q,t:0,w:0};if(shot&&!(o&&o.now)&&!shot.end){if(shot.k===k&&!q.again)return true;shot.end=true;next=n}else{shot=n;dressUp()}return true}
@@ -112,7 +115,7 @@ function step(dt,real){
   if(hush){quietT+=real||dt;if(shot&&quietT>1.4)shot.end=true}else quietT=0;   /* told to be quiet in the middle of a move: he lets it go instead of finishing it unseen */
   rate+=((hush&&!(shot&&shot.q.len-shot.t>.2)&&dis<.02&&!after&&at>1.5?0:1)-rate)*(1-Math.exp(-Math.min(real||dt,.5)*(hush?hush>1?7:2.6:9)));if(hush&&rate<.02)rate=0;const h=Math.min(dt,.05)*rate;t+=h;at+=h;
   if(disV){dis=clamp(dis+disV*h,0,1);if(disV>0&&dis>=1){disV=-2.1;if(after){const f=after;after=null;f();flare=0}}else if(disV<0&&dis<=0)disV=0}
-  if(fresh){begin();dressUp()}
+  if(fresh){ws=+!away();begin();dressUp()}
   pulse*=Math.exp(-h*3.2);flare*=Math.exp(-h*4);glow+=((ACT[act].glow||0)-glow)*(1-Math.exp(-h*2.2));
   want(T);
   if(!shot&&!hush&&t>idleAt&&!ACT[act].bar&&act!=='legs'&&act!=='sleep'){idleAt=t+4.5+Math.random()*4;once(IDLE[Math.random()*IDLE.length|0])}
@@ -134,7 +137,7 @@ function step(dt,real){
   const wi=(D.wind||1)*(1+.35*sin(t*.37)+glow*.9+flare*1.2),wa=-turn-cam.yaw;H.setWind([(-6*cos(wa)+10*sin(wa))*wi,(1+glow*.9)*wi,(-10*cos(wa)-6*sin(wa))*wi]);
   const C=shot&&shot.q.cam&&!shot.end?shot.q.cam:D.cam,e6=Math.exp(-6*h),ez=(x,to,i)=>{const d=x-to,q=(cv6[i]+6*d)*h;cv6[i]=(cv6[i]-6*q)*e6;return to+(d+q)*e6};for(let i=0;i<3;i++)cam.at[i]=ez(cam.at[i],C.at[i],i);cam.fov=ez(cam.fov,C.fov,3);cam.yaw=ez(cam.yaw,C.yaw||0,4);
   if(H.pet.k){const q=H.pet,s=q.k==='raven'?2.4:1;q.hy=.32*sin(t*.31*s)*ss(.2,.6,abs(sin(t*.17*s)))+gx*.4;q.hx=.05*sin(t*.9)+gy*.2;q.hz=.10*sin(t*.23*s);q.tail=.22*sin(t*1.5);if(q.k==='drake'){q.p[1]=D.sit?3.75:3.4+.32*sin(t*1.5);q.wing=D.sit?.72+.05*sin(t*1.1):.30+.42*sin(t*4.6);q.sweep=.15+.15*sin(t*4.6+.8);q.tilt=.12}}
-  airStep(h);H.solve(P,h||1e-4);if(h>0)H.cloth(h);cur=P;
+  airStep(h);sheath(h);H.solve(P,h||1e-4);if(h>0)H.cloth(h);cur=P;
 }
 let cur=null;
 /* ---------------- the air around him: it lives by his clock ---------------- */

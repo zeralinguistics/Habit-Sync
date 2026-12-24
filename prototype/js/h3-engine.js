@@ -25,7 +25,7 @@ const soft=(L,m,k)=>{const a=m*k;return L<=a?L:a+(m-a)*(1-Math.exp(-(L-a)/(m-a))
 const LB={};for(const s of['L','R']){for(const [a,b,e] of[['uarm','farm','hand'],['thigh','shin','foot']]){const ru=nrm(off(a+s,b+s)),rf=nrm(off(b+s,e+s));let h=nrm(crs(ru,rf));if(a==='thigh')h=[-1,0,0].map(q=>q),h=nrm(sub([1,0,0],mul(ru,ru[0])));LB[a+s]={l1:len(off(a+s,b+s)),l2:len(off(b+s,e+s)),fu:tr(fr(ru,perp(h,ru))),ff:tr(fr(rf,perp(h,rf))),leg:a==='thigh'}}}
 const U=new Float32Array(NB*12);
 /* which way the palm faces round the grip: it follows the forearm, but turns there like a hand and never flips over */
-const PM={L:null,R:null};
+const PM={L:null,R:null};let OW=0,odir=null,WS=1;
 function solve(a,dt){
   if(!(dt>0))PM.L=PM.R=null;
   const put=(k,w,x)=>{W[B[k]]=w;X[B[k]]=x},fk=(k,p,l)=>{const w=l?mm(W[B[p]],l):W[B[p]];put(k,w,add(X[B[p]],mv(W[B[p]],off(p,k))))},E=k=>eu(a[OF[k]],a[OF[k]+1],a[OF[k]+2]),x=OF.x;
@@ -38,19 +38,23 @@ function solve(a,dt){
     const c=clamp((l.l1*l.l1+L*L-l.l2*l.l2)/(2*l.l1*L),-1,1),s=sqrt(1-c*c),po=perp(pole,dir),el=add(x0,add(mul(dir,l.l1*c),mul(po,l.l1*s))),en=add(x0,mul(dir,L)),u=nrm(sub(el,x0)),f=nrm(sub(en,el));
     const h=l.leg?crs(dir,po).map(q=>-q):crs(po,dir);put(k,mm(fr(u,perp(h,u)),l.fu),x0);put(b,mm(fr(f,perp(h,f)),l.ff),el);return en};
   /* a far reach starts in the shoulder: the collar bone turns towards what the hand wants, the farther the more */
-  const reach=(s,t)=>{const c='clav'+s,u='uarm'+s,l=LB[u],m=(l.l1+l.l2)*.997,o=mv(W[B[c]],off(c,u)),L=len(sub(t,add(X[B[c]],o))),e=L-soft(L,m,.93);if(e<1e-3)return;const a=nrm(o),d=nrm(sub(t,X[B[c]])),k=crs(a,d),n=len(k);if(n<.02)return;W[B[c]]=mm(ax(mul(k,1/n),Math.min(.5*(1-Math.exp(-e*.8)),Math.atan2(n,dot(a,d))*.6)),W[B[c]])};
+  const reach=(s,t)=>{const c='clav'+s,u='uarm'+s,l=LB[u],m=(l.l1+l.l2)*.997,o=mv(W[B[c]],off(c,u)),L=len(sub(t,add(X[B[c]],o))),e=L-soft(L,m,.93);if(e<1e-3)return;const a=nrm(o),d=nrm(sub(t,X[B[c]])),k=crs(a,d),n=len(k);if(n<1e-5)return;W[B[c]]=mm(ax(mul(k,1/n),Math.min(.5*(1-Math.exp(-e*.8)),Math.atan2(n,dot(a,d))*.6)),W[B[c]])};
   /* the sword first: in the world, or in the right hand */
   const hold=a[x+1];let sd=nrm(g3(a,'sd')),sp=g3(a,'sp');
   const swR=(d,roll)=>{const y=mul(d,-1),q=perp(abs(y[2])<.95?[0,0,1]:[1,0,0],y),z=mv(ax(y,roll),q);return cl(crs(y,z),y,z)};
   let Sw=swR(sd,a[x]);
   for(const s of['R','L']){
     const c=OF['cl'+s];fk('clav'+s,'chest',eu(a[c],a[c+1],a[c+2]));
-    const own=s==='L'&&idir&&item==='dagger',gr=own?1:clamp(a[x+(s==='L'?2:3)],0,1),t0=g3(a,'h'+s),po=nrm(g3(a,'o'+s)),H='hand'+s,F='farm'+s,G=GR[s];let en=t0,fw=[0,-1,0],Rh=null;
+    /* the second dagger: his left hand closes round it and opens again, it does not snap */
+    const own0=s==='L'&&!!idir&&item==='dagger';if(s==='L'){if(own0)odir=idir;OW=!dt?+own0:clamp(OW+(own0?dt/.40:-dt/.30),0,1)}
+    const own=s==='L'&&OW>0,gr=own?ss(0,1,OW):clamp(a[x+(s==='L'?2:3)],0,1),t0=g3(a,'h'+s),po=nrm(g3(a,'o'+s)),H='hand'+s,F='farm'+s,G=GR[s];let en=t0,fw=[0,-1,0],Rh=null;
     if(gr>.001){const at=own?t0:add(sp,mv(Sw,[0,barW?(s==='R'?-barW:barW):s==='R'?.35:1.12,0]));/* x6: 1 a hand laid on the sword that stands before him, 0 a hand that holds it to strike. Between the two the hand turns over, as a hand does */
-      const A0=own?mul(idir,-1):mul(sd,barW&&s==='R'?-1:1),tu=own?0:PI*(1-ss(0,1,a[x+6]||0));const st=PM[s];let w=nrm(sub(at,add(X[B['clav'+s]],[0,-2,0])));
+      const A0=own?mul(odir,-1):mul(sd,barW&&s==='R'?-1:1),tu=own?0:PI*(1-ss(0,1,a[x+6]||0));const st=PM[s];let w=nrm(sub(at,add(X[B['clav'+s]],[0,-2,0])));
+      /* where the forearm comes from, reckoned without asking the palm: if each followed the other the hand would tremble */
+      en=limb('uarm'+s,F,H,'clav'+s,mx3(t0,sub(at,mul(w,len(G.c))),gr),po);const wa=nrm(sub(at,X[B[F]]));
       for(let i=st?2:0;i<3;i++){const f=st?perp(st.f,A0):perp(w,A0),A=tu?add(mul(A0,cos(tu)),mul(crs(f,A0),sin(tu)*(s==='R'?1:-1))):A0;Rh=mm(fr(A,f),tr(fr(G.a,perp(G.f,G.a))));const wr=sub(at,mv(Rh,G.c));if(i===2)reach(s,mx3(t0,wr,gr));en=limb('uarm'+s,F,H,'clav'+s,mx3(t0,wr,gr),po);w=nrm(sub(en,X[B[F]]))}
       /* the forearm says where the palm goes; when it runs along the grip that says nothing, and the palm keeps to its usual side. A hand that lets go or takes hold does not turn */
-      const l=st?perp(st.f,A0):perp(w,A0),r=nrm(add(sub(w,mul(A0,dot(w,A0))),mul(perp(a[x+6]>.5?[s==='R'?.8:-.8,0,.6]:[0,.2,1],A0),.16))),x0=-Math.atan2(dot(crs(l,r),A0),dot(l,r))*(st?ss(.95,1,gr):1),v0=st?st.v*ss(.5,.95,gr):0,W0=11,q=(v0+W0*x0)*(dt||0),e=Math.exp(-W0*(dt||0));
+      const l=st?perp(st.f,A0):perp(w,A0),r=nrm(add(sub(wa,mul(A0,dot(wa,A0))),mul(perp(a[x+6]>.5?[s==='R'?.8:-.8,0,.6]:[0,.2,1],A0),.16))),x0=-Math.atan2(dot(crs(l,r),A0),dot(l,r))*(st?ss(.95,1,gr):1),v0=st?st.v*ss(.5,.95,gr):0,W0=11,q=(v0+W0*x0)*(dt||0),e=Math.exp(-W0*(dt||0));
       PM[s]=st?{f:mv(ax(A0,(x0+q)*e-x0),l),v:(v0-W0*q)*e}:{f:r,v:0}}
     else{reach(s,t0);en=limb('uarm'+s,F,H,'clav'+s,t0,po);if(PM[s])PM[s].v=0}
     let free=mm(W[B[F]],eu(a[OF['r'+s]],a[OF['r'+s]+1],a[OF['r'+s]+2])),hw=free;
@@ -61,8 +65,8 @@ function solve(a,dt){
   }
   for(const s of['L','R']){const en=limb('thigh'+s,'shin'+s,'foot'+s,'pelvis',g3(a,'f'+s),nrm(g3(a,'k'+s))),q=OF['f'+s+'r'];put('foot'+s,eu(a[q],a[q+1],0),en);fk('toe'+s,'foot'+s,RX(a[q+2]))}
   if(hold>.001){const h=W[B.handR],at=add(X[B.handR],mv(h,GR.R.c)),d=mv(h,mul(GR.R.a,-1)),Sh=swR(d,a[x]);const p=sub(at,mv(Sh,[0,.35,0]));Sw=hold>.999?Sh:orth3(mixM(Sw,Sh,hold));sp=mx3(sp,p,hold)}
-  put('sword',Sw,sp);
-  const it=a[x+7],is=it<0?'R':'L';if(abs(it)>.01){const h=W[B['hand'+is]],d=mv(h,mul(GR[is].a,it<0||item==='dagger'?-1:1)),Sh=swR(item==='flask'&&flip?[.12,1,.1]:item==='dagger'&&idir?idir:d,0);const gw=ss(.05,1,abs(it));put('item',gw<1?Sh.map(q=>q*gw):Sh,sub(add(X[B['hand'+is]],mv(h,GR[is].c)),mv(Sh,[0,item==='flask'?.1*gw:.3*gw,0])))}else if(item==='bar')put('item',mm(Sw,RZ(PI/2)),sp);else if(item==='logs')put('item',I3,logsAt);else put('item',I3,[0,-99,0]);
+  put('sword',WS<1?Sw.map(q=>q*WS):Sw,sp);
+  const it=a[x+7],is=it<0?'R':'L';if(abs(it)>.01){const h=W[B['hand'+is]],d=mv(h,mul(GR[is].a,it<0||item==='dagger'?-1:1)),Sh=swR(item==='flask'&&flip?[.12,1,.1]:item==='dagger'&&idir?idir:d,0);const gw=ss(.05,1,abs(it))*(item==='dagger'?WS:1);put('item',gw<1?Sh.map(q=>q*gw):Sh,sub(add(X[B['hand'+is]],mv(h,GR[is].c)),mv(Sh,[0,item==='flask'?.1*gw:.3*gw,0])))}else if(item==='bar')put('item',mm(Sw,RZ(PI/2)),sp);else if(item==='logs')put('item',I3,logsAt);else put('item',I3,[0,-99,0]);
   if(pet.k){const q=pet;let P0=q.p||[0,FL,0],R0=RY(q.yaw||0);if(q.k==='raven'){const u=B.clavL;P0=add(X[B.uarmL],mv(W[u],[.35,1.62,-.05]));R0=mm(W[u],RY((q.yaw||0)))}else if(q.k==='drake')R0=mm(R0,RX(q.tilt||0));
     put('petB',R0,P0);const hp=q.k==='wolf'?[0,5.1,.8]:q.k==='raven'?[0,1.4,.2]:[0,2.6,1.],Rh=mm(R0,eu(q.hx||0,q.hy||0,q.hz||0));put('petH',Rh,add(P0,sub(mv(R0,hp),mv(Rh,hp))));
     const tp=q.k==='wolf'?[0,.7,-2.0]:[0,-.1,-1.0],Rt=mm(R0,RY(q.tail||0));put('petT',Rt,add(P0,sub(mv(R0,tp),mv(Rt,tp))));
@@ -266,5 +270,5 @@ function draw(a,c){
   if(c.air){const hh=Math.tan((c.fov||.32)/2)*ds;air(c.air,[hh*cv.width/cv.height,hh,dot(sub(X[0],ct),r),ct[1]-FL],g,g2)}
   gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
 }
-return{busy,link,lerp:()=>acc/HS_,dress,pet,hands:(b,f,d)=>{barW=b;flip=!!f;idir=d||null},logs:p=>{logsAt=p},pose,solve,cloth,holdCloth,draw,show,CL,OF,NP,W,X,B,R,gl,FL,setWind:w=>{wind=w},GR,M,caps};
+return{busy,link,sheath:v=>{WS=v},lerp:()=>acc/HS_,dress,pet,hands:(b,f,d)=>{barW=b;flip=!!f;idir=d||null},logs:p=>{logsAt=p},pose,solve,cloth,holdCloth,draw,show,CL,OF,NP,W,X,B,R,gl,FL,setWind:w=>{wind=w},GR,M,caps};
 }
