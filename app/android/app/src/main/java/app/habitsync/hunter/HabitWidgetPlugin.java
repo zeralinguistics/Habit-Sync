@@ -39,11 +39,12 @@ public class HabitWidgetPlugin extends Plugin {
         }
     }
 
-    /** The totals since midnight that were counted here, with how they stood through the night. */
+    /** The totals since midnight that were counted here, with how they stood through the night, and the screen log of the last nights. */
     @PluginMethod
     public void steps(PluginCall call) {
         JSObject r = new JSObject();
         r.put("days", WidgetData.sp(getContext()).getString(StepsLive.RAW, "{}"));
+        r.put("screen", WidgetData.sp(getContext()).getString(StepsService.SCREEN, "[]"));
         call.resolve(r);
     }
 

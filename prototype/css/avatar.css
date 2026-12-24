@@ -46,7 +46,7 @@
 .av .bolt{fill:#d8f3ff;filter:drop-shadow(0 0 5px #7fd0ff);opacity:.35;animation:zap 2.6s infinite}
 .av .arcs{fill:none;stroke:#7fd0ff;stroke-width:1;stroke-dasharray:3 9;opacity:.4;transform-box:fill-box;transform-origin:center;animation:spin 7s linear infinite}
 /* moods */
-.av.m-tired .eyes rect{animation:none;transform:scaleY(.28);transform-box:fill-box;transform-origin:center;opacity:.7}
+
 .av .zzz text{fill:var(--mute);font:700 15px var(--display,sans-serif);animation:zz 2.6s ease-in-out infinite}
 .av .zzz text:nth-child(2){animation-delay:.9s}
 .av .sparks path{fill:#fff6cf;filter:drop-shadow(0 0 3px #f5c451);transform-box:fill-box;transform-origin:center;animation:twinkle 1.7s ease-in-out infinite}

@@ -1,5 +1,9 @@
-/* story.js: the serial story the daily chest reveals, one page per chest (written for 0.18). */
-(function(){'use strict';const HS=window.HS=window.HS||{};HS.STORY=[
+/* story.js: the serial story the daily chest reveals, one page per chest (written for 0.18).
+   Each page carries its chapter: `ch` is the chapter's number and `title` the chapter's title (the same on every page of a chapter, pages have no title of
+   their own). HS.STORY_CHAPTERS holds the six chapter titles in order (daily loop); test/loopplus.js checks that the two agree. */
+(function(){'use strict';const HS=window.HS=window.HS||{};
+HS.STORY_CHAPTERS=['The First Lamp','The Raven','The Rival','The Long Rain','The Ember Gate','The Summit Bell'];
+HS.STORY=[
 {ch:1,title:'The First Lamp',text:'At the edge of a sleeping city stood a tower with no door and no windows. The hunter lit one small lamp at its foot and waited. Nothing moved. Then, very softly, a single stone slid into place above the first.'},
 {ch:1,title:'The First Lamp',text:'By morning the tower had grown by one floor. An old woman sat on a bench nearby. "It counts days," she said. "Not hours. Not sweat. Days." She walked away before the hunter could ask what she meant.'},
 {ch:1,title:'The First Lamp',text:'The second evening, the hunter came back and lit the lamp again. The stone rose. Somewhere inside the tower, a sound like a breath drew in and held. The hunter wondered who, or what, was breathing.'},

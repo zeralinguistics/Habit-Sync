@@ -31,6 +31,27 @@ const finished=n=>{const s=S(),out=[];for(let i=1;i<=n;i++){const k=addDays(dkey
 const dayAt=k=>S().days[k];
 const actOf=k=>{const d=dayAt(k);if(!d)return null;const e=E.energyDay(d,k);return e.act>0?e.act:null};
 
+/* ======================== more than chance ========================
+   A pattern about a weekday, or about two habits that go together, is only said when it is more than the luck of the draw: the same days are shuffled
+   200 times (a fixed seed, so the same log always gives the same answer) and the pattern is claimed only when fewer than 5% of the shuffles show one at
+   least as strong. On coin-flip logs the weekday that slips was named in about half of them before this (Vale). */
+E.SHUFFLES=200;
+const shuffler=()=>{let sd=7;return()=>{sd=(Math.imul(sd,1103515245)+12345)>>>0;return sd/4294967296}};
+/* stat(y, labels) -> a number, bigger is stronger. True when fewer than 5% of the shuffled labels reach the strength of the real ones */
+E.beatsChance=function(stat,y,lab){
+  const obs=stat(y,lab);if(obs==null||!isFinite(obs))return false;
+  const rnd=shuffler(),L=lab.slice(),lim=E.SHUFFLES*.05;let beat=0;
+  for(let p=0;p<E.SHUFFLES;p++){
+    for(let i=L.length-1;i>0;i--){const j=(rnd()*(i+1))|0,t=L[i];L[i]=L[j];L[j]=t}
+    const v=stat(y,L);if(v!=null&&v>=obs-1e-9&&++beat>=lim)return false;
+  }
+  return true;
+};
+/* the strengths used for a weekday: how far the weakest day sits under the rest (k pulls a small day toward the average), and the spread from best to worst */
+const dowSums=(y,lab)=>{const s=[0,0,0,0,0,0,0],c=[0,0,0,0,0,0,0];for(let i=0;i<y.length;i++){s[lab[i]]+=y[i];c[lab[i]]++}return{s:s,c:c}};
+E.dowLow=(minC,k)=>(y,lab)=>{const g=dowSums(y,lab),b=mean(y);let w=null;for(let i=0;i<7;i++)if(g.c[i]>=minC){const p=(g.s[i]+(k||0)*b)/(g.c[i]+(k||0));if(w==null||p<w)w=p}return w==null?null:b-w};
+E.dowSpread=minC=>(y,lab)=>{const g=dowSums(y,lab);let lo=null,hi=null;for(let i=0;i<7;i++)if(g.c[i]>=minC){const p=g.s[i]/g.c[i];if(lo==null||p<lo)lo=p;if(hi==null||p>hi)hi=p}return lo==null?null:hi-lo};
+
 /* ======================== when things happen ========================
    The first time a habit is done each day, its minute is kept in d.at. After a few days the app knows the owner's own rhythm, and the suggestion on Today
    and the reminders follow that instead of a fixed clock. Taking the habit back forgets the minute. */
@@ -79,6 +100,9 @@ E.doneShare=function(min){
 };
 E.usualAct=function(){return keep('uact',()=>{const xs=finished(28).map(actOf).filter(x=>x!=null);return xs.length>=5?Math.round(median(xs)):null})};
 const strainFrom=act=>r1(21*(1-Math.exp(-Math.max(0,act-E.STRAIN_BASE)/E.STRAIN_TAU)));
+E.strainFrom=strainFrom;
+/* does this forecast still beat its plainest guess (E.selfCheck in engine-next.js); true until it has been judged 14 times */
+const tr=id=>!E.trusts||E.trusts(id);
 
 /* ======================== how today ends ======================== */
 /* what each meal usually is: the logged ones of the last four weeks, the same weekday counting three times */
@@ -108,6 +132,8 @@ E.endOfDay=function(){
     const o={ready:U.ready,kcal:Math.round(k),kcalT:T.kcal,lo:T.lo,hi:T.hi,protein:Math.round(p),proteinT:T.protein,open:open,act:act,strain:strain,burn:Math.round(burn),gap:Math.round(k-burn),water:Math.max(d.water||0,Math.min(water,Math.max(d.water||0,E.cfg().water*1.1))),waterT:E.cfg().water,
       /* on the real days a protein guess only beat "you will hit the target" once lunch was in */
       sureP:U.ready&&(main>=2||(!!(d.done&&d.done.lunch))||m>=960)};
+    /* which parts a screen may show as a forecast: one that does worse than its plain guess shows what is logged instead (Predictions) */
+    o.sure={kcal:tr('kcal'),water:tr('water'),strain:tr('strain'),protein:tr('protein')};
     o.short=Math.max(0,Math.round(T.protein-p));
     o.fix=o.short>5?proteinFix(o.short,open):null;
     return o;
@@ -137,12 +163,26 @@ E.wakeTime=function(){
     return{min:420,src:'default'};
   });
 };
+/* Sleep item: the owner's own bedtime, the middle of the nights of the last four weeks that have one (Samsung's start of the night, the sleep log, a guess the
+   owner took), five at least. Counted on from noon, so 11:30 pm and 0:30 am lie an hour apart; kept between 9 pm and 2 am. */
+E.usualBed=function(){
+  return keep('ubed',()=>{
+    const a=[];for(let i=0;i<28;i++){const k=addDays(dkey(),-i),d=dayAt(k),b=d&&d.bed;if(typeof b==='number'&&isFinite(b)&&(b>=1080||b<360)&&E.sleepOf(k).h!=null)a.push(b<720?b+1440:b)}
+    return a.length>=5?{min:clamp(Math.round(median(a)/5)*5,1260,1560),n:a.length}:null;
+  });
+};
+/* when to be asleep for `need` hours before the usual wake: the owner's own bedtime when that already gives them, else the time that does (minutes counted
+   on from noon, as in E.tonight). h is what that bedtime gives, to the half hour. */
+E.bedFor=function(need,wake){
+  const rule=Math.round((wake+1440-Math.round(need*60)-10)/5)*5,u=E.usualBed(),bed=u&&u.min<rule?u.min:rule;
+  return{bed:bed,src:u&&u.min<rule?'habit':'rule',usual:u?u.min:null,h:Math.round((wake+1440-bed-10)/30)/2};
+};
 E.tonight=function(){
   return keep('tonight',()=>{
     const e=E.endOfDay(),known=nights(3),debt=known.reduce((a,h)=>a+Math.max(0,E.SLEEP_NEED-h),0),hard=.5*clamp((e.strain-12)/6,0,1),pay=Math.min(.75,debt*.35);
-    const need=clamp(Math.round((E.SLEEP_NEED+hard+pay)*4)/4,7,9),wake=E.wakeTime().min,bed=wake+1440-Math.round(need*60)-10;
+    const need=clamp(Math.round((E.SLEEP_NEED+hard+pay)*4)/4,7,9),wake=E.wakeTime().min,b=E.bedFor(need,wake);
     const why=pay>=.25&&hard>=.25?'a hard day and a short night behind you':pay>=.25?'making up a short night':hard>=.25?'a hard day':'';
-    return{need:need,wake:wake,bed:Math.round(bed/5)*5,debt:r1(debt),why:why};
+    return{need:need,wake:wake,bed:b.bed,src:b.src,usual:b.usual,h:b.h,debt:r1(debt),why:why};
   });
 };
 /* tomorrow's recovery if you sleep h hours, by the same rule that will score it in the morning */
@@ -153,8 +193,9 @@ E.tomorrowIf=function(h){
 };
 E.tomorrow=function(){
   return keep('tmr',()=>{
-    const k=addDays(dkey(),1),t=E.tonight(),sess=E.planFor(k),best=E.tomorrowIf(t.need),rest=sess==='Rest';
-    return{k:k,dow:DOW[dowOf(k)],sess:sess,plan:best,what:[6,7,8,9].map(E.tomorrowIf),band:E.strainBand(best.zone,rest),usual:nights(10).length>=3?r1(median(nights(10))):null};
+    const k=addDays(dkey(),1),t=E.tonight(),sess=E.planFor(k),best=E.tomorrowIf(t.need),rest=sess==='Rest',sure=tr('rec');
+    /* a recovery forecast that has done worse than "tomorrow is like today" keeps its zone for the strain range but shows no number */
+    return{k:k,dow:DOW[dowOf(k)],sess:sess,plan:sure?best:Object.assign({},best,{v:null}),what:sure?[6,7,8,9].map(E.tomorrowIf):[],sure:sure,band:E.strainBand(best.zone,rest),usual:nights(10).length>=3?r1(median(nights(10))):null};
   });
 };
 
@@ -171,7 +212,10 @@ E.load=function(){
   });
 };
 const bandBase=E.strainBand;
-E.strainBand=function(zone,rest){
+E.strainBandFixed=bandBase;
+/* the range from your own month; it falls back to the fixed one when the self-check finds the fixed one closer to how the days really end */
+E.strainBand=function(zone,rest){return tr('band')?E.strainBandOwn(zone,rest):bandBase(zone,rest)};
+E.strainBandOwn=function(zone,rest){
   const b=E.strainBase();if(b==null||!zone)return bandBase(zone,rest);
   if(rest)return[0,Math.max(8,Math.round(b))];
   const f=zone==='green'?[1,1.3]:zone==='yellow'?[.75,1]:[.35,.65],ld=E.load();
@@ -232,10 +276,11 @@ function follow(ks,w){
   });
   return o;
 }
-const wKey=()=>{const w=S().weights;let h=0,n=0;for(const k in w){n++;h=(h*31+Math.round(w[k]*100)+E.dayNum(k)*7)%1e9}return dkey()+'|'+n+'|'+h+'|'+S().startW+'|'+(S().camp?JSON.stringify(S().camp):'')+'|'+E.cfg().camp};
+const wKey=()=>{const w=S().weights,c=S().wcopy||{};let h=0,n=0;for(const k in w){n++;h=(h*31+Math.round(w[k]*100)+E.dayNum(k)*7+(c[k]?3:0))%1e9}return dkey()+'|'+n+'|'+h+'|'+S().startW+'|'+(S().camp?JSON.stringify(S().camp):'')+'|'+E.cfg().camp};
 E.weightAhead=function(){
   return keepBy('wa',wKey(),()=>{
-    const s=S(),w=s.weights,ks=Object.keys(w).filter(k=>k<=dkey()).sort(),lv=E.trend();
+    /* weigh-ins saved untouched (copies of the day before) are left out of the fit: they only repeat what was measured */
+    const s=S(),w=E.realWeights(),ks=Object.keys(w).filter(k=>k<=dkey()).sort(),lv=E.trendFit(dkey());
     if(ks.length<8)return null;
     /* Since 0.16 three methods are averaged: the line through eight weeks, and a filter that follows level and pace day by day (as it is, and slowed a little).
        Replayed on the owner's own 76 days the average was closer than the line alone at 7, 14 and 28 days (.57, .58, .55 kg against .62, .60, .66), and
@@ -287,7 +332,8 @@ E.weekdayOdds=function(){
     const f=finished(112).filter(dayAt),lit=k=>dayAt(k).spark?1:0,n=f.length;if(n<21)return null;
     const base=mean(f.map(lit)),out=DOW.map((name,i)=>{const a=f.filter(k=>dowOf(k)===i),h=a.reduce((x,k)=>x+lit(k),0);return{i:i,name:name,lit:h,n:a.length,p:(h+3*base)/(a.length+3)}});
     const worst=out.filter(x=>x.n>=5).sort((a,b)=>a.p-b.p)[0];
-    return{base:base,days:out,weak:worst&&worst.p<=base-.15?worst:null};
+    const real=!!worst&&worst.p<=base-.15&&E.beatsChance(E.dowLow(5,3),f.map(lit),f.map(dowOf));
+    return{base:base,days:out,weak:real?worst:null};
   });
 };
 /* is today (or tomorrow) the weak one */
@@ -295,7 +341,9 @@ E.slipDay=function(off){const w=E.weekdayOdds();if(!w||!w.weak)return null;retur
 
 /* ======================== what goes together in your own days ======================== */
 /* yes days against no days of the same person. Only pairs that hold up are kept: at least 8 days on each side, a difference big enough to matter,
-   and one that survives redrawing the days 500 times (a fixed seed, so the answer never flickers). */
+   and one that chance does not make: the days' outcomes are shuffled against the habits 200 times (a fixed seed, so the answer never flickers), and a
+   pair is kept only when fewer than 5% of the shuffles bring any pair as strong. Counting the strongest pair of each shuffle is what keeps fourteen
+   pairs from finding one by luck (Vale: a third of coin-flip logs showed a card before). */
 const hasMeal=(d,m)=>!!(d.done&&d.done[m])||(d.items||[]).some(i=>i.meal===m);
 const outside=d=>(d.items||[]).some(i=>{const f=E.food(i.name);return f&&(f.out||f.sugar)});
 const X={
@@ -309,10 +357,11 @@ const X={
   sport:{yes:'Sport',no:'Without',f:d=>E.actMin(d)>=20}
 };
 const pctY=f=>({f:f,rate:true});
+let RW=null;   /* the measured weigh-ins, read once for a whole E.works() */
 const Y={
   protein:pctY(d=>d.pAward?1:0),water:pctY(d=>d.waterHit?1:0),train:pctY(d=>d.workout==='done'?1:0),lit:pctY(d=>d.spark?1:0),
   kcal:{f:d=>{const k=E.totals(d).k;return k>900?k:null},min:100},
-  scale:{f:(d,k)=>{const w=S().weights,n=addDays(k,1);return w[k]!=null&&w[n]!=null&&w[k]!==w[n]?w[n]-w[k]:null},min:.15},
+  scale:{f:(d,k)=>{const w=RW||E.realWeights(),n=addDays(k,1);return w[k]!=null&&w[n]!=null&&w[k]!==w[n]?w[n]-w[k]:null},min:.15},
   sleep:{f:(d,k)=>E.sleepOf(addDays(k,1)).h,min:.4}
 };
 const P=x=>Math.round(x*100)+'%';
@@ -333,21 +382,37 @@ const LINKS=[
   {x:'sport',y:'protein',t:(a,b)=>['Sport days and protein','You hit protein on '+P(a)+' of days with sport, and '+P(b)+' without.']}
 ];
 const sg=x=>(x>0?'+':'\u2212')+Math.abs(x).toFixed(1);
+/* how far apart the yes days and the no days are, in units of their own spread (null when a side has fewer than 8 days) */
+function tOf(xs,ys,ix){
+  let na=0,nb=0,sa=0,sb=0,qa=0,qb=0;
+  for(let i=0;i<xs.length;i++){const x=xs[i];if(x==null)continue;const y=ys[ix?ix[i]:i];if(y==null)continue;if(x){na++;sa+=y;qa+=y*y}else{nb++;sb+=y;qb+=y*y}}
+  if(na<8||nb<8)return null;
+  const ma=sa/na,mb=sb/nb,va=Math.max(0,qa/na-ma*ma),vb=Math.max(0,qb/nb-mb*mb);
+  return{t:(ma-mb)/Math.sqrt(va/na+vb/nb+1e-4),a:ma,b:mb,na:na,nb:nb};
+}
 E.works=function(){
   return keep('works',()=>{
     const ks=finished(120).filter(k=>dayAt(k)&&!dayAt(k).compact),res=[];if(ks.length<21)return[];
-    let sd=7;const rnd=()=>{sd=(Math.imul(sd,1103515245)+12345)>>>0;return sd/4294967296};
+    RW=E.realWeights();const Ys={},yOf=id=>Ys[id]||(Ys[id]=ks.map(k=>{const y=Y[id].f(dayAt(k),k);return y==null||!isFinite(y)?null:y})),Xs={},xOf=id=>Xs[id]||(Xs[id]=ks.map(k=>{const x=X[id].f(dayAt(k),k);return x==null?null:!!x}));
+    const cand=[];
+    LINKS.forEach(L=>yOf(L.y));RW=null;
     LINKS.forEach(L=>{
-      const a=[],b=[],fx=X[L.x].f,fy=Y[L.y];
-      ks.forEach(k=>{const d=dayAt(k),x=fx(d,k);if(x==null)return;const y=fy.f(d,k);if(y==null||!isFinite(y))return;(x?a:b).push(y)});
-      if(a.length<8||b.length<8)return;
-      const ma=mean(a),mb=mean(b),df=ma-mb;if(Math.abs(df)<(fy.rate?.15:fy.min))return;
-      const ds=[];for(let i=0;i<500;i++){let p=0,q=0;for(let j=0;j<a.length;j++)p+=a[(rnd()*a.length)|0];for(let j=0;j<b.length;j++)q+=b[(rnd()*b.length)|0];ds.push(p/a.length-q/b.length)}
-      ds.sort((p,q)=>p-q);const lo=ds[7],hi=ds[492];
-      if(!(lo>0||hi<0))return;
-      const t=L.t(ma,mb);if(!t)return;
+      const fy=Y[L.y],o=tOf(xOf(L.x),yOf(L.y));if(!o)return;
+      const df=o.a-o.b;if(Math.abs(df)<(fy.rate?.15:fy.min))return;
+      const t=L.t(o.a,o.b);if(!t)return;cand.push({L:L,o:o,txt:t});
+    });
+    if(!cand.length)return[];
+    /* the shuffles: which day's outcomes go with which day's habits; each shuffle keeps its strongest pair */
+    const rnd=shuffler(),ix=ks.map((_,i)=>i),top=[];
+    for(let p=0;p<E.SHUFFLES;p++){
+      for(let i=ix.length-1;i>0;i--){const j=(rnd()*(i+1))|0,t=ix[i];ix[i]=ix[j];ix[j]=t}
+      let m=0;LINKS.forEach(L=>{const o=tOf(xOf(L.x),yOf(L.y),ix);if(o&&Math.abs(o.t)>m)m=Math.abs(o.t)});top.push(m);
+    }
+    cand.forEach(c=>{
+      const L=c.L,fy=Y[L.y],o=c.o,df=o.a-o.b;
+      if(top.filter(m=>m>=Math.abs(o.t)-1e-9).length>=E.SHUFFLES*.05)return;
       const size=fy.rate?Math.abs(df):Math.abs(df)/(fy.min*4);
-      res.push({id:L.x+'-'+L.y,x:L.x,y:L.y,yes:X[L.x].yes,no:X[L.x].no,h:t[0],t:t[1],a:ma,b:mb,rate:!!fy.rate,na:a.length,nb:b.length,size:size});
+      res.push({id:L.x+'-'+L.y,x:L.x,y:L.y,yes:X[L.x].yes,no:X[L.x].no,h:c.txt[0],t:c.txt[1],a:o.a,b:o.b,rate:!!fy.rate,na:o.na,nb:o.nb,size:size});
     });
     /* the strongest few, no habit and no outcome more than twice */
     const cx={},cy={};
@@ -377,7 +442,7 @@ E.trendOf=function(id,days){
     if(o.avg!=null&&o.before)o.change=(o.avg-o.before)/o.before;
     if(all.length>=28){
       const g=DOW.map((n,i)=>{const a=all.filter(p=>p.dow===i).map(p=>p.v);return{n:n,v:mean(a),c:a.length}}).filter(x=>x.c>=3).sort((a,b)=>b.v-a.v);
-      if(g.length>=5&&g[0].v-g[g.length-1].v>=.15*mean(all.map(p=>p.v))){o.best=g[0];o.worst=g[g.length-1]}
+      if(g.length>=5&&g[0].v-g[g.length-1].v>=.15*mean(all.map(p=>p.v))&&E.beatsChance(E.dowSpread(3),all.map(p=>p.v),all.map(p=>p.dow))){o.best=g[0];o.worst=g[g.length-1]}
     }
     return o;
   });
@@ -393,14 +458,14 @@ E.aheadLine=function(){
   if(E.goingNow())return{id:'going',t:'Session on. Everything else can wait.',tone:'good'};
   if(m>=1230||(m>=1140&&d.done&&d.done.dinner)){
     const t=E.tonight(),x=E.tomorrow();
-    if(m<t.bed+30)return{id:'bed',t:'In bed by '+clock(t.bed)+' for '+x.plan.v+'% tomorrow.',tone:'info'};
+    if(m<t.bed+30)return{id:'bed',t:'In bed by '+clock(t.bed)+(x.plan.v!=null?' for '+x.plan.v+'% tomorrow.':'.'),tone:'info'};
     return{id:'bed',t:'Every half hour of sleep counts now.',tone:'info'};
   }
   if(e.sureP&&!d.pAward&&e.short>=10&&m>=780&&(!E.trusts||E.trusts('protein')))return{id:'protein',t:'On course for '+e.protein+' g protein. '+(e.fix||''),tone:'info'};
   const slip=E.slipDay(0);
   if(slip&&!d.spark&&m<1080)return{id:'slip',t:slip.name+'s slip: '+slip.lit+' of '+slip.n+' lit. Win this one early.',tone:'info'};
   if(rec.v==null)return{id:'sleep',t:W.line,tone:'info'};
-  if(e.sureP&&d.pAward&&e.kcal<e.lo-150&&m>=1020)return{id:'eat',t:'Heading for '+(e.lo-e.kcal)+' kcal under your range. Eat a real dinner.',tone:'info'};
+  if(e.sureP&&e.sure.kcal&&d.pAward&&e.kcal<e.lo-150&&m>=1020)return{id:'eat',t:'Heading for '+(e.lo-e.kcal)+' kcal under your range. Eat a real dinner.',tone:'info'};
   const g=E.gateAhead();
   if(g&&g.next&&g.next.days<=4)return{id:'gate',t:g.next.kg+' kg gate within reach, around '+g.next.say+'.',tone:'good'};
   return{id:'rec',t:W.line,tone:rec.zone==='green'?'good':'info'};

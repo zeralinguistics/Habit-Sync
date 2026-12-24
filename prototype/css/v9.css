@@ -6,8 +6,6 @@
 .ix-box{margin:16px 0 4px;padding:16px 16px 14px;border-radius:20px;background:linear-gradient(#1b1530,#140f26);border:1px solid rgba(182,155,255,.18);box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .ix-h{display:flex;justify-content:space-between;align-items:center}
 .ix-h small{font:700 10px var(--display);letter-spacing:.3em;color:var(--mute)}
-.ix-cw{font:700 11px var(--body);padding:3px 11px;border-radius:999px;border:1px solid rgba(182,155,255,.35);color:#d8c8ff}
-.ix-cw.Solid{color:#7be0a8;border-color:rgba(123,224,168,.45)}.ix-cw.Rough{color:#ffd58a;border-color:rgba(255,213,138,.4)}
 .ix-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:6px}
 .ix-big b{font:700 44px/1 var(--display);font-variant-numeric:tabular-nums}.ix-big span{color:var(--mute);font-size:14px}
 .ix-rg{margin-top:4px;color:var(--mute);font-size:13px}
@@ -19,7 +17,6 @@
 .ix-cmp b{text-align:right;font-variant-numeric:tabular-nums}
 .ix-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:12px;overflow:hidden}.ix-bar i{display:block;height:100%;background:var(--glow);border-radius:3px}
 .ix-p{margin:10px 0 0;color:var(--mute);font-size:13px;line-height:1.5}
-.ix-lead{margin:0 0 12px}
 .fr2 b.gd{color:#7be0a8}.fr2 b.wn{color:#ffd58a}
 .ix-wks{display:grid;gap:2px}
 .ix-wk{display:grid;grid-template-columns:100px 1fr 56px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
@@ -75,16 +72,13 @@
 .hl-ds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .hl-ds small{display:block;font:600 10px var(--body);color:#8b83ad;letter-spacing:.04em}
 .hl-ds b{display:block;margin-top:1px;font:700 13px var(--body);color:#e6dcff;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hl-src{margin-top:8px;padding-top:8px;border-top:1px solid rgba(182,155,255,.12);font-size:12px;line-height:1.45;color:#a99bd6}
-.hl-src b{color:#cdbcff;margin-right:4px}.hl-src i{font-style:normal;color:#e6dcff}
 .hl-sp{flex:none;display:flex;gap:6px;align-items:stretch}
 .hl-sp button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 6px;border-radius:999px;border:1px solid rgba(182,155,255,.22);background:#150f26;color:#a99bd6;font:600 11px var(--body);white-space:nowrap;overflow:hidden}
 .hl-sp button i{font-style:normal;font-weight:800;color:#8b83ad}
 .hl-sp button[aria-pressed="true"]{color:#fff;border-color:rgba(123,224,168,.5);background:rgba(123,224,168,.1)}.hl-sp button[aria-pressed="true"] i{color:#7be0a8}
 .hl-sp .hl-more{flex:0 0 auto;padding:9px 14px}
 @media (max-height:700px){.hl-sp{display:none}.hl-r svg{width:clamp(40px,12vw,48px)}}
-@media (max-height:640px){.hl{gap:6px;padding-top:calc(4px + var(--sat))}.hl-r{padding:3px 0 2px}.hl-r svg{width:38px}.hl-nh{font-size:12px}.hl-n{gap:3px}.hl-bar{height:5px}.hl-grid{gap:2px 10px}.hl-d{padding:8px 12px 9px}.hl-ds{margin-top:5px}.hl-src{font-size:11px;margin-top:5px;padding-top:5px}}
-@media (max-height:600px){.hl-src{display:none}}
+@media (max-height:640px){.hl{gap:6px;padding-top:calc(4px + var(--sat))}.hl-r{padding:3px 0 2px}.hl-r svg{width:38px}.hl-nh{font-size:12px}.hl-n{gap:3px}.hl-bar{height:5px}.hl-grid{gap:2px 10px}.hl-d{padding:8px 12px 9px}.hl-ds{margin-top:5px}}
 @media (max-height:580px){.hl{gap:3px}.hl-grid{gap:0 10px}.hl-n{gap:1px}.hl-nh{font-size:11px}.hl-r{padding:1px 0 0}.hl-r svg{width:34px}.hl-d{padding:5px 12px 6px}.hl-ds{margin-top:3px}.hl-all{display:none}}
 
 /* ---------- Hunter: one screen, nothing to scroll ---------- */
@@ -147,16 +141,12 @@
 @media (max-height:590px){.hn-wk{display:none}.hn-ch{display:none}.hn-sl small{display:none}}
 
 /* ---------- Journey ---------- */
-.card.jchartc,.card.jgates{background:linear-gradient(#1b1530,#140f26);border:1px solid rgba(182,155,255,.18);box-shadow:0 3px 0 rgba(0,0,0,.3);backdrop-filter:none;-webkit-backdrop-filter:none}
+.card.jchartc{background:linear-gradient(#1b1530,#140f26);border:1px solid rgba(182,155,255,.18);box-shadow:0 3px 0 rgba(0,0,0,.3);backdrop-filter:none;-webkit-backdrop-filter:none}
 .jx-hero{padding:calc(10px + var(--sat)) 2px 14px}
 .jx-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
 .jx-big b{font:700 46px/1 var(--display);color:#fff;font-variant-numeric:tabular-nums}.jx-big>span{color:var(--mute);font-size:15px}
 .jx-big .pace{margin:0 0 0 auto;align-self:center}
 .jx-sub{margin-top:6px;font-size:13px;color:#a99bd6}.jx-sub b{color:#e8defc}.jx-sub b.dn{color:#7be0a8}.jx-sub b.up{color:#ffd58a}
-.jx-camp{margin-top:14px}
-.jx-ch{display:flex;justify-content:space-between;margin-bottom:6px;font:700 10.5px var(--display);letter-spacing:.2em;color:#a99bd6}
-.jx-camp .xp{height:5px;border:0;border-radius:3px;background:rgba(255,255,255,.07)}
-.jx-camp small{display:block;margin-top:7px;font-size:12px;color:#8b83ad}.jx-camp small b{color:#cfc4ee;font-weight:600}
 .jx-week{display:block;width:100%;margin:0 0 12px;padding:14px 14px 12px;border-radius:20px;background:linear-gradient(#1b1530,#140f26);border:1px solid rgba(182,155,255,.18);box-shadow:0 3px 0 rgba(0,0,0,.3);color:inherit;text-align:left}
 .jx-week.due{border-color:rgba(var(--acr),.55)}
 .jx-wh{display:flex;justify-content:space-between;align-items:center}
@@ -169,14 +159,6 @@
 .jx-d.lit .fg{stroke:var(--glow);filter:drop-shadow(0 0 3px var(--glow))}.jx-d.safe .fg{stroke:#7be0a8}
 .jx-d b{position:absolute;top:0;left:0;right:0;height:0;padding-top:calc(min(100%,38px)/2 - 7px);text-align:center;font:700 11px/14px var(--body);color:#e8defc}
 .jx-d span{font:700 9.5px var(--display);letter-spacing:.1em;color:#6f6794}.jx-d.now span{color:#fff}
-.jx-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(182,155,255,.1)}
-.jx-nums div{display:flex;flex-direction:column;align-items:center;gap:1px}
-.jx-nums b{font:700 18px var(--display);color:#fff;font-variant-numeric:tabular-nums}.jx-nums span{font:500 11px var(--body);color:#8b83ad;word-spacing:.12em}
-.jx-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.jx-duo button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 14px;border-radius:18px;background:#150f26;border:1px solid rgba(182,155,255,.16);color:inherit;text-align:left;min-width:0}
-.jx-duo .jk{font-size:10px;letter-spacing:.24em}
-.jx-duo b{font:700 24px var(--display);color:#fff;font-variant-numeric:tabular-nums}
-.jx-duo small{font:500 11.5px var(--body);color:#8b83ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 /* ---------- a plain list: title, value, chevron, hairlines, no icons ---------- */
 .mn-list{display:flex;flex-direction:column;margin:4px 0 10px}
@@ -186,22 +168,8 @@
 .mn-row em{font:500 13px var(--body);font-style:normal;color:#8b83ad;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis}
 .mn-row .chev{width:14px;height:14px;opacity:.45}.mn-row .chev svg{width:100%;height:100%}
 .mn-row .bdg{display:grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--gold);color:#2a1d00;font:800 11px var(--body);font-style:normal;padding:0 5px}
-.mn-gap{height:14px;flex:none}
 
 /* ---------- the weekly report ---------- */
-.rp-range{font:600 12px var(--body);color:#8b83ad;margin:-4px 0 10px}
-.rp-adv{padding:12px 14px;border-radius:16px;background:#1b1530;border:1px solid rgba(182,155,255,.16)}
-.rp-adv b{display:block;font:700 15px var(--body);color:#fff}.rp-adv span{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#cfc4ee}
-.rp-adv.good{border-color:rgba(123,224,168,.35)}.rp-adv.good b{color:#7be0a8}.rp-adv.warn{border-color:rgba(255,213,138,.35)}.rp-adv.warn b{color:#ffd58a}
-.rp-days{margin:16px 0 6px}
-.rp-pl{display:grid;gap:2px;margin-top:8px}
-.rp-row{display:grid;grid-template-columns:72px 1fr 22px;align-items:center;gap:8px;min-height:30px}
-.rp-row>span:first-child{font:500 13px var(--body);color:#cfc4ee}.rp-row b{text-align:right;font:700 13px var(--body);color:#fff;font-variant-numeric:tabular-nums}
-.rp-dots{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
-.rp-dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.08)}.rp-dots i.on{background:var(--glow);box-shadow:0 0 6px var(--glow)}.rp-dots i.now{outline:1px solid rgba(255,255,255,.35);outline-offset:2px}
-.rp-nums{margin-top:14px}
-.rp-more{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#8b83ad}
-.rp-en{display:flex;align-items:center;gap:2px;min-height:36px;padding:0 4px 0 12px;border-radius:999px;border:1px solid rgba(182,155,255,.22);background:none;color:#e8defc;font:600 12px var(--body)}.rp-en .chev{width:14px;height:14px}.rp-en .chev svg{width:100%;height:100%}
 
 /* ---------- Settings: one plain list that fits the screen ---------- */
 .st{padding-top:var(--sat)}
@@ -209,10 +177,9 @@
 .st-head b{font:700 20px/1.15 var(--display);letter-spacing:.06em;text-transform:uppercase}
 .st-head span{font:500 13px var(--body);color:#8b83ad}
 .st .mn-row{min-height:clamp(38px,5.6vh,48px)}
-.st .mn-gap{height:clamp(6px,1.6vh,14px)}
 .st-foot{padding:8px 2px;font:500 11px var(--body);color:#6f6794}
-@media (max-height:700px){.st .mn-row{min-height:34px;font-size:14px}.st-head{padding:6px 2px 8px}.st-head b{font-size:17px}.st .mn-gap{height:6px}.st-foot{padding:4px 2px}}
-@media (max-height:600px){.st .mn-row{min-height:34px}.st-head span{font-size:12px}.st .mn-gap{height:4px}}
+@media (max-height:700px){.st .mn-row{min-height:34px;font-size:14px}.st-head{padding:6px 2px 8px}.st-head b{font-size:17px}.st-foot{padding:4px 2px}}
+@media (max-height:600px){.st .mn-row{min-height:34px}.st-head span{font-size:12px}}
 .st-up{display:flex;justify-content:space-between;align-items:center;margin:calc(6px + var(--sat)) 0 0;padding:10px 12px;border-radius:12px;background:rgba(123,224,168,.1);border:1px solid rgba(123,224,168,.35);color:#7be0a8;font:600 13px var(--body);text-decoration:none}.st-up .chev{width:14px;height:14px}
 
 /* review fixes: week rings follow the streak verdict, report footer on one row, Health keeps an All button on short screens */
@@ -232,43 +199,24 @@
 .pmeal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;flex:1;min-width:0;margin:0;padding:3px;border-radius:12px;background:rgba(255,255,255,.04)}
 .pmeal button{min-height:32px;border:0;border-radius:9px;background:none;color:#8b83ad;font:600 12.5px var(--body)}
 .pmeal button[aria-selected="true"]{background:rgba(var(--acr),.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(var(--acr),.5)}
-.hx-qm{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;margin:8px 0 2px;padding:9px 12px;border-radius:14px;border:1px dashed rgba(255,178,61,.45);background:rgba(255,178,61,.06);color:#ffd9a0}
-.hx-qm b{font:700 13.5px var(--body)}.hx-qm span{font:500 11.5px var(--body);color:#c9a878}
-@media (max-height:740px){.hx-halo{height:min(240px,62vw)}.hx-hunter{width:34%}}
-@media (max-height:600px){.hx-halo{height:min(200px,56vw)}}
 /* round 2: saved meals list in Mine, with a second-tap remove */
-.svrow{display:flex;align-items:center;gap:10px;margin:6px 16px 0;padding:9px 12px;border:1px solid rgba(123,224,168,.3);border-radius:12px;background:rgba(123,224,168,.06)}
-.svrow>span{flex:1;min-width:0;display:flex;flex-direction:column}.svrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.svrow small{opacity:.7;font-size:12px}
-.svdel{flex:none;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;font-size:13px}
-.svdel.arm{border-color:#ff6b6b;color:#ff9b9b;background:rgba(255,107,107,.1)}
 /* round 2: the meal switcher takes the title's place in the header (the title stays for screen readers) */
 #sheet.pm .shh h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #sheet.pm .shh{gap:8px}
 .pmeal button{padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){.pmeal button{font-size:11.5px}}
 /* round 2: the mess plate shortcut is one slim line, and short phones give the halo less room so the chips clear the dock */
-.hx-qm{flex-direction:row;justify-content:center;gap:8px;padding:8px 12px;margin:8px 0 0}
-.hx-qm span::before{content:'· '}
-@media (max-height:700px){.hx-halo{height:min(190px,52vw)}.hx-hunter{width:30%}}
 /* round 2: the Undo bar uses the screen's width, so it stays one line */
 #undoBar{width:max-content;max-width:calc(100vw - 24px);border-radius:22px}
 #undoBar span{min-width:0}
 /* round 2: the plate, the editor, search and the food list scroll together, so a full plate never pushes them off the sheet */
 /* the parts of the scrolling plate keep their own height (the tabs were squeezed flat on small phones) */
-.pm-s{display:none}
-@media (max-width:360px){.pm-l{display:none}.pm-s{display:inline}}
 /* the mess plate shortcut stays on one line; the details give way first */
-.hx-qm{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
-.hx-qm b{flex:none}.hx-qm span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .wless{display:block;margin:8px auto 0;font-size:13px}
 .scrolled .strip{opacity:0;pointer-events:none}.scrolled .strip button{pointer-events:none}.strip{transition:opacity .2s}
 /* round 4: the Undo text never wraps; short phones keep the four chips above the dock */
 #undoBar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-height:700px){.hx-halo{height:min(170px,48vw)}.hx-go{margin-top:8px}.hx-chips{margin-top:8px}}
-@media (max-height:600px){.hx-halo{height:136px}.hx-day b{font-size:28px}.hx-go{padding:12px 18px;margin-top:8px}.hx-chips{margin-top:8px}.hx-c{padding:7px 4px 6px}.hx-c b{font-size:18px}.hx-sheet{margin-top:4px;padding-top:8px}}
 
 /* round 5: the Health "All" link is a full-size tap target without changing the layout */
 .hl-all{position:relative}.hl-all::after{content:'';position:absolute;inset:-12px -8px}
 /* round 5: on a 568 px screen the chest offer is slimmer, so the chips still sit above the dock */
-@media (max-height:600px){.hx-chest{margin-top:6px;padding:6px 12px;gap:10px}.hx-chest svg{width:24px;height:20px}.hx-chest span{font-size:13px}.hx-chest i{padding:4px 9px}}
-@media (max-height:600px){.hx-say{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}.hx-day{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}

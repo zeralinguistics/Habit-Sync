@@ -19,6 +19,8 @@ const short=n=>String(n).replace(/ \u00B7 .*$/,'').replace(/\s*\([^)]*\)|,.*$/g,
 const mealSum=(d,m)=>{let k=0,p=0;(d.items||[]).forEach(i=>{if(i.meal!==m)return;const f=E.food(i.name);if(!f)return;const n=E.nut(f,i.g);k+=n.k;p+=n.p});return{k:k,p:p}};
 const byDow=(ks,f)=>DOW.map((n,i)=>{const v=ks.filter(k=>E.dowOf(k)===i).map(f).filter(x=>x!=null&&isFinite(x));return{i:i,n:n,v:mean(v),c:v.length}});
 const hi=a=>a.reduce((x,y)=>y.v>x.v?y:x),lo=a=>a.reduce((x,y)=>y.v<x.v?y:x);
+/* a weekday finding is only said when it beats shuffling the weekdays over the same days (E.beatsChance in engine-predict.js) */
+const dowReal=(ks,f,stat)=>{const v=ks.map(k=>({k:k,v:f(k)})).filter(x=>x.v!=null&&isFinite(x.v));return E.beatsChance(stat,v.map(x=>x.v),v.map(x=>E.dowOf(x.k)))};
 /* is the difference between two groups of days real: 400 redraws with a fixed seed, so the answer never flickers */
 function real(a,b,min){
   if(a.length<6||b.length<6)return null;
@@ -56,8 +58,8 @@ const DET={
       viz:{type:'bars',unit:'g',bars:M.map(x=>({l:cap(x.m),v:r0(x.v),on:x===a}))},act:{l:'Open '+a.m,a:'node:'+a.m},w:clamp(.5+.6*(1-a.v/b.v),0,.9)};
   },
   pday(){
-    const T=E.T().protein,W=byDow(logged(84),k=>E.totals(day(k)).p);if(W.some(x=>x.c<3))return;
-    const a=lo(W),b=hi(W);if(b.v-a.v<22||a.v>=T-4)return;
+    const T=E.T().protein,ks=logged(84),fp=k=>E.totals(day(k)).p,W=byDow(ks,fp);if(W.some(x=>x.c<3))return;
+    const a=lo(W),b=hi(W);if(b.v-a.v<22||a.v>=T-4||!dowReal(ks,fp,E.dowSpread(3)))return;
     const bk=E.backupFood&&E.backupFood();
     return{k:'protein',tone:'fix',dow:a.i,vs:['Protein',a.v,mean(W.filter(x=>x!==a).map(x=>x.v))],t:a.n+' is your low protein day: '+r0(a.v)+' g',s:b.n+' reaches '+r0(b.v)+' g. '+(bk?'Put the scoop in on '+a.n+' morning.':'Plan one protein plate for '+a.n+'.'),
       viz:{type:'bars',unit:'g',goal:T,bars:W.map(x=>({l:D3[x.i],v:r0(x.v),on:x.i===a.i}))},act:{l:'Protein over time',a:'trends:protein'},w:clamp(.4+(T-a.v)/T,0,.8)};
@@ -119,7 +121,7 @@ const DET={
       viz:{type:'grid',cols:ks.slice().reverse().map(k=>D3[E.dowOf(k)].charAt(0)),rows:MEALS.map(m=>({l:cap(m),v:ks.slice().reverse().map(k=>got(k,m)?1:0)}))},act:{l:'Log a meal',a:'addFood'},w:clamp(.3+tot/40,0,.72)};
   },
   salt(){
-    const w=S().weights,j=HS.NUT_IX.na,xs=logged(120).map(k=>({na:sum(day(k).items.map(i=>{const f=E.food(i.name);return f&&f.n?(f.n[j]||0)*i.g/100:0})),d:w[k]!=null&&w[addDays(k,1)]!=null?w[addDays(k,1)]-w[k]:null})).filter(x=>x.d!=null);if(xs.length<24)return;
+    const w=E.realWeights(),j=HS.NUT_IX.na,xs=logged(120).map(k=>({na:sum(day(k).items.map(i=>{const f=E.food(i.name);return f&&f.n?(f.n[j]||0)*i.g/100:0})),d:w[k]!=null&&w[addDays(k,1)]!=null?w[addDays(k,1)]-w[k]:null})).filter(x=>x.d!=null);if(xs.length<24)return;
     const c=xs.map(x=>x.na).sort((a,b)=>a-b)[Math.floor(xs.length*.67)],a=xs.filter(x=>x.na>=c).map(x=>x.d),b=xs.filter(x=>x.na<c).map(x=>x.d),df=real(a,b,.15);if(df==null||df<0)return;
     return{k:'scale',tone:'info',t:'A salty day adds '+r1(df)+' kg the next morning',s:'It is water and it leaves again in two days. Drink as usual and carry on.',
       viz:{type:'pair',unit:'kg',a:{l:'After a salty day',v:r1(mean(a)),t:sgn(mean(a))},b:{l:'After the others',v:r1(mean(b)),t:sgn(mean(b))}},act:{l:'Open the journey',a:'tab:path'},w:.5};
@@ -156,7 +158,7 @@ const DET={
       viz:{type:'pair',unit:'days',low:true,a:{l:'With the walk',v:then,t:then+' days'},b:{l:'As it is now',v:now,t:now+' days'}},act:{l:'Add a walk',a:'activity'},w:clamp(.42+d/60,0,.76)};
   },
   stepday(){
-    const W=byDow(finished(70).filter(k=>steps(day(k))>500),k=>steps(day(k)));if(W.some(x=>x.c<3))return;const a=lo(W),b=hi(W),m=mean(W.map(x=>x.v));if(b.v-a.v<.22*m)return;
+    const ks=finished(70).filter(k=>steps(day(k))>500),fs=k=>steps(day(k)),W=byDow(ks,fs);if(W.some(x=>x.c<3))return;const a=lo(W),b=hi(W),m=mean(W.map(x=>x.v));if(b.v-a.v<.22*m||!dowReal(ks,fs,E.dowSpread(3)))return;
     return{k:'move',tone:'info',dow:a.i,vs:['Steps',a.v,mean(W.filter(x=>x!==a).map(x=>x.v))],t:b.n+' is your walking day, '+a.n+' the stillest',s:fmt(r0(b.v/100)*100)+' steps against '+fmt(r0(a.v/100)*100)+'. A walk after '+a.n+'\u2019s dinner evens it out.',
       viz:{type:'bars',unit:'steps',bars:W.map(x=>({l:D3[x.i],v:r0(x.v),t:r1(x.v/1000)+'k',on:x.i===b.i||x.i===a.i}))},act:{l:'Steps over time',a:'trends:steps'},w:clamp(.28+(b.v-a.v)/m*.6,0,.66)};
   },
@@ -178,7 +180,7 @@ const DET={
   },
   trainday(){
     const ks=finished(84).filter(k=>{const d=day(k),w=d.workout;return w==='done'||w==='lazy'||(!w&&E.planFor(k)!=='Rest')});if(ks.length<24)return;
-    const W=byDow(ks,k=>day(k).workout==='done'?1:0),base=mean(ks.map(k=>day(k).workout==='done'?1:0)),c=W.filter(x=>x.c>=5);if(c.length<4)return;const a=lo(c);if(a.v>base-.22)return;
+    const W=byDow(ks,k=>day(k).workout==='done'?1:0),base=mean(ks.map(k=>day(k).workout==='done'?1:0)),c=W.filter(x=>x.c>=5);if(c.length<4)return;const a=lo(c);if(a.v>base-.22||!dowReal(ks,k=>day(k).workout==='done'?1:0,E.dowLow(5,0)))return;
     const u=E.usualTime('gym');
     return{k:'train',tone:'fix',dow:a.i,vs:['Sessions',a.v,mean(ks.filter(k=>E.dowOf(k)!==a.i).map(k=>day(k).workout==='done'?1:0))],t:a.n+' loses the session: '+r0(a.v*a.c)+' of '+a.c+' done',s:'Put it before '+(u&&u.min<720?'breakfast':'lunch')+' on '+a.n+'s, while nothing else wants the time.',viz:{type:'bars',unit:'%',max:100,bars:W.map(x=>({l:D3[x.i],v:r0((x.v||0)*100),t:x.c?r0((x.v||0)*x.c)+'/'+x.c:'',on:x.i===a.i}))},act:{l:'Reminder times',a:'set_:remind'},w:clamp(.42+(base-a.v),0,.85)};
   },
@@ -204,13 +206,13 @@ const DET={
     return{k:'scale',tone:'fix',t:'The trend has stood still for two weeks',s:'Five quick questions show what is hiding the progress.',viz:scaleLine(42),act:{l:'Find out why',a:'energy'},w:.92};
   },
   swing(){
-    const w=S().weights,ks=Object.keys(w).filter(k=>k>addDays(dkey(),-42)).sort();if(ks.length<18)return;const v=[];for(let i=1;i<ks.length;i++)if(E.daysBetween(ks[i-1],ks[i])===1)v.push(Math.abs(w[ks[i]]-w[ks[i-1]]));if(v.length<12)return;
+    const w=E.realWeights(),ks=Object.keys(w).filter(k=>k>addDays(dkey(),-42)).sort();if(ks.length<18)return;const v=[];for(let i=1;i<ks.length;i++)if(E.daysBetween(ks[i-1],ks[i])===1)v.push(Math.abs(w[ks[i]]-w[ks[i-1]]));if(v.length<12)return;
     const a=mean(v);if(a<.2)return;
     return{k:'scale',tone:'info',t:'One morning moves '+r1(a)+' kg. The trend moves '+Math.abs(r0((E.trendAt(addDays(dkey(),-14))-E.trend())/14*1000))+' g a day',s:'Read the line. A single morning is mostly water.',viz:scaleLine(42),act:{l:'Open the journey',a:'tab:path'},w:.36};
   },
   scaleday(){
-    const s=S(),w=s.weights,ks=Object.keys(w).filter(k=>k>addDays(dkey(),-84)&&k<dkey()).sort();if(ks.length<35)return;
-    const W=byDow(ks,k=>w[k]-E.trendAt(k));if(W.some(x=>x.c<5))return;const b=hi(W),a=lo(W);if(b.v-a.v<.28)return;
+    const w=E.realWeights(),ks=Object.keys(w).filter(k=>k>addDays(dkey(),-84)&&k<dkey()).sort();if(ks.length<35)return;
+    const fw=k=>w[k]-E.trendFit(k),W=byDow(ks,fw);if(W.some(x=>x.c<5))return;const b=hi(W),a=lo(W);if(b.v-a.v<.28||!dowReal(ks,fw,E.dowSpread(5)))return;
     return{k:'scale',tone:'info',t:b.n+' mornings read '+r1(b.v-a.v)+' kg above '+a.n+'s',s:'Compare '+b.n+' with '+b.n+'. The difference in between is food and water.',viz:{type:'bars',unit:'kg',diff:true,bars:W.map(x=>({l:D3[x.i],v:Math.round(x.v*100)/100,t:sgn(x.v),on:x.i===b.i||x.i===a.i}))},act:{l:'Open the journey',a:'tab:path'},w:.46};
   },
   burn(){
@@ -293,7 +295,7 @@ const NOW={
     return{k:'protein',tone:'info',v:b.m,t:cap(b.m)+' is the protein plate today: '+b.v+' g',s:'The plate has '+E.messPlate(b.m).map(q=>({n:q.name,p:E.nut(E.food(q.name),q.g).p})).sort((x,y)=>y.p-x.p).slice(0,2).map(q=>short(q.n).toLowerCase()).join(' and ')+'. Worth being there for.',viz:{type:'bars',unit:'g',bars:P.map(x=>({l:cap(x.m),v:x.v,on:x.m===b.m}))},act:{l:'Open '+b.m,a:'node:'+b.m},w:.54};
   },
   night(){
-    if(E.nowMin()<1200)return;const t=E.tonight(),x=E.tomorrow();
+    if(E.nowMin()<1200)return;const t=E.tonight(),x=E.tomorrow();if(x.plan.v==null)return;   /* the recovery forecast is not trusted now */
     return{k:'sleep',tone:'info',v:dkey(),t:'In bed by '+E.clock(t.bed)+' for '+x.plan.v+'% tomorrow',s:x.sess==='Rest'?'Tomorrow is a rest day. Use the night.':'Tomorrow is '+x.sess+'. The night decides how it feels.',viz:{type:'bars',unit:'%',max:100,bars:x.what.map(w=>({l:w.h+' h',v:w.v,on:w.h===Math.round(t.need)}))},act:{l:'See what is ahead',a:'ahead'},w:.95};
   }
 };

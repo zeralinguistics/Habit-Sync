@@ -30,7 +30,7 @@ function chartData(){
 }
 function chartSvg(){
   const D=chartData(),S=D.S,W=340,H=214,pl=38,pr=14,pt=16,pb=26,pw=W-pl-pr,ph=H-pt-pb;
-  const wa=D.ks.length?E.weightAhead():null,fut=wa&&wa.losing?(jr==='all'?Math.max(14,Math.min(42,Math.round(D.span*.34))):jr==='1m'?12:7):jr==='all'?Math.max(3,Math.round(D.span*.18)):2,totalDays=D.span+fut;
+  const wa=D.ks.length&&(!E.trusts||E.trusts('weight'))?E.weightAhead():null,fut=wa&&wa.losing?(jr==='all'?Math.max(14,Math.min(42,Math.round(D.span*.34))):jr==='1m'?12:7):jr==='all'?Math.max(3,Math.round(D.span*.18)):2,totalDays=D.span+fut;
   const X=d=>pl+d/totalDays*pw,dayOf=k=>E.daysBetween(D.lo,k);
   const wts=D.ks.map(k=>S.weights[k]),trs=D.ks.map(k=>D.tmap[k]),ng=E.nextGates(),lad=E.ladder();
   const hasData=D.ks.length>0;
@@ -137,7 +137,7 @@ U.views.path=function(){
       <div class="jx-sub"><b class="${pace.c}">${esc(paceTxt)}</b>${sinceTxt?' · '+esc(sinceTxt):''}</div></div>
     <div class="card jchartc jn-chart rise" style="--i:1"><div class="jct"><span class="jk">THE DESCENT</span><div class="jtabs" role="tablist">${[['2w','2 wk'],['1m','1 mo'],['all','All']].map(t=>`<button role="tab" data-a="jrange:${t[0]}" aria-selected="${jr===t[0]}">${t[1]}</button>`).join('')}</div></div>
     ${chartSvg()}
-    <div class="jleg"><span><b class="l1"></b>Trend</span>${E.weightAhead()&&E.weightAhead().losing?'<span><b class="l5"></b>Ahead</span>':''}<span><b class="l2"></b>Weigh-ins</span><span><b class="l3"></b>The plan</span></div></div>
+    <div class="jleg"><span><b class="l1"></b>Trend</span>${(!E.trusts||E.trusts('weight'))&&E.weightAhead()&&E.weightAhead().losing?'<span><b class="l5"></b>Ahead</span>':''}<span><b class="l2"></b>Weigh-ins</span><span><b class="l3"></b>The plan</span></div></div>
   <button class="jn-gates rise" style="--i:2" data-a="campaign" aria-label="${cleared} of ${lad.length} gates cleared. ${ng.next?'Next gate '+ng.next.kg+' kilograms. ':''}Open the whole campaign.">
     <div class="jn-gh"><span><b>${cleared}</b> of ${lad.length} gates</span><span>${ng.next?'Next <b>'+ng.next.kg+' kg</b> · '+(ga&&ga.next?ga.next.say:ng.toNext.toFixed(1)+' to go'):'Every gate cleared'}</span></div>
     <div class="jn-rail">${rail}</div>

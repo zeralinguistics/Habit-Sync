@@ -177,9 +177,6 @@ button.clearbar:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.
 }
 
 /* settings */
-.slabel{margin:20px 4px 8px;font:800 16px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--fg)}
-.prof .pm b{font:800 22px/1.15 var(--body);letter-spacing:0;text-transform:none}
-.prof .pm span{font:700 13px var(--body);letter-spacing:0;text-transform:none;color:var(--glow)}
 .mrow .bdg{flex:none;font:800 13px var(--display);font-style:normal;color:#2a1a00;background:var(--gold);border-radius:999px;min-width:24px;padding:2px 8px;text-align:center}
 
 /* goals and streak lists */

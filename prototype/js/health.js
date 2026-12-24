@@ -96,7 +96,12 @@ async function moved(p,fine){
   return got;
 }
 /* what the phone's own counter saw (the live steps, Android app only) */
-async function phone(){try{const w=HS.native.plugin('HabitWidget');if(w&&w.steps){const r=await w.steps();if(r&&r.days)E.moveFromPhone(typeof r.days==='string'?JSON.parse(r.days):r.days)}}catch(e){}}
+async function phone(){try{const w=HS.native.plugin('HabitWidget');if(w&&w.steps){const r=await w.steps();if(r&&r.days)E.moveFromPhone(typeof r.days==='string'?JSON.parse(r.days):r.days);screenOf(r)}}catch(e){}}
+/* sleep: when the screen went off and on (kept by StepsService while live steps are on). The night guess follows the phone put down and picked up, not only
+   the app; a guess that changed redraws Today. Nothing happens without the log. */
+function screenOf(r){try{if(r&&r.screen!=null&&E.screenLog&&E.screenLog(typeof r.screen==='string'?JSON.parse(r.screen):r.screen)&&H.onMove)H.onMove()}catch(e){}}
+H.screen=async function(){try{const w=HS.native&&HS.native.plugin('HabitWidget');if(w&&w.steps)screenOf(await w.steps())}catch(e){}};
+H.screen();document.addEventListener('visibilitychange',()=>{if(!document.hidden)H.screen()});
 function settle(){
   const k=E.dkey(),d=E.day(),a=E.moveApply(k),b=E.moveApply(E.addDays(k,-1));
   if(d.hSteps>0&&!d.stepsAward){d.stepsAward=true;E.stat('AGI',1)}
@@ -175,6 +180,7 @@ H.sync=async function(){
     }
   });
   await late(p,S,mid);await rhythm(p,S,mid);
+  if(E.sleepLearn)try{E.sleepLearn()}catch(e){}   /* sleep: Samsung's start of the night against when the phone went down */
   S.health.last=Date.now();E.save();
   if(out.errors&&out.errors.length>=5){out.ok=false;out.msg='Health Connect did not answer. Open Samsung Health once, then try again.'}
   return out;

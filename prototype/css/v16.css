@@ -1,6 +1,6 @@
 /* v16.css: version 0.16. The app at rest, and the question about yesterday. Loads after v15.css. */
 /* nobody has touched the phone for ten seconds: what drifts for ever holds still where it is, so there is nothing to draw. Only the endless ones are listed: a message
    that arrives during the rest must still come in (an e2e check finds an endless one that is missing here) */
-body.holdstill :is(#bg,.fog,.kn *,.avl *,.avb,.av *,.scn *,.hero-av,.td-chest,.dkd i,.mk.big,.skc,.hx-flame *,.hx-hunter,.hx-chest,.fatb,.jme *,.wwave,.rnode *,.sold){animation-play-state:paused!important}
+body.holdstill :is(#bg,.fog,.kn *,.avl *,.avb,.av *,.scn *,.hero-av,.td-chest,.dkd i,.mk.big,.skc,.hx-flame *,.jme *,.wwave,.sold){animation-play-state:paused!important}
 body.holdstill .td-dw::before{animation-play-state:paused!important}
 .aq p{margin:0;padding:0 20px 10px;font-size:16px;line-height:1.45;color:var(--mute)}

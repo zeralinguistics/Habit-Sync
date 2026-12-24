@@ -233,6 +233,9 @@ final class WidgetData {
     static void deleteFiles(Context c, int[] ids) {
         File[] files = c.getFilesDir().listFiles();
         if (files == null) return;
+        SharedPreferences.Editor e = sp(c).edit();
+        for (int id : ids) e.remove(SHOWN + id);
+        e.apply();
         for (int id : ids) {
             for (File f : files) {
                 String n = f.getName();
@@ -241,12 +244,16 @@ final class WidgetData {
         }
     }
 
-    /** The next moment the picture has to change: a mood change from the timeline, or the day turning over. Inexact on purpose (no permission,
-     *  little battery); the widget's own half-hour refresh catches anything the system delays. */
+    /** Battery: the widgets have no refresh of their own (updatePeriodMillis is 0 in every res/xml/widget_*_info.xml, which used to wake the phone 48 times a
+     *  day). This one alarm is the refresh: never further ahead than this, re-armed each time it fires and after a restart (StepsStart). */
+    static final long MAX_AHEAD = 3 * 3600_000L;
+
+    /** The next moment the picture has to change: a mood change from the timeline, or the day turning over, and at most MAX_AHEAD from now. Inexact and
+     *  RTC on purpose (no permission, never wakes the phone): an alarm that falls due while the phone sleeps arrives when the screen comes on. */
     static void scheduleNext(Context ctx) {
         try {
             SharedPreferences p = sp(ctx);
-            long now = System.currentTimeMillis(), next = Long.MAX_VALUE;
+            long now = System.currentTimeMillis(), next = now + MAX_AHEAD;
             JSONArray a = new JSONArray(p.getString("timeline", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 long at = a.getJSONObject(i).getLong("at");
@@ -259,13 +266,14 @@ final class WidgetData {
             c.set(Calendar.MILLISECOND, 0);
             if (c.getTimeInMillis() <= now) c.add(Calendar.DAY_OF_MONTH, 1);
             if (c.getTimeInMillis() < next) next = c.getTimeInMillis();
+            next = Math.min(next, now + MAX_AHEAD);
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             PendingIntent pi = PendingIntent.getBroadcast(ctx, 11, new Intent(ctx, MoodReceiver.class).setAction(MoodReceiver.ACTION),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            am.setAndAllowWhileIdle(AlarmManager.RTC, next, pi);
+            am.set(AlarmManager.RTC, next, pi);
         } catch (Throwable t) {
-            // no alarm means the widget still refreshes on its half-hour tick
+            // no alarm: the next visit to the app, or a restart, arms it again
         }
     }
 
@@ -285,6 +293,29 @@ final class WidgetData {
             .setIcon(IconCompat.createWithBitmap(b))
             .setIntent(i)
             .build();
+    }
+
+    /** The pinned icon gets a new picture only when the mood changed (or after a restart or an update of the app, force). */
+    static void pinMood(Context ctx, boolean force) {
+        SharedPreferences p = sp(ctx);
+        String mood = currentMood(p);
+        if (!force && mood.equals(p.getString("pinnedMood", ""))) return;
+        updatePinned(ctx, mood);
+        p.edit().putString("pinnedMood", mood).apply();
+    }
+
+    /** True when something on the home screen follows the mood: a widget, or the pinned icon. */
+    static boolean wanted(Context ctx) {
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+            for (String kind : KINDS) if (ids(ctx, m, kind).length > 0) return true;
+            android.content.pm.ShortcutManager sm = ctx.getSystemService(android.content.pm.ShortcutManager.class);
+            if (sm != null) for (android.content.pm.ShortcutInfo s : sm.getPinnedShortcuts()) if (SHORTCUT_ID.equals(s.getId())) return true;
+        } catch (Throwable t) {
+            // not known: keep the refresh
+            return true;
+        }
+        return false;
     }
 
     static void updatePinned(Context ctx, String mood) {
@@ -353,9 +384,36 @@ final class WidgetData {
         return new int[] {w, h};
     }
 
+    /** Every widget drawn again, then the alarm and the pinned icon: used when the app sends new scenes and when the phone's battery saver changes. */
     static void updateAll(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
-        for (String kind : KINDS) apply(ctx, m, ids(ctx, m, kind), kind);
+        for (String kind : KINDS) draw(ctx, m, ids(ctx, m, kind), kind, true);
+        after(ctx, false);
+    }
+
+    /** The alarm's refresh (MoodReceiver): only the widgets whose picture changes are given to the launcher, the steps keep counting, the alarm is armed again. */
+    static void refresh(Context ctx) {
+        AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+        for (String kind : KINDS) draw(ctx, m, ids(ctx, m, kind), kind, false);
+        if (ids(ctx, m, KIND_STEPS).length > 0) {
+            StepsLive.arm(ctx, true);
+            StepsService.start(ctx);
+        }
+        after(ctx, false);
+    }
+
+    /** After a restart of the phone or an update of the app (StepsStart): the launcher only has the empty layouts and the alarm is gone. Everything is
+     *  drawn again, the pinned icon too, and the alarm is armed. */
+    static void restart(Context ctx) {
+        AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+        for (String kind : KINDS) draw(ctx, m, ids(ctx, m, kind), kind, true);
+        if (ids(ctx, m, KIND_STEPS).length > 0) StepsLive.arm(ctx, true);
+        after(ctx, true);
+    }
+
+    private static void after(Context ctx, boolean force) {
+        if (wanted(ctx)) scheduleNext(ctx);
+        pinMood(ctx, force);
     }
 
     /** Tapping a widget opens the app. */
@@ -380,17 +438,55 @@ final class WidgetData {
         return "+" + pending + " ml \u2713";
     }
 
+    /** The launcher asked (a widget was added, resized or Android's own update): always drawn. */
     static void apply(Context ctx, AppWidgetManager m, int[] ids, String kind) {
         if (ids == null || ids.length == 0) return;
+        draw(ctx, m, ids, kind, true);
+        after(ctx, false);
+    }
+
+    static final String SHOWN = "shown_";
+
+    /** What a widget's picture is made of right now: the mood, whether it is today's, the motion, the scenes stored for it, the water waiting, the steps.
+     *  null when nothing is stored for it yet (then it is always drawn). */
+    static String look(Context ctx, int id, String kind) {
+        try {
+            SharedPreferences p = sp(ctx);
+            boolean steps = KIND_STEPS.equals(kind), fresh = fresh(p) || (steps && StepsLive.knowsToday(ctx));
+            String mood = currentMood(p);
+            StringBuilder b = new StringBuilder(kind).append('|').append(mood).append('|').append(fresh).append('|').append(motion(ctx))
+                .append('|').append(ctx.getResources().getDisplayMetrics().density);
+            boolean any = false;
+            for (String m : MOODS) {
+                File f = sceneFile(ctx, id, m);
+                if (!f.exists()) continue;
+                any = true;
+                b.append('|').append(m).append(f.lastModified()).append(':').append(f.length());
+            }
+            if (!any) return null;
+            if (KIND_TODAY.equals(kind)) b.append("|w").append(p.getInt("pendingWater", 0));
+            if (steps) b.append("|s").append(StepsLive.stamp(ctx, mood, fresh));
+            return b.toString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** Draws the widgets of one kind. Unless forced, a widget whose picture would be the same is left alone: no new RemoteViews, nothing restarts its motion. */
+    private static void draw(Context ctx, AppWidgetManager m, int[] ids, String kind, boolean force) {
+        if (ids == null || ids.length == 0) return;
+        SharedPreferences p = sp(ctx);
         for (int id : ids) {
             try {
+                String look = look(ctx, id, kind);
+                if (!force && look != null && look.equals(p.getString(SHOWN + id, ""))) continue;
                 m.updateAppWidget(id, build(ctx, id, kind));
+                if (look == null) p.edit().remove(SHOWN + id).apply();
+                else p.edit().putString(SHOWN + id, look).apply();
             } catch (Throwable t) {
                 // one widget that cannot be drawn must not stop the others, or the app
             }
         }
-        scheduleNext(ctx);
-        updatePinned(ctx, currentMood(sp(ctx)));
     }
 
     /** Water was poured from the widget: only the button's words change, so nothing on the widget starts its motion again. */

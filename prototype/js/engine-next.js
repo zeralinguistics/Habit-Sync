@@ -100,26 +100,54 @@ E.todayLine=function(o){
 };
 
 /* ======================== the app checks itself ======================== */
-/* Once a day the protein call and the weight in seven days are written down beside the plainest guess (you do what you usually do; the scale stays where it is). */
+/* Once a day each forecast a screen shows is written down beside the plainest guess, and judged once its day is over:
+   protein (you do what you usually do), the weight in seven days (the scale stays where it is), how much food, water and strain the day ends with
+   (the target; what you usually drink; what you usually move), tomorrow's recovery for the hours slept (the same as today) and the strain range from
+   your own month (the fixed range). From 14 judged calls on, a forecast that misses more than its plain guess is not shown (Predictions: every forecast). */
+const LIST={protein:'p',weight:'w',kcal:'k',water:'a',strain:'s',rec:'r',band:'b'};
+E.FORECASTS=Object.keys(LIST);
+const fcOf=id=>{const f=S().fc,l=LIST[id];if(!Array.isArray(f[l]))f[l]=[];return f[l]};
+const fcPut=(id,row)=>{S().fc[LIST[id]]=fcOf(id).concat([row]).slice(-90)};
+const fcHas=(id,k)=>fcOf(id).some(x=>x[0]===k);
+const med=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)/2;return(s[Math.floor(i)]+s[Math.ceil(i)])/2};
+const r2=x=>Math.round(x*100)/100;
 E.noteForecasts=function(){
-  const s=S(),k=dkey(),m=E.nowMin(),f=s.fc;let ch=false;
-  if(m>=840&&m<1080&&!f.p.some(x=>x[0]===k)){
-    const e=E.endOfDay();if(e.sureP&&!E.day().pAward){let n=0,y=0;for(let i=1;i<=28;i++){const d=day(addDays(k,-i));if(d&&E.isLogged(d)){n++;if(E.totals(d).p>=e.proteinT)y++}}
-      if(n>=8){f.p=f.p.concat([[k,e.short<10?1:0,y/n>=.5?1:0]]).slice(-90);ch=true}}
+  const s=S(),k=dkey(),m=E.nowMin(),d=E.day();let ch=false;
+  if(m>=840&&m<1080){
+    const e=E.endOfDay(),past=[];for(let i=1;i<=28;i++){const q=addDays(k,-i);if(q<s.start)break;past.push(q)}
+    if(!fcHas('protein',k)&&e.sureP&&!d.pAward){let n=0,y=0;past.forEach(q=>{const x=day(q);if(x&&E.isLogged(x)){n++;if(E.totals(x).p>=e.proteinT)y++}});
+      if(n>=8){fcPut('protein',[k,e.short<10?1:0,y/n>=.5?1:0]);ch=true}}
+    if(!fcHas('kcal',k)&&e.ready){fcPut('kcal',[k,e.kcal,E.T().kcal]);ch=true}
+    if(!fcHas('water',k)){const u=med(past.slice(0,21).map(day).filter(x=>x&&x.water>0).map(x=>x.water));if(u!=null){fcPut('water',[k,e.water,Math.max(d.water||0,u)]);ch=true}}
+    if(!fcHas('strain',k)){const u=med(past.map(q=>E.METRICS.strain.f(q)).filter(x=>x!=null)),now=E.METRICS.strain.f(k)||0;if(u!=null){fcPut('strain',[k,r2(e.strain),r2(Math.max(now,u))]);ch=true}}
+    if(!fcHas('band',k)&&E.strainBase()!=null){const z=E.recoveryOf(k).zone,rest=E.planFor()==='Rest'&&!d.sess;if(z){const o=E.strainBandOwn(z,rest),f=E.strainBandFixed(z,rest);fcPut('band',[k,o[0],o[1],f[0],f[1]]);ch=true}}
   }
-  if(!f.w.some(x=>x[0]===k)){const a=E.weightAhead();if(a){f.w=f.w.concat([[k,Math.round(a.at(7)*100)/100,Math.round(a.level*100)/100]]).slice(-90);ch=true}}
+  /* tomorrow's recovery for six to nine hours, against "tomorrow is like today"; judged by the hours really slept */
+  const tk=addDays(k,1),rv=E.recoveryOf(k).v;
+  if(m>=1200&&rv!=null&&!fcHas('rec',tk)){fcPut('rec',[tk].concat([6,7,8,9].map(h=>E.tomorrowIf(h).v),[rv]));ch=true}
+  if(!fcHas('weight',k)){const a=E.weightAhead();if(a){fcPut('weight',[k,r2(a.at(7)),r2(a.level)]);ch=true}}
   if(ch)E.persist();
 };
-/* how the forecasts have done: {n, own: its misses, plain: the misses of the plain guess}, on the last six weeks that can be judged */
+/* the miss of the forecast and of the plain guess for one written-down call, or null while it cannot be judged */
+const JUDGE={
+  protein:x=>{const d=day(x[0]);if(x[0]>=dkey()||!d||!E.isLogged(d))return null;const y=E.totals(d).p>=E.T().protein-1?1:0;return[x[1]!==y?1:0,x[2]!==y?1:0]},
+  weight:x=>{const k=addDays(x[0],7);if(k>dkey()||S().weights[k]==null||E.isCopied(k))return null;const y=E.trendFit(k);return[Math.abs(x[1]-y),Math.abs(x[2]-y)]},
+  kcal:x=>{const d=day(x[0]);if(x[0]>=dkey()||!d||!E.isLogged(d))return null;const y=E.totals(d).k;return[Math.abs(x[1]-y),Math.abs(x[2]-y)]},
+  water:x=>{const d=day(x[0]);if(x[0]>=dkey()||!d||!(d.water>0))return null;return[Math.abs(x[1]-d.water),Math.abs(x[2]-d.water)]},
+  strain:x=>{if(x[0]>=dkey())return null;const y=E.METRICS.strain.f(x[0]);if(y==null)return null;return[Math.abs(x[1]-y),Math.abs(x[2]-y)]},
+  rec:x=>{if(x[0]>dkey())return null;const y=E.recoveryOf(x[0]).v,h=E.sleepOf(x[0]).h;if(y==null||h==null)return null;
+    const t=Math.max(6,Math.min(9,h))-6,i=Math.min(2,Math.floor(t)),own=x[1+i]+(x[2+i]-x[1+i])*(t-i);return[Math.abs(own-y),Math.abs(x[5]-y)]},
+  band:x=>{if(x[0]>=dkey())return null;const y=E.METRICS.strain.f(x[0]);if(y==null)return null;const out=(lo,hi)=>y<lo?lo-y:y>hi?y-hi:0;return[out(x[1],x[2]),out(x[3],x[4])]}
+};
+/* how a forecast has done: {n, own: its misses, plain: the misses of the plain guess}, on the last six weeks that can be judged */
 E.selfCheck=function(id){
-  const s=S(),from=addDays(dkey(),-45),o={n:0,own:0,plain:0};
-  if(id==='protein')s.fc.p.forEach(x=>{const d=day(x[0]);if(x[0]<from||x[0]>=dkey()||!d||!E.isLogged(d))return;const y=E.totals(d).p>=E.T().protein-1?1:0;o.n++;if(x[1]!==y)o.own++;if(x[2]!==y)o.plain++});
-  if(id==='weight')s.fc.w.forEach(x=>{const k=addDays(x[0],7);if(x[0]<from||k>dkey()||!s.weights[k])return;const y=E.trendAt(k);o.n++;o.own+=Math.abs(x[1]-y);o.plain+=Math.abs(x[2]-y)});
+  const from=addDays(dkey(),-45),o={n:0,own:0,plain:0},J=JUDGE[id];if(!J)return o;
+  fcOf(id).forEach(x=>{if(x[0]<from)return;const r=J(x);if(!r)return;o.n++;o.own+=r[0];o.plain+=r[1]});
   return o;
 };
 let tS=null,tK='',tV={};
 E.trusts=function(id){
-  const k=dkey()+'|'+S().fc.p.length+'|'+S().fc.w.length;if(tS!==S()||tK!==k){tS=S();tK=k;tV={}}
+  const f=S().fc,k=dkey()+'|'+E.rev+'|'+E.FORECASTS.map(i=>(f[LIST[i]]||[]).length).join(',');if(tS!==S()||tK!==k){tS=S();tK=k;tV={}}
   if(!(id in tV)){const c=E.selfCheck(id);tV[id]=c.n<14||c.own<=c.plain}
   return tV[id];
 };
@@ -168,5 +196,35 @@ E.nudgeKeep=function(list){
   Object.keys(n.plan).forEach(k=>Object.keys(n.plan[k]).forEach(s=>{if(k<today||(k===today&&n.plan[k][s][0]<=now))(p[k]=p[k]||{})[s]=n.plan[k][s]}));
   list.forEach(x=>{(p[x.k]=p[x.k]||{})[x.s]=[x.min,x.arm,x.word]});
   n.plan=p;E.persist();
+};
+/* ======================== when the phone is usually picked up (Reminders) ========================
+   Each day keeps the half hours (0 to 47, by the clock) in which the app was opened, for the last 28 days (S.opens). A half hour counts once a day, however often
+   the app is opened in it, so one busy evening cannot outweigh a habit. A half hour is "usual" when the app was opened in it on at least 40% of the days that have
+   any open, and on five days at least; nothing is said before ten such days. Today is left out, so a day's reminder times do not move while it is lived. */
+E.OPEN_DAYS=28;E.OPEN_MIN_DAYS=10;
+E.noteOpen=function(t){
+  const s=S();if(!s)return false;
+  const k=E.dayOf?E.dayOf(t):dkey();if(!/^\d{4}-\d\d-\d\d$/.test(k))return false;
+  const x=new Date(t),h=Math.floor((x.getHours()*60+x.getMinutes())/30);
+  const o=s.opens&&typeof s.opens==='object'&&!Array.isArray(s.opens)?s.opens:(s.opens={}),a=Array.isArray(o[k])?o[k]:(o[k]=[]);
+  if(a.indexOf(h)>=0)return false;
+  a.push(h);a.sort((p,q)=>p-q);
+  const old=addDays(dkey(),-E.OPEN_DAYS);Object.keys(o).forEach(q=>{if(q<old)delete o[q]});
+  E.persist();return true;
+};
+/* {days, count[48]} over the finished days of the last four weeks */
+E.openHist=function(){
+  const o=S().opens||{},td=dkey(),old=addDays(td,-E.OPEN_DAYS),c=new Array(48).fill(0);let n=0;
+  Object.keys(o).forEach(k=>{if(k>=td||k<old||!Array.isArray(o[k])||!o[k].length)return;n++;o[k].forEach(h=>{if(h>=0&&h<48)c[h]++})});
+  return{days:n,count:c};
+};
+/* the start (minute of the day) of the usual half hour nearest to `base` inside [lo, hi], or null. When `base` already lies in a usual half hour it stays. */
+E.openNear=function(base,lo,hi){
+  const H=E.openHist();if(H.days<E.OPEN_MIN_DAYS||!(lo<=hi))return null;
+  const need=Math.max(5,Math.ceil(H.days*.4)),ok=h=>H.count[h]>=need;
+  const bh=Math.floor(base/30);if(bh>=0&&bh<48&&ok(bh))return base;
+  let best=null;
+  for(let h=0;h<48;h++){if(!ok(h))continue;const m=h*30;if(m<lo||m>hi)continue;const dist=Math.abs(m-base);if(!best||dist<best.d||(dist===best.d&&H.count[h]>best.c))best={m:m,d:dist,c:H.count[h]}}
+  return best?best.m:null;
 };
 })();

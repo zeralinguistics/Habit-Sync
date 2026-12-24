@@ -27,6 +27,33 @@ N.timeOf=function(slot){
   }
   return{t:own||N.DEFAULT[slot],src:'std'};
 };
+/* ---- Reminders: timed to when the phone is usually picked up (E.openNear in engine-next.js) ----
+   A time the app chose (never one set by hand) moves to the nearest half hour in which the owner usually opens the app: at most 45 minutes either way, never
+   before the habit makes sense or after it stops making sense (SENSE), only between 6 am and 10:30 pm (never into the night), and never across the reminder before or after it,
+   so the day keeps its order. This folds in the learner's time tries: where the phone gives a clear half hour that time is used as it is (try 0, no -25/+25),
+   and the learner keeps comparing its three wordings; with too little data nothing moves and the tries go on as before. `src` is N.timeOf's. */
+const SENSE={weigh:[330,690],breakfast:[360,690],midwater:[600,780],lunch:[690,990],water:[840,1140],gym:[360,1320],rehab:[360,1380],dinner:[1080,1410],spark:[1140,1380],clear:[1200,1410]};
+N.SENSE=SENSE;N.PHONE_MAX=45;N.NIGHT=[360,1350];
+const toMin=t=>{const p=String(t).split(':');return +p[0]*60+ +p[1]};
+N.phoneTime=function(slot,base,src){
+  const w=SENSE[slot];if(!w||!N.smart()||!E.openNear||base==null||src==='own')return null;
+  let lo=Math.max(base-N.PHONE_MAX,w[0],N.NIGHT[0]),hi=Math.min(base+N.PHONE_MAX,w[1],N.NIGHT[1]-5);
+  /* a time that follows the owner's own hours keeps its point: one that rings after the habit's usual time (to catch a late day) never moves earlier, the session's
+     one (just before the usual start) never moves past the usual start */
+  const f=FOLLOW[slot];if(src==='usual'&&f){if(f[1]>0)lo=Math.max(lo,base);else hi=Math.min(hi,base-f[1]-5)}
+  SLOTS.forEach(x=>{if(x===slot)return;const m=toMin(N.timeOf(x).t);if(m>base)hi=Math.min(hi,m-10);else if(m<base)lo=Math.max(lo,m+10)});
+  const m=E.openNear(base,lo,hi);return m==null?null:m;
+};
+/* ---- Reminders: late lines ----
+   A reminder is late when it rings more than 45 minutes after the owner's usual time for the habit, or, while no usual time is known, more than 45 minutes after the slot's standard
+   time. It then speaks from HS.LINES_LATE ("still time for", never "you missed"). */
+const LATEREF={weigh:'weigh',breakfast:'breakfast',lunch:'lunch',dinner:'dinner',rehab:'rehab',gym:'start',water:'water'};
+N.LATE_AFTER=45;
+N.isLate=function(slot,min){
+  if(!(HS.LINES_LATE&&HS.LINES_LATE[slot])||min==null)return false;
+  const u=LATEREF[slot]&&E.usualTime?E.usualTime(LATEREF[slot]):null,ref=u?u.min:N.DEFAULT[slot]?toMin(N.DEFAULT[slot]):null;
+  return ref!=null&&min>ref+N.LATE_AFTER;
+};
 /* the look-ahead reminders worth sending in the next week: {slot, day (0 is today), min, body} */
 N.ahead=function(){
   const out=[];if(!N.smart()||!E.tonight)return out;
@@ -34,8 +61,8 @@ N.ahead=function(){
     const wake=E.wakeTime();
     if(wake.src!=='default'){
       const t=E.tonight(),say=E.clock(t.bed),known=E.sleepOf(E.dkey()).h!=null,v=known?E.tomorrow().plan.v:null;
-      out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+t.need+' hours.'});
-      const b=wake.min+1440-460;out.push({slot:'bed',day:1,min:b-30,body:'Asleep by '+E.clock(b)+' gives you 7.5 hours.'});
+      out.push({slot:'bed',day:0,min:t.bed-30,body:v!=null?'Asleep by '+say+' puts tomorrow at '+v+'% recovery.':'Asleep by '+say+' gives you '+(t.src==='habit'?t.h:t.need)+' hours.'});
+      const b=E.bedFor?E.bedFor(7.5,wake.min):{bed:wake.min+1440-460,h:7.5};out.push({slot:'bed',day:1,min:b.bed-30,body:'Asleep by '+E.clock(b.bed)+' gives you '+b.h+' hours.'});   /* sleep: the owner's own bedtime when it is earlier */
     }
     const pr=E.S().proph&&E.S().proph.last,lvl=E.S().cfg.roast==='off'?'nice':E.S().cfg.roast,ml=pr?(MORNING[lvl]||MORNING.nice).map(x=>x.replace('{w}',pr.w.toFixed(1))):null;
     if(pr&&!pr.judged&&ml&&ml.length&&(!E.prophecyTrusted||E.prophecyTrusted())){const d=E.daysBetween(E.dkey(),pr.k);if(d===0||d===1)out.push({slot:'morning',day:d,min:wake.min+10,body:ml[hash(pr.k)%ml.length].replace('{n}',E.S().cfg.name||'Hunter')})}
@@ -85,12 +112,19 @@ const MORNING={nice:['Last night the System made a prophecy. One weigh in and yo
 N.MORNING=MORNING;
 /* 0.18: the words come from the big bank in lines.js when it is there (eleven a tone). The learner still chooses one of three wordings: wording w is every third
    line starting at w, and the day moves along within it, so the same reminder reads differently all week. Tomorrow's streak lines cannot know the count. */
-N.line=function(slot,lvl,day,k,pk){
+N.line=function(slot,lvl,day,k,pk,late){
+  if(late&&HS.LINES_LATE&&HS.LINES_LATE[slot])return N.lateLine(slot,k,pk);
   if(slot==='spark'&&day>0)return pick(SPARK_GEN[lvl]||SPARK_GEN.nice,hash(k+slot));
   const L=HS.LINES&&HS.LINES[slot],bank=L&&L[lvl]&&L[lvl].length>=3?L[lvl]:(MSG[slot]&&(MSG[slot][lvl]||MSG[slot].nice))||[''];
   if(!pk)return pick(bank,hash(k+slot));
   const w=pk.word%3,sub=bank.filter((_,i)=>i%3===w),dn=E.dayNum?E.dayNum(k):0;
   return sub.length?sub[((dn%sub.length)+sub.length)%sub.length]:bank[w%bank.length];
+};
+/* Reminders: a late line, the learner's wording w picking the same angle in the late bank (every third line from w), moving along it by the day */
+N.lateLine=function(slot,k,pk){
+  const bank=HS.LINES_LATE[slot];if(!pk)return pick(bank,hash(k+slot+'late'));
+  const sub=bank.filter((_,i)=>i%3===pk.word%3),dn=E.dayNum?E.dayNum(k):0;
+  return sub.length?sub[((dn%sub.length)+sub.length)%sub.length]:bank[0];
 };
 /* 0.18: buttons on the reminder itself. Water adds 250 ml without opening a sheet; a meal can be marked skipped. Both act on the day the reminder was for. */
 const ACT={water:'hs-water',midwater:'hs-water',breakfast:'hs-meal',lunch:'hs-meal',dinner:'hs-meal'};
@@ -168,23 +202,22 @@ N.schedule=async function(){
     const hurt=d.workout==='pain'||(E.light&&E.checkedIn&&E.checkedIn(d.reh)&&E.light(d.reh)==='red');
     const freeLeft=E.sparkInfo&&E.sparkInfo().freeLeft>0;
     const skipDay=(slot,k,day)=>(slot==='gym'&&(day>2||E.planFor(k)==='Rest'||(day===0&&hurt)))||(slot==='spark'&&day===0&&freeLeft);
-    await N.channels();
     const learn=N.smart()&&!!E.nudgePick,kept=[];if(learn)E.nudgeSettle();
     const sn=E.sparkInfo().n;
     const list=[],now=Date.now();
     if(E.prophesy)E.prophesy();
-    const ahead=N.ahead();await N.actions();
+    const ahead=N.ahead();
     const plan2={};
     for(let day=0;day<14;day++){
       const k=E.addDays(today,day);let cand=[];
       SLOTS.forEach((slot,si)=>{
         if(day===0&&done[slot])return;
         if(skipDay(slot,k,day))return;
-        const own=N.timeOf(slot),t=own.t.split(':'),pk=learn&&E.nudgeLearns(slot)?E.nudgePick(slot,k,own.src==='own',3):null,min=+t[0]*60+ +t[1]+(pk?pk.shift:0),at=new Date(k+'T00:00:00');at.setHours(0,min,0,0);
+        const own=N.timeOf(slot),base=toMin(own.t),pk=learn&&E.nudgePick&&E.nudgeLearns(slot)?E.nudgePick(slot,k,own.src==='own',3):null,ph=N.phoneTime(slot,base,own.src),min=ph!=null?ph:base+(pk?pk.shift:0),at=new Date(k+'T00:00:00');at.setHours(0,min,0,0);   /* Reminders: the phone's usual half hour replaces the learner's time try */
         if(at.getTime()<=now+30000)return;
         if(pk&&pk.quiet)return;
-        const body=N.line(slot,slot==='rehab'&&day===0&&hurt?'nice':lvl,day,k,pk).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
-        cand.push({slot:slot,own:own.src==='own',keep:pk?{k:k,s:slot,min:min,arm:pk.arm,word:pk.word}:null,n:{id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot,k:k},actionTypeId:ACT[slot]||undefined,smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
+        const gentle=slot==='rehab'&&day===0&&hurt,body=N.line(slot,gentle?'nice':lvl,day,k,pk,!gentle&&N.isLate(slot,min)).replace('{n}',name).replace('{s}',String(sn)).replace('{t}',String(sn+1));
+        cand.push({slot:slot,own:own.src==='own',keep:pk?{k:k,s:slot,min:min,arm:ph!=null?0:pk.arm,word:pk.word}:null,n:{id:1000+day*10+si,title:TITLE[slot]||'Habit Sync',body:body,extra:{slot:slot,k:k},actionTypeId:ACT[slot]||undefined,smallIcon:ICON[slot]||'ic_stat_hunter',largeIcon:'mood_'+((E.MOOD_OF_SLOT&&E.MOOD_OF_SLOT[slot])||'calm'),iconColor:'#35E0FF',channelId:N.channelOf(slot),sound:N.soundOf(slot),schedule:{at:at,allowWhileIdle:true},isExactNotification:false,autoCancel:true}});
       });
       ahead.filter(x=>x.day===day).forEach(x=>{
         const at=new Date(k+'T00:00:00');at.setMinutes(x.min);
@@ -207,6 +240,9 @@ N.schedule=async function(){
     /* nothing changed since the last plan: the phone already holds exactly these (Bolt: each leave scheduled 56 reminders again) */
     const sig=list.map(x=>x.id+'|'+(+x.schedule.at)+'|'+x.body+'|'+x.channelId).join('~');
     if(sig===lastSig&&Date.now()-lastAt<6*36e5)return;
+    /* Battery: the channels and the buttons are asked of the phone only now, so the plan above (and what it keeps) is made before the first wait,
+       inside the leave that writes the save once (engine.js) */
+    await N.channels();await N.actions();
     /* same ids replace the old reminders, so the phone is never left with none: schedule first, then cancel only what is stale */
     if(list.length)await p.schedule({notifications:list});
     const keep=new Set(list.map(x=>x.id)),pend=await p.getPending();
@@ -217,6 +253,9 @@ N.schedule=async function(){
   }catch(e){}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)N.schedule()});
+/* Reminders: every time the app comes to the front (and once at start) its half hour is noted (E.noteOpen), so reminders can learn when the phone is picked up */
+const opened=()=>{try{if(E.noteOpen)E.noteOpen(Date.now())}catch(e){}};
+setTimeout(opened,0);document.addEventListener('visibilitychange',()=>{if(!document.hidden)opened()});
 /* tapping a reminder opens the screen it is about */
 N.open=function(slot){
   const U=HS.ui;if(!U)return;
