@@ -20,6 +20,9 @@ function H3Mesh(D){
       let hi=0;for(let i=0;i<S[3]*3;i++){const z=hi-(i0[I+i]|i1[I+i]<<8);if(z+1>hi)hi=z+1;t[ti+(mir?i-i%3+(3-i%3)%3:i)]=a+z}
       parts[P[0]]=[a,c,ti,S[3]*3];a+=c;ti+=S[3]*3;
     }
-    return{bones:D.bones,rest:D.rest,grip:D.grip,parts:parts,v:v,n:n,ao:ao,m:m,bi:bi,bw:bw,t:t};
+    const F=D.moves,ch=F.ch,NC=ch.length*3,mb=atob(F.z),mu=new Uint8Array(mb.length);for(let i=0;i<mb.length;i++)mu[i]=mb.charCodeAt(i);
+    return new Response(new Blob([mu]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(raw=>{
+    const mr=new Uint8Array(raw),N=mr.length/2,A={};let q=0;for(const [k,c] of F.list){const a=A[k]=new Float32Array(c*NC);ch.forEach((h,ci)=>{const S=/^(pr|s|c|n|h|f.r)$/.test(h)?400:/^[ok]/.test(h)?60:64;for(let j=0;j<3;j++){let x=0;for(let i=0;i<c;i++){x+=un(mr[q]|mr[N+q]<<8);q++;a[i*NC+ci*3+j]=x/S}}})}
+    return{moves:{fps:F.fps,ch:ch,a:A},bones:D.bones,rest:D.rest,grip:D.grip,parts:parts,v:v,n:n,ao:ao,m:m,bi:bi,bw:bw,t:t}});
   });
 }

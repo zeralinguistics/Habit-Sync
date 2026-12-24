@@ -51,7 +51,7 @@ def bind(name,p):
         t=sstep(8.7,10.3,v[:,1]);w=one(n);w[:,4]=t;w[:,3]=(1-t)*.45;w[:,2]=(1-t)*.55;return w
     if name=='cowl':t=sstep(8.3,9.7,v[:,1])*.35;w=one(n);w[:,3]=t;w[:,2]=1-t;return w
     if name in('blade','rune','guard','grip','pommel','dagger','dguard','dgrip','pole','sblade','srune'):return one(n,sword=1.)
-    if name in('dagger2','dguard2','dgrip2','flask','bar'):return one(n,item=1.)
+    if name in('dagger2','dguard2','dgrip2','flask','flaskglow','bar','logs'):return one(n,item=1.)
     if name in('horns','crown','crownstone','halo'):return one(n,head=1.)
     if name.endswith('_body') or name=='raven_eyes':return one(n,petB=1.)
     if name.endswith('_head') or name.endswith('_eyes'):
@@ -101,7 +101,7 @@ def swapw(w):
     q=w.copy()
     for a in ('clav','uarm','farm','hand','thigh','shin','foot','toe','pet'):l,r=BN.index(a+'L'),BN.index(a+'R');q[:,l],q[:,r]=w[:,r],w[:,l]
     return q
-ALONE={'blade','rune','guard','grip','pommel','dagger','dguard','dgrip','dagger2','dguard2','dgrip2','pole','sblade','srune','flask','bar','halo'}
+ALONE={'blade','rune','guard','grip','pommel','dagger','dguard','dgrip','dagger2','dguard2','dgrip2','pole','sblade','srune','flask','flaskglow','bar','halo','logs'}
 PETS={'wolf_body','wolf_head','wolf_tail','wolf_eyes','raven_body','raven_eyes','drake_body','drake_head','drake_eyes','drake_tail','drake_wing','drake_wingR'}
 if __name__=='__main__':
     parts=pickle.load(open('parts.pkl','rb'));L=[]

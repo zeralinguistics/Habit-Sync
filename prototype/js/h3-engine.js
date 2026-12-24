@@ -18,7 +18,7 @@ const OF={};let NP=0;for(const k in KEYS){OF[k]=NP;NP+=KEYS[k]}
 const REST={p:[0,0,0],pr:[0,0,0],s:[0,0,0],c:[0,0,0],n:[0,0,0],h:[0,0,0],clL:[0,0,0],clR:[0,0,0],hL:[3.1,2.0,1.2],oL:[.7,-.2,-1],rL:[0,0,0],hR:[-3.1,2.0,1.2],oR:[-.7,-.2,-1],rR:[0,0,0],
   fL:[1.55,-8.32,.13],fLr:[0,.22,0],fR:[-1.55,-8.32,.13],fRr:[0,-.22,0],kL:[.25,0,1],kR:[-.25,0,1],sp:[0,0,0],sd:[0,-1,0],x:[0,0,0,0,0,1,0,0]};
 const pose=o=>{const a=new Float32Array(NP);for(const k in KEYS){const v=(o&&o[k])||REST[k];for(let i=0;i<KEYS[k];i++)a[OF[k]+i]=v[i]===undefined?REST[k][i]:v[i]}return a};
-const W=[],X=[];const pet={k:''};let item='',barAt=[0,11,1.2];const g3=(a,k)=>[a[OF[k]],a[OF[k]+1],a[OF[k]+2]];
+const W=[],X=[];const pet={k:''};let item='',idir=null,barW=0,flip=false,logsAt=[0,-99,0];const g3=(a,k)=>[a[OF[k]],a[OF[k]+1],a[OF[k]+2]];
 const off=(a,b)=>sub(R[B[b]],R[B[a]]);
 const LB={};for(const s of['L','R']){for(const [a,b,e] of[['uarm','farm','hand'],['thigh','shin','foot']]){const ru=nrm(off(a+s,b+s)),rf=nrm(off(b+s,e+s));let h=nrm(crs(ru,rf));if(a==='thigh')h=[-1,0,0].map(q=>q),h=nrm(sub([1,0,0],mul(ru,ru[0])));LB[a+s]={l1:len(off(a+s,b+s)),l2:len(off(b+s,e+s)),fu:tr(fr(ru,perp(h,ru))),ff:tr(fr(rf,perp(h,rf))),leg:a==='thigh'}}}
 const U=new Float32Array(NB*12);
@@ -35,8 +35,8 @@ function solve(a){
   let Sw=swR(sd,a[x]);
   for(const s of['R','L']){
     const c=OF['cl'+s];fk('clav'+s,'chest',eu(a[c],a[c+1],a[c+2]));
-    const gr=clamp(a[x+(s==='L'?2:3)],0,1),t0=g3(a,'h'+s),po=nrm(g3(a,'o'+s)),H='hand'+s,F='farm'+s,G=GR[s];let en=t0,fw=[0,-1,0],Rh=null;
-    if(gr>.001){const at=add(sp,mv(Sw,[0,s==='R'?.35:1.12,0]));const A=mul(sd,(a[x+6]||0)>.5?1:-1);let w=nrm(sub(at,add(X[B['clav'+s]],[0,-2,0])));
+    const own=s==='L'&&idir&&item==='dagger',gr=own?1:clamp(a[x+(s==='L'?2:3)],0,1),t0=g3(a,'h'+s),po=nrm(g3(a,'o'+s)),H='hand'+s,F='farm'+s,G=GR[s];let en=t0,fw=[0,-1,0],Rh=null;
+    if(gr>.001){const at=own?t0:add(sp,mv(Sw,[0,barW?(s==='R'?-barW:barW):s==='R'?.35:1.12,0]));const A=own?mul(idir,-1):mul(sd,((a[x+6]||0)>.5?1:-1)*(barW&&s==='R'?-1:1));let w=nrm(sub(at,add(X[B['clav'+s]],[0,-2,0])));
       for(let i=0;i<3;i++){const f=perp(w,A);Rh=mm(fr(A,f),tr(fr(G.a,perp(G.f,G.a))));const wr=sub(at,mv(Rh,G.c));en=limb('uarm'+s,F,H,'clav'+s,mx3(t0,wr,gr),po);w=nrm(sub(en,X[B[F]]))}}
     else en=limb('uarm'+s,F,H,'clav'+s,t0,po);
     let free=mm(W[B[F]],eu(a[OF['r'+s]],a[OF['r'+s]+1],a[OF['r'+s]+2])),hw=free;
@@ -48,7 +48,7 @@ function solve(a){
   for(const s of['L','R']){const en=limb('thigh'+s,'shin'+s,'foot'+s,'pelvis',g3(a,'f'+s),nrm(g3(a,'k'+s))),q=OF['f'+s+'r'];put('foot'+s,eu(a[q],a[q+1],0),en);fk('toe'+s,'foot'+s,RX(a[q+2]))}
   if(hold>.001){const h=W[B.handR],at=add(X[B.handR],mv(h,GR.R.c)),d=mv(h,mul(GR.R.a,-1)),Sh=swR(d,a[x]);const p=sub(at,mv(Sh,[0,.35,0]));Sw=hold>.999?Sh:orth3(mixM(Sw,Sh,hold));sp=mx3(sp,p,hold)}
   put('sword',Sw,sp);
-  const it=a[x+7],is=it<0?'R':'L';if(abs(it)>.5){const h=W[B['hand'+is]],d=mv(h,mul(GR[is].a,it<0||item==='dagger'?-1:1)),Sh=item==='flask'?swR(mul(d,-1),0):swR(d,0);put('item',Sh,sub(add(X[B['hand'+is]],mv(h,GR[is].c)),mv(Sh,[0,.3,0])))}else if(item==='bar')put('item',I3,barAt);else put('item',I3,[0,-99,0]);
+  const it=a[x+7],is=it<0?'R':'L';if(abs(it)>.5){const h=W[B['hand'+is]],d=mv(h,mul(GR[is].a,it<0||item==='dagger'?-1:1)),Sh=swR(item==='flask'&&flip?[.12,1,.1]:item==='dagger'&&idir?idir:d,0);put('item',Sh,sub(add(X[B['hand'+is]],mv(h,GR[is].c)),mv(Sh,[0,item==='flask'?.1:.3,0])))}else if(item==='bar')put('item',mm(Sw,RZ(PI/2)),sp);else if(item==='logs')put('item',I3,logsAt);else put('item',I3,[0,-99,0]);
   if(pet.k){const q=pet;let P0=q.p||[0,FL,0],R0=RY(q.yaw||0);if(q.k==='raven'){const u=B.clavL;P0=add(X[B.uarmL],mv(W[u],[.35,1.62,-.05]));R0=mm(W[u],RY((q.yaw||0)))}else if(q.k==='drake')R0=mm(R0,RX(q.tilt||0));
     put('petB',R0,P0);const hp=q.k==='wolf'?[0,5.1,.8]:q.k==='raven'?[0,1.4,.2]:[0,2.6,1.],Rh=mm(R0,eu(q.hx||0,q.hy||0,q.hz||0));put('petH',Rh,add(P0,sub(mv(R0,hp),mv(Rh,hp))));
     const tp=q.k==='wolf'?[0,.7,-2.0]:[0,-.1,-1.0],Rt=mm(R0,RY(q.tail||0));put('petT',Rt,add(P0,sub(mv(R0,tp),mv(Rt,tp))));
@@ -65,11 +65,11 @@ const sc1=tail(0,7.2,.95),sc2=tail(-1,5.2,.75);
 const cape=Cloth({n:13,m:12,pin:1,stiff:.10,damp:.960,g:.9,r:.42,rest:ring(13,12,-1,1,(u,v)=>{const q=Math.pow(v,.8);return[u*mix(2.0,3.4,q)*(1+.04*sin(u*11)),mix(8.75-.35*u*u,-6.9,v),-1.05-.55*q+.75*u*u*(1-q*.4)+.16*sin(u*9)*q]})});
 const CL=[{c:coat,bone:'pelvis',mat:7,lin:1,w:18},{c:sc1,bone:'chest',mat:8,lin:0,w:5.2},{c:sc2,bone:'chest',mat:8,lin:0,w:5.1},{c:cape,bone:'chest',mat:7,lin:1,w:17,off:true}];
 const caps=()=>{const c=[],J=(k)=>X[B[k]],q=(a,b,r1,r2)=>c.push([a[0],a[1],a[2],b[0],b[1],b[2],r1,r2]);for(const s of['L','R']){q(J('thigh'+s),J('shin'+s),1.18,.92);q(J('shin'+s),J('foot'+s),.98,.74);const f=J('foot'+s);q(f,add(f,mv(W[B['foot'+s]],[0,-.5,1.9])),.6,.5)}q(J('pelvis'),add(J('pelvis'),mv(W[0],[0,-.9,0])),1.45,1.35);return c};
-const capsU=()=>{const c=[],J=k=>X[B[k]],q=(a,b,r1,r2)=>c.push([a[0],a[1],a[2],b[0],b[1],b[2],r1,r2]);q(add(J('chest'),mv(W[B.chest],[0,2.6,.1])),J('spine'),1.95,1.5);q(J('spine'),J('pelvis'),1.6,1.75);for(const s of['L','R']){q(J('uarm'+s),J('farm'+s),1.25,.7);q(J('farm'+s),J('hand'+s),.75,.5);q(J('thigh'+s),J('shin'+s),1.2,.9)}return c};
+const capsU=()=>{const c=[],J=k=>X[B[k]],q=(a,b,r1,r2)=>c.push([a[0],a[1],a[2],b[0],b[1],b[2],r1,r2]);q(add(J('chest'),mv(W[B.chest],[0,2.6,.1])),J('spine'),1.95,1.5);q(J('spine'),J('pelvis'),1.6,1.75);q(J('head'),add(J('head'),mv(W[B.head],[0,1.1,.1])),1.25,1.2);for(const s of['L','R'])q(J('thigh'+s),J('shin'+s),1.2,.9);return c};
 let wind=[-6,1,-10];
 function holdCloth(first){for(const q of CL){const b=B[q.bone],w=W[b],r=R[b],x=X[b];(first?q.c.reset:q.c.hold)(w,r[0],r[1],r[2],x[0],x[1],x[2])}}
 let acc=0,time=0;
-function cloth(dt){acc=Math.min(acc+dt,.05);const h=1/90;holdCloth(false);const a=caps(),b=capsU();while(acc>=h){acc-=h;time+=h;coat.step(h,wind[0]*.5,wind[1]*.5,wind[2]*.8,time,a,FL+.06,5);sc1.step(h,wind[0]*5.6,wind[1]*20,wind[2]*.9,time,b,FL+.06,5);sc2.step(h,wind[0]*5.0,wind[1]*17,wind[2]*.8,time+3,b,FL+.06,5);if(!CL[3].off)cape.step(h,wind[0]*.7,wind[1]*2,wind[2]*1.5,time+1,b.concat(a),FL+.06,5)}}
+function cloth(dt){acc=Math.min(acc+dt,.05);const h=1/90;holdCloth(false);const a=caps(),b=capsU();while(acc>=h){acc-=h;time+=h;coat.step(h,wind[0]*.5,wind[1]*.5,wind[2]*.8,time,a,FL+.06,5);sc1.step(h,wind[0]*5.0,wind[1]*11,wind[2]*.9,time,b,FL+.06,5);sc2.step(h,wind[0]*4.4,wind[1]*9,wind[2]*.8,time+3,b,FL+.06,5);if(!CL[3].off)cape.step(h,wind[0]*.7,wind[1]*2,wind[2]*1.5,time+1,b.concat(a),FL+.06,5)}}
 /* ---------------- light ---------------- */
 const gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opt.keep,powerPreference:'low-power'});if(!gl)return null;
 const v=M.v,nn=M.n,t=M.t,ao=M.ao,mt=M.m,bi=M.bi,bw=M.bw,NV=v.length/3;
@@ -139,7 +139,7 @@ if(uKi<.5){float a=pow(max(1.-r,0.),2.4);c=vec4(uCo.rgb*a*uCo.a,0.);}
 else if(uKi<1.5){vec2 p=q;p.y-=p.x*.34;float lid=mix(.015,.34,uP),k=1.-p.x*p.x;float up=lid*k*(.80-.34*p.x),dn=-lid*k*(1.05+.10*p.x);float e=min(up-p.y,p.y-dn);float a=smoothstep(-.02,.09,e)*step(abs(p.x),1.);c=vec4(mix(uCo.rgb,vec3(1.),smoothstep(.04,.24,e)*.9)*a*uCo.a,a);}
 else if(uKi<2.5){float a=pow(max(1.-r,0.),1.7);c=vec4(uCo.rgb*a*uCo.a,0.);}
 else if(uKi<3.5){float a=smoothstep(1.,.1,r)*uCo.a;c=vec4(0.,0.,0.,a);}
-else{vec2 p=q*vec2(1.,.5)+vec2(0.,.5);float y=p.y;float w=fb(vec2(p.x*3.+3.,y*3.2-uT*2.1))*.9+fb(vec2(p.x*7.,y*6.-uT*3.4))*.35;float s=1.-abs(p.x)*(1.35+y*1.9)-y*.95+w*.62-.32;float a=smoothstep(.0,.35,s);vec3 k=mix(vec3(1.,.16,.02),vec3(1.,.78,.30),smoothstep(.1,.65,s));c=vec4(k*a,a*.55)*uCo.a*smoothstep(0.,.06,y);}
+else{vec2 p=q*vec2(1.,.5)+vec2(0.,.5);float y=p.y;float w=fb(vec2(p.x*3.+3.,y*3.2-uT*2.1))*.9+fb(vec2(p.x*7.,y*6.-uT*3.4))*.35;p.x+=(fb(vec2(y*2.6-uT*1.7,4.))-.45)*.55*y;float s=1.02-abs(p.x)*(1.25+y*1.35)-y*1.02+w*.78-.42;s*=smoothstep(0.,.10,y+.08*(1.-abs(p.x)));float a=smoothstep(.0,.30,s);vec3 k=mix(vec3(1.,.16,.02),vec3(1.,.78,.30),smoothstep(.1,.65,s));c=vec4(k*a,a*.55)*uCo.a*smoothstep(0.,.06,y);}
 o=c;}`;
 const sh=(ty,s)=>{const x=gl.createShader(ty);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x)+s.slice(0,60));return x};
 const prog=(a,b)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,a));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,b));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={},c=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<c;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k)}return{p,u}};
@@ -159,7 +159,7 @@ const WPN={dagger:['dagger','dguard','dgrip'],twin:['dagger','dguard','dgrip'],b
 function dress(g){
   const w=WPN[g.weapon||'blade']||[],bd=g.body||'armor';item=g.item||(g.weapon==='twin'?'dagger':'');pet.k=g.pet&&g.pet!=='none'?g.pet:'';
   show(k=>{const b=base(k);if(b==='mask')return g.hood!=='plain';if(b==='horns')return g.hood==='horn';if(b==='crown'||b==='crownstone')return g.hood==='crown';if(b==='halo')return g.hood==='halo';
-    if(/2$/.test(k))return item==='dagger'&&g.weapon==='twin';if(['dagger','dguard','dgrip','blade','rune','guard','grip','pommel','pole','sblade','srune'].includes(b))return w.includes(b);if(b==='flask'||b==='bar')return item===b;
+    if(/2$/.test(k))return item==='dagger'&&g.weapon==='twin';if(['dagger','dguard','dgrip','blade','rune','guard','grip','pommel','pole','sblade','srune'].includes(b))return w.includes(b);if(b==='flask'||b==='flaskglow')return item==='flask';if(b==='bar'||b==='logs')return item===b;
     if(/^(wolf|raven|drake)_/.test(k))return k.startsWith(pet.k+'_')&&!!pet.k;
     if(PLATED.includes(b))return bd!=='robe'||b==='cuff';if(HEAVY.includes(b))return bd==='armor'||bd==='regalia'||(bd==='cape'&&(b==='pauldron'||b==='rim'));return true});
   CL[3].off=!(bd==='cape'||bd==='regalia');
@@ -186,8 +186,8 @@ function draw(a,c){
   for(let i=0;i<2;i++){const s=i?-1:1,q=add(Hx,mv(Hw,sub(EY[i],R[B.head]))),fw=mv(Hw,nrm([s*.34,0,1]));if(dot(fw,nrm(sub(e,q)))<.12)continue;const hx=mv(Hw,nrm([s*.94,0,-.34])),hy=mv(Hw,[0,1,0]);quad(1,add(q,mul(fw,.10)),mul(hx,.36),mul(hy,.36),[...ey,clamp(el*1.1,0,1)],lid);quad(0,add(q,mul(fw,.35)),mul(r,1.15),mul(u,.85),[...ey,.50*el])}
   if(c.glowSword){const sw=B.sword,m=add(X[sw],mv(W[sw],[0,-4.4,0])),d=mv(W[sw],[0,1,0]),sx=perp(sub(e,m),d),w=nrm(crs(d,sx));quad(0,m,mul(w,1.3),mul(d,5.4),[...g,.55*c.glowSword])}
   if(c.core!==0){const q=add(X[B.chest],mv(W[B.chest],sub([0,7.28,2.45],R[B.chest])));if(dot(mv(W[B.chest],[0,0,1]),nrm(sub(e,q)))>.1)quad(0,q,mul(r,1.1),mul(u,1.1),[...g,.40])}
-  if(c.fire){quad(4,add(c.fp||[4,-7,5],[0,-.35,0]),mul(r,1.5),[0,2.1,0],[1,1,1,c.fire]);quad(0,c.fp||[4,-7,5],mul(r,4.5),mul(u,4.5),[1,.42,.12,.35*c.fire])}
+  if(c.fire){quad(4,add(c.fp||[4,-7,5],[0,.55,0]),mul(r,1.9),[0,2.5,0],[1,1,1,c.fire]);quad(0,c.fp||[4,-7,5],mul(r,4.5),mul(u,4.5),[1,.42,.12,.35*c.fire])}
   gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
 }
-return{dress,pet,setBar:p=>{barAt=p},pose,solve,cloth,holdCloth,draw,show,CL,OF,NP,W,X,B,R,gl,FL,setWind:w=>{wind=w},GR,M,caps};
+return{dress,pet,hands:(b,f,d)=>{barW=b;flip=!!f;idir=d||null},logs:p=>{logsAt=p},pose,solve,cloth,holdCloth,draw,show,CL,OF,NP,W,X,B,R,gl,FL,setWind:w=>{wind=w},GR,M,caps};
 }

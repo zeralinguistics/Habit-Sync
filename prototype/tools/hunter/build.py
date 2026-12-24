@@ -207,8 +207,14 @@ def sblade(P):                                                                  
     u=(r-(R-w*.35));e=np.abs(u)/np.maximum(w,.03);d=(np.abs(z)-.12*np.maximum(1-e,0))*.6;return np.maximum(np.maximum(d,(np.abs(u)-w)*.8),np.maximum(an-.72,-1.05-an)*3)
 def srune(P):
     x,y,z=P[...,0],P[...,1],P[...,2];c=np.array([-4.6,3.9]);r=np.sqrt((x-c[0])**2+(y-c[1])**2);an=np.arctan2(x-c[0],y-c[1]);return np.maximum(np.maximum(np.abs(r-7.02)-.045,np.abs(z)-.13),np.maximum(an-.55,-.62-an)*3)
-def flask(P):
-    y=P[...,1];d=smin(ell(P,[0,.05,0],[.42,.55,.30]),cap(P,[0,.5,0],[0,.92,0],.16,.13),.15);return smin(d,cap(P,[0,.92,0],[0,1.02,0],.18,.18),.03)
+def flask(P):                                                                         # held by the neck, the opening is up
+    y=P[...,1];d=smin(ell(P,[0,-1.30,0],[.98,1.15,.62]),cap(P,[0,-.5,0],[0,.75,0],.30,.17),.35);d=smin(d,cap(P,[0,.75,0],[0,.92,0],.25,.25),.04);d=smin(d,ln(np.stack([np.sqrt(P[...,0]**2+(y+1.3)**2)-.98,P[...,2]*.9],-1))-.09,.05);return d
+def flaskglow(P):return np.maximum(ell(P,[0,-1.30,.05],[.52,.62,.66]),-P[...,2]+.3)
+def logs(P):
+    d=None
+    for i in range(5):
+        a=i*2*np.pi/5+.3;q=cap(P,[1.25*np.cos(a),-.02,1.25*np.sin(a)],[.12*np.cos(a),.95,.12*np.sin(a)],.20,.15);an=np.arctan2(P[...,2]-.6*np.sin(a),P[...,0]-.6*np.cos(a));q=q+.018*np.sin(9*an+7*P[...,1]);d=q if d is None else np.minimum(d,q)
+    return d
 def bar(P):return cap(P,[-6.5,0,0],[6.5,0,0],.13,.13)
 # ---- the companions, each around its own origin on the ground, looking to +z
 def wolf_body(P):
@@ -249,7 +255,7 @@ GEAR={
  'horns':(horns,[-2.6,10.8,-1.6],[2.6,13.9,2.0],.045,1100,TRIM,0),'crown':(crown,[-1.7,11.0,-1.8],[1.7,13.6,1.9],.04,1500,TRIM,0),'crownstone':(crownstone,[-.2,11.4,1.2],[.2,12.1,1.6],.03,60,GLOW,0),'halo':(halo,[-3.1,7.9,-1.7],[3.1,14.1,-1.4],.045,1500,GLOW,0),
  'dagger':(dagger,[-.5,-4.1,-.2],[.6,-.3,.2],.03,300,STEEL,0),'dguard':(dguard,[-.6,-.7,-.25],[.6,1.3,.25],.03,220,TRIM,0),'dgrip':(dgrip,[-.25,-.5,-.25],[.25,1.2,.25],.03,200,LEATHER,0),
  'pole':(pole,[-.3,-10.1,-.3],[.3,9.9,.3],.05,700,LEATHER,0),'sblade':(sblade,[-9.6,8.2,-.25],[1.2,12.2,.25],.045,900,STEEL,0),'srune':(srune,[-9.0,8.4,-.2],[1.0,11.6,.2],.035,220,GLOW,0),
- 'flask':(flask,[-.6,-.7,-.5],[.6,1.3,.5],.04,260,PLATE,0),'bar':(bar,[-6.8,-.3,-.3],[6.8,.3,.3],.06,220,STEEL,0),
+ 'flask':(flask,[-1.2,-2.7,-.8],[1.2,1.2,.8],.05,460,PLATE,0),'flaskglow':(flaskglow,[-.7,-2.1,.1],[.7,-.5,.9],.035,90,GLOW,0),'logs':(logs,[-1.6,-.3,-1.6],[1.6,1.3,1.6],.05,420,LEATHER,0),'bar':(bar,[-6.8,-.3,-.3],[6.8,.3,.3],.06,220,STEEL,0),
  'wolf_body':(wolf_body,[-1.8,-.1,-2.7],[1.8,6.6,2.1],.07,1900,DARK,0),'wolf_head':(wolf_head,[-1.2,4.9,-.1],[1.2,7.8,3.2],.05,1100,DARK,0),'wolf_tail':(wolf_tail,[-.6,-.2,-3.4],[2.9,1.3,-.7],.06,300,DARK,0),'wolf_eyes':(wolf_eyes,[-.7,5.9,1.6],[.7,6.5,2.1],.02,80,GLOW,0),
  'raven_body':(raven_body,[-.9,-.1,-2.0],[.9,2.1,1.3],.035,900,DARK,0),'raven_eyes':(raven_eyes,[-.4,1.55,.45],[.4,1.85,.75],.015,60,GLOW,0),
  'drake_body':(drake_body,[-1.2,-1.0,-1.6],[1.2,3.2,1.6],.05,1100,DARK,0),'drake_head':(drake_head,[-.9,2.3,-.1],[.9,4.0,2.4],.035,600,DARK,0),'drake_eyes':(drake_eyes,[-.4,2.9,1.3],[.4,3.15,1.75],.015,60,GLOW,0),'drake_tail':(drake_tail,[-.6,-1.1,-4.4],[2.1,.7,-.4],.045,400,DARK,0),'drake_wing':(drake_wing,[-.1,-1.4,-1.1],[5.0,3.3,.4],.04,900,DARK,1),
